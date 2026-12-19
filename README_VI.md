@@ -1,0 +1,29 @@
+# GFrame Memories
+**Khung ảnh Android của Terry** · [English](README.md)
+[Tải APK · v2.9](https://github.com/zajbin/GFrame-Memories/releases/download/v2.9/GFrame-Memories-2.9.apk)
+
+Dùng điện thoại hoặc máy tính bảng Android 6.0 trở lên làm khung ảnh toàn màn hình. Dán liên kết chia sẻ album Google Photos rồi chọn **Phát ngẫu nhiên**. Không cần đăng nhập Google.
+
+## Cách sử dụng
+
+Mỗi ảnh hiện khoảng 30 giây. Khung hình di chuyển từ mép này sang mép kia rồi quay về. Nếu có thể giữ đủ các gương mặt phát hiện được, ứng dụng phóng gần vào những giây cuối. Việc phát hiện khuôn mặt chạy trên máy và có thể bỏ sót. Ngày và địa điểm hiện khi có dữ liệu.
+
+| Thao tác | Chức năng |
+| --- | --- |
+| Chạm hoặc vuốt trái | Ảnh tiếp theo |
+| Chạm đúp hoặc vuốt phải | Ảnh trước |
+| Nhấn giữ | Đổi hoặc quên album, chọn tiếng Anh hoặc tiếng Việt |
+
+Màn hình luôn sáng khi ứng dụng đang hiển thị. Ảnh cũ được thêm vào danh sách phát ngẫu nhiên khi ứng dụng đọc các trang tiếp theo. Ở giây thứ 10, ứng dụng bắt đầu tải ảnh kế tiếp. Khi mạng yếu, máy có thể phát lại tối đa 10 ảnh đã lưu tạm.
+
+## Quyền riêng tư
+
+Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi gửi ảnh chụp màn hình. Ứng dụng lưu liên kết trong cài đặt riêng và lưu tạm ảnh, URL cùng ngày chụp. Khi quên hoặc đổi album, bộ nhớ đệm của album cũ được xóa. Android cũng có thể tự dọn bộ nhớ đệm.
+
+Ứng dụng chỉ yêu cầu quyền Internet. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
+
+## Biên dịch
+
+Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
+
+© 2026 Terry

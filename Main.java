@@ -1,0 +1,428 @@
+package io.github.terry.gframe;
+import android.app.Activity;
+import android.os.*;
+import android.view.*;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import java.util.*;
+import java.net.*;
+import java.io.*;
+import java.util.concurrent.*;
+public class Main extends Activity{
+ Handler h=new Handler(Looper.getMainLooper());
+ volatile int generation;
+ Thread worker;
+ volatile Thread pager;
+ volatile String progress="";
+
+ String link;
+ boolean playing;
+ Motion screen;
+ String displayed="";
+
+ int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
+ TextView label(String text,int size,int color){
+ TextView t=new TextView(this); t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(6),0,dp(8));return t;
+ }
+ GradientDrawable box(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(16));return d;}
+ void cancel(){generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
+
+ float[] faces(Bitmap photo){
+
+  int w=photo.getWidth(),h=photo.getHeight();
+  float scale=Math.min(1f,640f/Math.max(w,h));
+  int x=Math.round(w*scale)&~1,y=Math.round(h*scale);
+  if(x<32||y<32)return null;
+  Bitmap copy=null;
+  try{
+   copy=Bitmap.createBitmap(x,y,Bitmap.Config.RGB_565);
+   new Canvas(copy).drawBitmap(photo,null,new Rect(0,0,x,y),new Paint(Paint.FILTER_BITMAP_FLAG));
+   android.media.FaceDetector.Face[] found=new android.media.FaceDetector.Face[16];
+   int count=new android.media.FaceDetector(x,y,found.length).findFaces(copy,found);
+   PointF mid=new PointF();
+   float l=x,r=0,t=y,b=0;int accepted=0;
+   for(int i=0;i<count;i++){
+    android.media.FaceDetector.Face f=found[i];
+    if(f==null||f.confidence()<0.45f)continue;
+    float d=f.eyesDistance();
+    if(d<5)continue;
+    f.getMidPoint(mid);accepted++;
+    l=Math.min(l,mid.x-1.65f*d);r=Math.max(r,mid.x+1.65f*d);
+    t=Math.min(t,mid.y-1.8f*d);b=Math.max(b,mid.y+2.3f*d);
+   }
+   if(r<=l||b<=t)return null;
+   return new float[]{Math.max(0,l)*w/x,Math.max(0,t)*h/y,Math.min(x,r)*w/x,Math.min(y,b)*h/y,accepted};
+  }catch(RuntimeException|LinkageError unavailable){return null;}
+  finally{if(copy!=null)copy.recycle();}
+ }
+ volatile boolean vi;
+ String tr(String en,String vn){return vi?vn:en;}
+ protected void onCreate(Bundle b){
+  super.onCreate(b);
+  vi=getPreferences(0).getBoolean("vietnamese","vi".equals(Locale.getDefault().getLanguage()));
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  getWindow().setStatusBarColor(0xff0c1b1f);
+  getWindow().setNavigationBarColor(0xff0c1b1f);
+  link=getPreferences(0).getString("album_v2","");
+  playing=!link.isEmpty();
+  if(!playing)form("");
+ }
+ protected void onStart(){super.onStart();if(playing)play();}
+ class Flag extends View {
+  boolean vn;
+  Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  Path star=new Path();
+  Flag(boolean vietnamese){
+   super(Main.this);vn=vietnamese;
+   setContentDescription(vn?"Tiếng Việt":"English");
+   setSelected(vi==vn);setFocusable(true);
+   for(int i=0;i<10;i++){
+    double a=i*Math.PI/5-Math.PI/2,r=i%2==0?1:.382;
+    float x=(float)(r*Math.cos(a)),y=(float)(r*Math.sin(a));
+    if(i==0)star.moveTo(x,y);else star.lineTo(x,y);
+   }
+   star.close();
+  }
+  void symbol(Canvas c,float x,float y,float r){
+   c.save();c.translate(x,y);c.scale(r,r);c.drawPath(star,ink);c.restore();
+  }
+  protected void onDraw(Canvas c){
+   c.save();c.scale(getWidth()/48f,getHeight()/48f);
+   ink.setColor(isSelected()||isFocused()?0xff86e4c7:0xff24383d);
+   c.drawRoundRect(3,8,45,40,8,8,ink);
+   ink.setColor(0xff102529);c.drawRoundRect(5,10,43,38,6,6,ink);
+   ink.setColor(vn?0xffda251d:Color.WHITE);c.drawRect(9,14,39,34,ink);
+   if(vn){
+    ink.setColor(0xffffff00);symbol(c,24,24,6);
+   }else{
+    ink.setColor(0xffb22234);
+    for(int k=0;k<13;k+=2)c.drawRect(9,14+20f*k/13,39,14+20f*(k+1)/13,ink);
+    ink.setColor(0xff3c3b6e);c.drawRect(9,14,22,14+140f/13,ink);
+    ink.setColor(Color.WHITE);
+    for(int y=0;y<9;y++)for(int x=0;x<6-y%2;x++)symbol(c,10.1f+2.15f*x+1.075f*(y%2),14.8f+1.15f*y,.57f);
+   }
+   c.restore();
+  }
+ }
+ protected void onStop(){cancel();super.onStop();}
+ void form(String error){form(error,link);}
+ void form(String error,String draft){
+ cancel();playing=false;screen=null;displayed="";
+ getWindow().getDecorView().setSystemUiVisibility(0);
+ ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setPadding(0,dp(56),0,0);scroll.setBackgroundColor(0xff0c1b1f);
+ LinearLayout col=new LinearLayout(this);col.setGravity(Gravity.CENTER);col.setOrientation(1);scroll.addView(col);
+ LinearLayout v=new LinearLayout(this);v.setOrientation(1);v.setPadding(dp(24),dp(20),dp(24),dp(20));
+ col.addView(v,Math.min(dp(510),getResources().getDisplayMetrics().widthPixels),-2);
+
+ v.addView(label("GFrame Memories",30,Color.WHITE));
+ v.addView(label(tr("Developed by Terry","Phát triển bởi Terry"),17,0xff86e4c7));
+ if(!progress.isEmpty())v.addView(label(tr("Album items loaded · ","Đã đọc số mục trong album · ")+progress,15,0xff86e4c7));
+ v.addView(label(tr("Paste a G Photo album sharing link. Anyone with the link can view the photos.","Dán đường liên kết chia sẻ của một G Photo album. Ai có liên kết đều có thể xem ảnh."),16,0xffc0d2d5));
+ EditText input=new EditText(this);input.setSingleLine();input.setInputType(17);input.setHint("https://photos.app.goo.gl/…");input.setText(draft);input.setTextSize(16);input.setBackground(box(0xff213539));input.setPadding(dp(14),0,dp(14),0);v.addView(input,-1,dp(56));
+ LinearLayout languages=new LinearLayout(this);
+ for(int i=0;i<2;i++){
+  boolean vn=i==1,active=vn==vi;
+  Flag btn=new Flag(vn);
+  languages.addView(btn,dp(48),dp(48));
+  btn.setOnClickListener(x->{
+   vi=vn;getPreferences(0).edit().putBoolean("vietnamese",vi).apply();
+   if(!active)form("",input.getText().toString());
+  });
+ }
+ FrameLayout root=new FrameLayout(this);
+ root.addView(scroll);
+ FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
+ corner.rightMargin=dp(12);corner.topMargin=dp(6);
+ root.addView(languages,corner);
+ TextView info=label(error,14,0xffffbe99);v.addView(info);
+ Button go=new Button(this);go.setAllCaps(false);go.setText(tr("Shuffle photos","Phát ngẫu nhiên"));go.setTextColor(0xff0c2523);go.setBackground(box(0xff86e4c7));v.addView(go,-1,dp(54));
+ v.addView(label(tr("30 seconds per photo · Press and hold to change albums","30 giây mỗi ảnh · Nhấn giữ ảnh để đổi album"),14,0xffa9bdbf));
+ v.addView(label(tr("Tap or swipe left for the next photo. Double-tap or swipe right to go back.","Chạm hoặc vuốt sang trái để xem ảnh tiếp theo. Chạm đúp hoặc vuốt sang phải để xem ảnh trước."),14,0xffa9bdbf));
+ go.setOnClickListener(x->{
+ String s=input.getText().toString().trim();
+ if(!Album.valid(s)){info.setText(tr("Please use an album sharing link from G Photo.","Hãy sao chép liên kết chia sẻ album từ G Photo."));return;}
+ ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
+ progress="";link=s;screen=null;displayed="";play();});
+ if(!link.isEmpty()){
+  Button reset=new Button(this);reset.setAllCaps(false);reset.setText(tr("Forget album on this device","Quên album trên thiết bị này"));
+  reset.setTextColor(0xff86e4c7);reset.setBackground(box(0xff213539));v.addView(reset,-1,dp(48));
+  reset.setOnClickListener(x->{
+   Disk.clear(getCacheDir());
+   getPreferences(0).edit().remove("album_v2").apply();
+   link="";progress="";form("");
+  });
+ }
+ v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
+ TextView credit=label(tr("Version 2.9","Phiên bản 2.9")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
+ setContentView(root);
+ }
+ void controls(FrameLayout frame,int id,java.util.concurrent.BlockingQueue<Integer> moves){
+  class Touch extends GestureDetector.SimpleOnGestureListener {
+   float startX,startY;
+   boolean held,twice;
+   void move(int direction){if(id==generation && screen!=null && screen.current!=null)moves.offer(direction);}
+   public boolean onDown(MotionEvent e){startX=e.getX();startY=e.getY();held=false;return true;}
+   public boolean onSingleTapConfirmed(MotionEvent e){move(1);return true;}
+   public boolean onDoubleTap(MotionEvent e){twice=true;return true;}
+   public boolean onDoubleTapEvent(MotionEvent e){
+    if(e.getActionMasked()==MotionEvent.ACTION_UP&&!held)move(-1);
+    return true;
+   }
+   public void onLongPress(MotionEvent e){held=true;if(id==generation)form("");}
+  }
+  Touch touch=new Touch();
+  GestureDetector detector=new GestureDetector(this,touch);
+  frame.setOnTouchListener((v,e)->{
+   if(e.getActionMasked()==MotionEvent.ACTION_DOWN)touch.twice=false;
+   detector.onTouchEvent(e);
+   if(e.getActionMasked()==MotionEvent.ACTION_UP&&!touch.held&&!touch.twice){
+    float dx=e.getX()-touch.startX,dy=e.getY()-touch.startY;
+    if(Math.abs(dx)>=dp(48)&&Math.abs(dx)>Math.abs(dy)*1.3f)touch.move(dx<0?1:-1);
+   }
+   return true;
+  });
+ }
+ void play(){
+ cancel();playing=true;int id=generation;String url=link;
+ getWindow().getDecorView().setSystemUiVisibility(5894);
+ FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);
+ Motion motion=new Motion();
+ if(screen!=null && screen.current!=null)motion.show(screen.current,screen.caption,screen.focus);
+ screen=motion;frame.addView(motion);
+ TextView loading=label(tr("Opening album…","Đang mở album…"),18,Color.WHITE);loading.setGravity(Gravity.CENTER);frame.addView(loading);
+ if(motion.current!=null)loading.setVisibility(View.GONE);
+ String initial=displayed;
+ java.util.concurrent.BlockingQueue<Integer> moves=new java.util.concurrent.ArrayBlockingQueue<>(8);
+ controls(frame,id,moves);setContentView(frame);
+ Disk disk=new Disk(getCacheDir(),url);
+ worker=new Thread(()->{
+ ExecutorService net=Executors.newSingleThreadExecutor();
+ class Source {
+  Album album;
+  long refresh;
+  Set<String> seen=new HashSet<>();
+  int failures;
+  Disk.Shot load(String last)throws Exception{
+   if(album==null||SystemClock.elapsedRealtime()>=refresh){
+    Album a=Album.read(url);
+    if(id!=generation)throw new InterruptedException();
+    a.exclude(seen);album=a;refresh=SystemClock.elapsedRealtime()+3600000;
+    progress=a.status();
+    Thread loader=new Thread(()->{
+     int failures=0;
+     while(id==generation&&a.token!=null&&!a.token.isEmpty()&&!Thread.currentThread().isInterrupted()){
+      try{Thread.sleep(600);a.more();if(id==generation)progress=a.status();failures=0;}
+      catch(IOException e){try{Thread.sleep(Math.min(60000,5000L*(++failures)));}catch(InterruptedException stop){return;}}
+      catch(InterruptedException stop){return;}
+     }
+    });
+    if(pager!=null)pager.interrupt();pager=loader;loader.start();
+   }
+   Album.Item item=album.pick(last);
+   if(item==null)throw new IOException();
+   try{
+    Disk.Shot s=new Disk.Shot(item,fetch(item.url),true);
+    seen.add(item.id);failures=0;return s;
+   }catch(IOException e){if(++failures>=3){refresh=0;failures=0;}throw e;}
+  }
+ }
+ Source source=new Source();
+ Future<Disk.Shot> pending=null;
+ try{
+ String last=initial;
+ ArrayList<Album.Item> history=new ArrayList<>();
+ int cursor=-1;
+ if(!initial.isEmpty()){history.add(new Album.Item("",initial,motion.caption));cursor=0;}
+ long due=0;
+ while(id==generation){
+  long now=SystemClock.elapsedRealtime();
+  Integer cmd=moves.poll(Math.max(0,due-now-20000),TimeUnit.MILLISECONDS);
+  if(id!=generation)return;
+  if(pending==null){
+   String prior=last;
+   pending=net.submit(()->source.load(prior));
+  }
+  if(cmd==null&&due>0)cmd=moves.poll(Math.max(0,due-SystemClock.elapsedRealtime()-650),TimeUnit.MILLISECONDS);
+  int target=cursor+(cmd==null?1:cmd);
+  if(target<0){
+   h.post(()->{if(id==generation)Toast.makeText(Main.this,tr("This is the first photo","Đây là ảnh đầu tiên"),Toast.LENGTH_SHORT).show();});
+   due=SystemClock.elapsedRealtime()+30000;continue;
+  }
+  boolean replay=target<history.size();
+  Disk.Shot shot=null;
+  if(replay){
+   Album.Item old=history.get(target);
+   shot=disk.find(old.url,last);
+   if(shot==null&&cmd!=null){
+    Future<Disk.Shot> request=net.submit(()->new Disk.Shot(old,fetch(old.url),true));
+    try{shot=request.get(4,TimeUnit.SECONDS);}catch(ExecutionException|TimeoutException e){request.cancel(true);}
+   }
+   if(shot==null&&cmd!=null&&cmd<0){
+    h.post(()->{if(id==generation)Toast.makeText(Main.this,tr("Could not reload the photo","Chưa tải lại được ảnh"),Toast.LENGTH_SHORT).show();});
+    continue;
+   }
+   if(shot==null){history.subList(target,history.size()).clear();replay=false;}
+  }
+  if(shot==null){
+   try{
+    shot=pending.get(cmd!=null?1400:due==0?600:0,TimeUnit.MILLISECONDS);
+    pending=null;
+   }catch(ExecutionException e){pending=null;}catch(TimeoutException ignored){}
+   if(shot==null||shot.item.url.equals(last)){
+    Disk.Shot backup=disk.find(null,last);
+    if(backup!=null)shot=backup;
+   }
+  }
+  if(shot==null){
+   if(last.isEmpty())h.post(()->{if(id==generation)loading.setText(tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));});
+   Integer retry=moves.poll(pending==null?4000:500,TimeUnit.MILLISECONDS);
+   if(retry!=null)moves.offer(retry);
+   due=0;continue;
+  }
+  Album.Item item=shot.item;
+  String src=item.url,day=item.day;
+  float[] gps={Float.NaN,Float.NaN};
+  Bitmap bmp;
+  try{bmp=decode(shot.bytes,gps,motion);}catch(IOException|RuntimeException bad){Thread.sleep(300);continue;}
+  float[] bounds=faces(bmp);
+  if(cmd==null&&due>0){
+   long remaining=due-SystemClock.elapsedRealtime();
+   if(remaining>0)Thread.sleep(remaining);
+  }
+  if(id!=generation)return;
+  boolean first=last.isEmpty();
+  h.post(()->{
+   if(id!=generation)return;
+   if(first)getPreferences(0).edit().putString("album_v2",url).apply();
+   loading.setVisibility(View.GONE);
+   displayed=src;motion.show(bmp,day,bounds);
+   if(!Float.isNaN(gps[0]))locate(gps,motion,id,motion.index,day);
+  });
+  due=SystemClock.elapsedRealtime()+30000;
+  disk.save(shot);
+  if(!replay)history.add(item);
+  cursor=target;if(history.size()>500){history.remove(0);cursor--;}
+  last=src;
+ }
+ }catch(InterruptedException stopped){return;}finally{net.shutdownNow();}
+ });worker.start();
+ }
+ void locate(float[] gps,Motion target,int id,int seq,String day){
+ new Thread(()->{
+ try{
+ android.location.Geocoder geo=new android.location.Geocoder(getApplicationContext(),vi?new Locale("vi","VN"):Locale.ENGLISH);
+ List<android.location.Address> result=geo.getFromLocation(Math.round(gps[0]*1000d)/1000d,Math.round(gps[1]*1000d)/1000d,1);
+ if(result==null||result.isEmpty())return;
+ android.location.Address addr=result.get(0);
+ String place=addr.getLocality();
+ if(place==null||place.isEmpty()||place.startsWith("Phường ")||place.startsWith("Xã "))place=addr.getSubAdminArea();
+ if(place==null||place.isEmpty())place=addr.getAdminArea();
+ if(place==null||place.isEmpty())return;
+ String title=(day.isEmpty()?"":day+"   ·   ")+place.replaceFirst("(?i)^thành phố ","TP. ");
+ h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
+ }catch(Exception ignored){}
+ }).start();
+ }
+ static class Modern {
+  static Bitmap decode(PhotoData file,int sw,int sh)throws IOException{
+   ImageDecoder.Source input=ImageDecoder.createSource(java.nio.ByteBuffer.wrap(file.data,0,file.size));
+   return ImageDecoder.decodeBitmap(input,(decoder,info,source)->{
+    int w=info.getSize().getWidth(),h=info.getSize().getHeight();
+    double ratio=PhotoData.scale(w,h,sw,sh);
+    if(ratio<1)decoder.setTargetSize((int)Math.ceil(w*ratio),(int)Math.ceil(h*ratio));
+    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+   });
+  }
+ }
+ PhotoData fetch(String src)throws IOException{
+  HttpURLConnection c=Album.open(src+"=w1920-h1920",true);
+  PhotoData file;
+  try(InputStream stream=c.getInputStream()){
+   file=new PhotoData(stream,c.getContentEncoding()==null?c.getContentLength():-1);
+  }finally{c.disconnect();}
+  return file;
+ }
+ Bitmap decode(PhotoData file,float[] gps,Motion view)throws IOException{
+  if(Build.VERSION.SDK_INT>=24)try{
+   android.media.ExifInterface exif=new android.media.ExifInterface(new ByteArrayInputStream(file.data,0,file.size));
+   if(!exif.getLatLong(gps)||(gps[0]==0&&gps[1]==0))gps[0]=Float.NaN;
+  }catch(Exception ignored){gps[0]=Float.NaN;}
+  int sw=view.vw,sh=view.vh;
+  if(Build.VERSION.SDK_INT>=28)try{return Modern.decode(file,sw,sh);}catch(IOException ignored){}
+  BitmapFactory.Options opt=new BitmapFactory.Options();
+  opt.inJustDecodeBounds=true;
+  BitmapFactory.decodeByteArray(file.data,0,file.size,opt);
+  double ratio=PhotoData.scale(opt.outWidth,opt.outHeight,sw,sh);
+  opt.inSampleSize=1;
+  while(opt.inSampleSize<512&&opt.inSampleSize*2*ratio<=1)opt.inSampleSize*=2;
+  opt.inJustDecodeBounds=false;opt.inPreferredConfig=Bitmap.Config.ARGB_8888;
+  Bitmap b=BitmapFactory.decodeByteArray(file.data,0,file.size,opt);
+  if(b==null)throw new IOException();
+  return b;
+ }
+ class Motion extends View {
+  volatile int vw,vh;
+  protected void onSizeChanged(int w,int h,int oldW,int oldH){vw=w;vh=h;}
+  Bitmap current,previous;
+  final Runnable release=()->{previous=null;oldCaption="";invalidate();};
+  long start,oldStart;
+  int index;
+  boolean reverse,oldReverse;
+  final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+  final RectF dst=new RectF(),source=new RectF();
+  final Matrix matrix=new Matrix();
+  final Pan pan=new Pan();
+  Motion(){super(Main.this);}
+  String caption="",oldCaption="";
+  final android.text.TextPaint text=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+  final Paint shade=new Paint(Paint.ANTI_ALIAS_FLAG);
+  void caption(Canvas c,String title,float opacity){
+   if(title.isEmpty()||getWidth()<dp(80))return;
+   text.setTextSize(Math.min(dp(23),Math.max(dp(16),Math.min(getWidth(),getHeight())*0.04f)));
+   text.setColor(Color.WHITE);text.setAlpha(Math.round(255*opacity));shade.setColor(0x99000000);shade.setAlpha(Math.round(153*opacity));
+   String line=android.text.TextUtils.ellipsize(title,text,getWidth()-dp(64),android.text.TextUtils.TruncateAt.END).toString();
+   float y=getHeight()-dp(30)-text.descent();
+   c.drawRoundRect(dp(18),y+text.ascent()-dp(7),dp(42)+text.measureText(line),y+text.descent()+dp(7),dp(10),dp(10),shade);
+   c.drawText(line,dp(30),y,text);
+  }
+  float[] focus,oldFocus;
+  void show(Bitmap next,String title,float[] bounds){
+   oldFocus=focus;focus=bounds;
+   h.removeCallbacks(release);h.postDelayed(release,1100);
+   oldCaption=caption;caption=title;
+   oldReverse=reverse;reverse=java.util.concurrent.ThreadLocalRandom.current().nextBoolean();
+   previous=current;oldStart=start;current=next;start=SystemClock.uptimeMillis();index++;invalidate();
+  }
+  float captionAlpha;
+  void layer(Canvas c,Bitmap photo,long age,boolean backwards,int alpha){
+   int w=getWidth(),h=getHeight();
+   if(w==0||h==0)return;
+   float[] group=photo==current?focus:oldFocus;
+   boolean closeup=pan.canZoom(photo.getWidth(),photo.getHeight(),w,h,group);
+   pan.frame(photo.getWidth(),photo.getHeight(),w,h,age,backwards,closeup);
+   captionAlpha=closeup?Math.max(0f,Math.min(1f,(28000-age)/800f)):1f;
+   pan.focus(photo.getWidth(),photo.getHeight(),age,group);
+   dst.set(0,0,w,h);
+   source.set((float)pan.left,(float)pan.top,(float)(pan.left+pan.width),(float)(pan.top+pan.height));
+   matrix.setRectToRect(source,dst,Matrix.ScaleToFit.FILL);
+   paint.setAlpha(alpha);
+   c.drawBitmap(photo,matrix,paint);
+  }
+  protected void onDraw(Canvas c){
+   if(current==null)return;
+   long now=SystemClock.uptimeMillis(),age=now-start;
+   if(age>=1100)previous=null;
+   if(previous!=null){
+    layer(c,previous,now-oldStart,oldReverse,255);
+    float a=(float)(0.5-0.5*Math.cos(Math.PI*age/1100d));
+    caption(c,oldCaption,captionAlpha);
+    layer(c,current,age,reverse,Math.round(a*255));
+    caption(c,caption,a*captionAlpha);
+   }else {layer(c,current,age,reverse,255);caption(c,caption,captionAlpha);}
+   if(age<30000)postInvalidateOnAnimation();
+  }
+ }
+}
