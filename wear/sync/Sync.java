@@ -17,7 +17,7 @@ public class Sync extends Activity {
  public void onCreate(Bundle b){
  super.onCreate(b);ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xff00171c);box=new LinearLayout(this);box.setOrientation(1);
  box.setPadding(dp(23),dp(30),dp(23),dp(40));scroll.addView(box);setContentView(scroll);
- label("GFrame Wear 1.23",16,0xff65efcc);
+ label("GFrame Wear 1.24",16,0xff65efcc);
  button(tr("Cập nhật mặt đồng hồ","Install face"),()->startActivity(new Intent(this,Install.class)),0xff65efcc);install=(Button)box.getChildAt(box.getChildCount()-1);
  info=label("",12,0xffffffff);
  button(tr("Bật / Đổi ảnh","Start / Next"),()->{
@@ -26,6 +26,7 @@ public class Sync extends Activity {
  if(!Album.valid(s)){Toast.makeText(this,tr("Sai liên kết","Invalid link"),0).show();return;}
  startForegroundService(new Intent(this,Fetch.class).putExtra("url",s));
  },0xff65efcc);
+ button(tr("Kiểm tra cập nhật","Check for updates")+Ota.hint(this),()->Ota.open(this,tr("vi","en").equals("vi")),0xff164248);
  button(tr("Dừng","Stop"),()->{Recover.enable(this,false);stopService(new Intent(this,Fetch.class));},0xff164248);
  button(tr("Khôi phục ảnh","Restore photos"),()->{if(Photos.prefs(this).getString("url","").isEmpty()){Toast.makeText(this,"Album?",0).show();return;}else Recover.resume(this,true);Toast.makeText(this,tr("Đã yêu cầu làm mới","Refresh requested"),0).show();},0xff164248);
  label(tr("Nhập liên kết hoặc mã album G Photo","Enter a G Photo album link or code"),12,0xffbfd6d6);

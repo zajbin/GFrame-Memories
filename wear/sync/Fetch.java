@@ -105,6 +105,7 @@ public class Fetch extends Service {
  try{
  Network net=queue.poll(14,TimeUnit.SECONDS);if(net==null)throw new TimeoutException();
  Album.network.set(net);if(gen!=generation)throw new IOException();
+ Ota.auto(this,net);
 
  SharedPreferences prefs=Photos.prefs(this);
  boolean paged=false; Album page=null;int picked=0,failures=0;String last="";
