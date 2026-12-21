@@ -155,7 +155,7 @@ public class Main extends Activity{
   });
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
- TextView credit=label(tr("Version 2.10","Phiên bản 2.10")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.11","Phiên bản 2.11")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
