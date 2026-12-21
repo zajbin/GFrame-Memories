@@ -1,0 +1,152 @@
+package io.github.terry.gframe;
+import android.app.*;
+import android.os.*;
+import android.content.*;
+import android.net.*;
+import android.graphics.*;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.util.*;
+import java.util.concurrent.*;
+public class Fetch extends Service {
+ static Fetch active;
+ static String tr(String a,String b){return Locale.getDefault().getLanguage().equals("vi")?a:b;}
+ static Store store;
+ static synchronized Store disk(Context c){
+ if(store==null)store=new Store(new File(c.getFilesDir(),"frames15"));
+ return store;
+ }
+ static synchronized void clear(Context c){
+ disk(c).wipe();Photos.prefs(c).edit().clear().commit();
+ for(int s=0;s<2;s++)Photos.file(c,s,0).delete();Photos.refresh(c);
+ }
+ static void next(){if(active!=null){active.cancel();active.advance();}}
+ final Handler main=new Handler(Looper.getMainLooper());
+ final ExecutorService pool=Executors.newSingleThreadExecutor();
+ volatile int generation;
+ volatile boolean busy,dead;
+ String link;volatile String status="";
+ void repair(File bad){
+ synchronized(Fetch.class){
+ Store s=disk(this);if(dead||!bad.equals(s.current()))return;
+ try{if(!s.next()){s.save(s.head+1,0,100);bad.delete();}}catch(IOException e){return;}
+ }
+ if(disk(this).count>0)main.post(()->{if(!dead)Photos.refresh(this);});
+ fill();
+ }
+ long retryAt;
+ final WakeGate gate=new WakeGate();
+ final Runnable endFade=()->Fade.hide(this);
+ final Runnable swap=()->{if(!dead&&gate.take(getSystemService(PowerManager.class).isInteractive()))advance();};
+ void cancel(){main.removeCallbacks(swap);main.removeCallbacks(endFade);gate.armed=false;Fade.hide(this);}
+ final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
+ long now=SystemClock.elapsedRealtime();
+ if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){cancel();gate.off(now);return;}
+ boolean ready;
+ synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
+ if(gate.wake(now,ready)){
+ Fade.show(Fetch.this);main.postDelayed(swap,2420);main.postDelayed(endFade,3450);
+ }else if(!ready)fill();
+ }};
+ final BroadcastReceiver dialUpdate=new BroadcastReceiver(){public void onReceive(Context c,Intent intent){if(intent.getData()!=null&&Install.FACE.equals(intent.getData().getSchemeSpecificPart()))Recover.send(c);}};
+ public IBinder onBind(Intent i){return null;}
+ public void onCreate(){
+ super.onCreate();active=this;
+ NotificationManager nm=getSystemService(NotificationManager.class);
+ nm.createNotificationChannel(new NotificationChannel("frame","GFrame WiFi",NotificationManager.IMPORTANCE_LOW));
+ startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GFrame WiFi").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
+
+ IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);
+ registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);
+ IntentFilter packages=new IntentFilter(Intent.ACTION_PACKAGE_REPLACED);packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addDataScheme("package");registerReceiver(dialUpdate,packages,Context.RECEIVER_NOT_EXPORTED);
+ }
+ public int onStartCommand(Intent i,int flags,int startId){
+ SharedPreferences p=Photos.prefs(this);
+ String url=i==null?p.getString("url",null):i.getStringExtra("url");
+ if(url==null||!Album.valid(url)){stopSelf();return START_NOT_STICKY;}
+ cancel();boolean same=url.equals(p.getString("url",""));
+ if(!same){synchronized(Fetch.class){generation++;busy=false;clear(this);p.edit().putString("url",url).commit();}}
+ Recover.enable(this,true);boolean manual=link!=null&&same&&i!=null&&!i.getBooleanExtra("restore",false);
+ link=url;retryAt=0;
+ if(manual)advance();else{if(disk(this).count>0)Recover.send(this);fill();}
+ return START_STICKY;
+ }
+ public void onDestroy(){synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
+ void advance(){
+ if(link==null||dead)return;
+ try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}
+ if(changed)Photos.refresh(this);}catch(IOException e){status=tr("Lỗi bộ nhớ","Storage error");}
+ fill();
+ }
+ String progress(){
+ synchronized(Fetch.class){Store s=disk(this);return s.count+tr(" ảnh"," photos")+(busy&&s.left>0?" · "+(100-s.left)+"/100":"")+"\n"+status;}
+ }
+ boolean low(){
+ BatteryManager bm=getSystemService(BatteryManager.class);int n=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+ return n>=0&&n<20&&!bm.isCharging();
+ }
+ void fill(){
+ if(busy||dead||link==null||SystemClock.elapsedRealtime()<retryAt)return;
+ synchronized(Fetch.class){if(disk(this).left==0){status=tr("Đã đủ ảnh","Ready");return;}}
+ if(low()){status=tr("Pin yếu, chờ sạc","Low battery");return;}
+ busy=true;status=tr("Đang tải Wi-Fi","Loading via Wi-Fi");int gen=generation;String url=link;
+ pool.execute(()->{
+ String msg=tr("Đã đủ ảnh","Ready");boolean error=false;
+ try{batch(url,gen);}catch(Exception e){error=true;msg=tr("Tạm dừng • kiểm tra Wi-Fi","Paused • check Wi-Fi");}
+ boolean failed=error;String text=msg;
+ main.post(()->{if(dead||gen!=generation)return;busy=false;status=text;if(failed)retryAt=SystemClock.elapsedRealtime()+1800000;else fill();});
+ });
+ }
+ void batch(String url,int gen)throws Exception{
+ ConnectivityManager cm=getSystemService(ConnectivityManager.class);
+ ArrayBlockingQueue<Network> queue=new ArrayBlockingQueue<>(1);
+ ConnectivityManager.NetworkCallback cb=new ConnectivityManager.NetworkCallback(){public void onAvailable(Network n){queue.offer(n);}};
+ cm.requestNetwork(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),cb);
+ try{
+ Network net=queue.poll(14,TimeUnit.SECONDS);if(net==null)throw new TimeoutException();
+ Album.network.set(net);if(gen!=generation)throw new IOException();
+
+ SharedPreferences prefs=Photos.prefs(this);
+ boolean paged=false; Album page=null;int picked=0,failures=0;String last="";
+ while(true){
+ synchronized(Fetch.class){if(gen!=generation||dead||disk(this).left==0)return;}
+ if(low())return;
+ if(page==null||(picked>=8||page.bag.isEmpty())&&(page.hasMore()||paged)){
+ String cursor=page==null?prefs.getString("cursor",""):page.token;
+ Album a=new Album();a.album=prefs.getString("album","");a.key=prefs.getString("key","");a.token=cursor;
+ if(cursor!=null&&!cursor.isEmpty()&&!a.album.isEmpty()){
+ try{a.more();paged=true;}catch(IOException ex){a=Album.read(url);}
+ }else a=Album.read(url);
+ page=a;picked=0;if(cursor==null||cursor.isEmpty())paged=false;
+ synchronized(Fetch.class){if(gen!=generation||dead)return;
+ prefs.edit().putString("album",a.album).putString("key",a.key).putString("cursor",a.token==null?"":a.token).apply();}
+ }
+ if(page.bag.isEmpty())page.bag.addAll(page.all);
+ int i=page.rng.nextInt(page.bag.size());if(page.bag.size()>1&&page.bag.get(i).url.equals(last))i=(i+1)%page.bag.size();
+ String src=page.bag.remove(i).url;byte[] data;
+ try{data=download(src);failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
+ last=src;picked++;
+ synchronized(Fetch.class){
+ if(gen!=generation||dead)return;
+ Store s=disk(this);boolean first=s.count==0;s.put(data);
+ if(first){for(int k=0;k<2;k++)Photos.file(this,k,0).delete();main.post(()->{if(!dead&&gen==generation)Recover.send(this);});}
+ }
+ }
+ }finally{Album.network.remove();cm.unregisterNetworkCallback(cb);}
+ }
+ byte[] download(String src)throws Exception{
+ HttpURLConnection h=Album.open(src+"=w360-h360-c",true);
+ try(InputStream in=h.getInputStream()){
+ ByteArrayOutputStream raw=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+ while((n=in.read(buf))!=-1){if(raw.size()+n>750000)throw new IOException();raw.write(buf,0,n);}
+ byte[] bytes=raw.toByteArray();BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+ BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(o.outWidth<=0||o.outHeight<=0||o.outWidth>1024||o.outHeight>1024)throw new IOException();
+ if(o.outWidth!=360||o.outHeight!=360||bytes.length>100000||!"image/jpeg".equals(o.outMimeType)){
+ o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;Bitmap b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(b==null)throw new IOException();
+ Bitmap dst=Bitmap.createBitmap(360,360,Bitmap.Config.RGB_565);int w=b.getWidth(),h0=b.getHeight(),d=Math.min(w,h0);new Canvas(dst).drawBitmap(b,new Rect((w-d)/2,(h0-d)/2,(w+d)/2,(h0+d)/2),new Rect(0,0,360,360),new Paint(2));b.recycle();raw.reset();if(!dst.compress(Bitmap.CompressFormat.JPEG,78,raw))throw new IOException();dst.recycle();bytes=raw.toByteArray();
+ }
+
+ return bytes;
+ }finally{h.disconnect();}
+ }
+}

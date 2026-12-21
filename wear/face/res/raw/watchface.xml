@@ -1,0 +1,26 @@
+<WatchFace width="450" height="450">
+<Scene backgroundColor="#ff000000">
+<Group name="day" x="0" y="0" width="450" height="450">
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+<PartImage x="0" y="-43" width="450" height="450"><Image resource="hills"/></PartImage>
+</Group>
+<ComplicationSlot slotId="2" name="photos" displayName="photos" isCustomizable="TRUE" x="0" y="0" width="450" height="450" supportedTypes="PHOTO_IMAGE EMPTY">
+<DefaultProviderPolicy primaryProvider="io.github.terry.gframe.sync/io.github.terry.gframe.Photos" primaryProviderType="PHOTO_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+<BoundingBox x="0" y="0" width="450" height="450"/>
+<Complication type="PHOTO_IMAGE"><PartImage x="0" y="-43" width="450" height="450"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage></Complication>
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+</ComplicationSlot>
+<ComplicationSlot slotId="3" name="fade" isCustomizable="FALSE" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT EMPTY">
+<DefaultProviderPolicy primaryProvider="io.github.terry.gframe.sync/io.github.terry.gframe.Fade" primaryProviderType="SHORT_TEXT" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+<BoundingBox x="0" y="0" width="1" height="1"/>
+<Complication type="SHORT_TEXT"><PartAnimatedImage x="0" y="0" width="450" height="450"><AnimationController play="ON_VISIBLE" delayPlay="2.0" repeat="FALSE" loopCount="1" resumePlayBack="FALSE" beforePlaying="HIDE" afterPlaying="HIDE"/><AnimatedImage resource="dip" format="WEBP"/></PartAnimatedImage></Complication>
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+</ComplicationSlot>
+<Group name="overlay" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="shade"/></PartImage>
+<PartText x="114" y="390" width="78" height="32"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="24" color="#ff91dca0"><Template>%s/%s<Parameter expression="[DAY_Z]"/><Parameter expression="[MONTH_Z]"/></Template></Font></Text></PartText>
+<PartText x="258" y="390" width="78" height="32"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="24" color="#ff91dca0"><Template>%s%%<Parameter expression="[BATTERY_PERCENT]"/></Template></Font></Text></PartText>
+</Group>
+<Group name="time" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/><DigitalClock x="40" y="294" width="370" height="112"><TimeText x="0" y="0" width="370" height="112" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="96" weight="MEDIUM" color="#ffffffff"></Font></TimeText></DigitalClock></Group>
+<Group name="ambientTime" alpha="0" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="110"/><DigitalClock x="40" y="319" width="370" height="94"><TimeText x="0" y="0" width="370" height="94" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="48" weight="MEDIUM" color="#ffffffff"></Font></TimeText></DigitalClock></Group>
+</Scene></WatchFace>
