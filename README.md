@@ -2,7 +2,7 @@
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.10-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.11-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.11/GFrame-Memories-2.11.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 # GFrame Memories
 

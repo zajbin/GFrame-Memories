@@ -2,7 +2,7 @@
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.10-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.11-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.11/GFrame-Memories-2.11.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 # GFrame Memories
 
