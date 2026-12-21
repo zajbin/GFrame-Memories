@@ -202,31 +202,58 @@ public class Main extends Activity{
  ExecutorService net=Executors.newSingleThreadExecutor();
  class Source {
   Album album;
+  volatile Album replacement;
+  volatile boolean paging;
+  volatile long retryAt;
   long refresh;
-  Set<String> seen=new HashSet<>();
   int failures;
-  Disk.Shot load(String last)throws Exception{
-   if(album==null||SystemClock.elapsedRealtime()>=refresh){
-    Album a=Album.read(url);
-    if(id!=generation)throw new InterruptedException();
-    a.exclude(seen);album=a;refresh=SystemClock.elapsedRealtime()+3600000;
-    progress=a.status();
-    Thread loader=new Thread(()->{
-     int failures=0;
-     while(id==generation&&a.token!=null&&!a.token.isEmpty()&&!Thread.currentThread().isInterrupted()){
-      try{Thread.sleep(600);a.more();if(id==generation)progress=a.status();failures=0;}
-      catch(IOException e){try{Thread.sleep(Math.min(60000,5000L*(++failures)));}catch(InterruptedException stop){return;}}
-      catch(InterruptedException stop){return;}
+  void startPager(Album current,boolean reload){
+   paging=true;
+   Thread loader=new Thread(()->{
+    try{
+     Album a=reload?Album.read(url):current;
+     int errors=0;
+     while(id==generation&&a.hasMore()&&!Thread.currentThread().isInterrupted()){
+      try{
+       Thread.sleep(600);a.more();errors=0;
+       if(!reload&&id==generation)progress=a.status();
+      }catch(IOException e){
+       if(++errors>=3)throw e;
+       Thread.sleep(5000L*errors);
+      }
      }
-    });
-    if(pager!=null)pager.interrupt();pager=loader;loader.start();
+     // Never replace an active album with an incomplete refresh.
+     if(reload&&id==generation&&!Thread.currentThread().isInterrupted()&&!a.hasMore())replacement=a;
+    }catch(IOException ignored){
+     // Keep the current list; a later attempt obtains a fresh cursor.
+    }catch(InterruptedException stop){Thread.currentThread().interrupt();}
+    finally{retryAt=SystemClock.elapsedRealtime()+60000; paging=false;}
+   });
+   if(pager!=null)pager.interrupt();pager=loader;loader.start();
+  }
+  Disk.Shot load(String last)throws Exception{
+   if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
+   if(album==null){
+    Album a=Album.read(url);
+    if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
+    album=a;refresh=SystemClock.elapsedRealtime()+3600000;
+    progress=a.status();
+    if(a.hasMore())startPager(a,false);
    }
+   // The network executor alone adopts the replacement and chooses photos.
+   Album next=replacement;
+   if(next!=null&&!paging){
+    next.inheritCycle(album);album=next;replacement=null;
+    refresh=SystemClock.elapsedRealtime()+3600000;progress=album.status();
+   }
+   long now=SystemClock.elapsedRealtime();
+   if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
    Album.Item item=album.pick(last);
    if(item==null)throw new IOException();
    try{
     Disk.Shot s=new Disk.Shot(item,fetch(item.url),true);
-    seen.add(item.id);failures=0;return s;
-   }catch(IOException e){if(++failures>=3){refresh=0;failures=0;}throw e;}
+    album.fetched(item);failures=0;return s;
+   }catch(IOException e){album.retry(item);if(++failures>=3){refresh=0;failures=0;}throw e;}
   }
  }
  Source source=new Source();

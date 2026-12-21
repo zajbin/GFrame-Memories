@@ -75,59 +75,109 @@ public class Album {
  Item(String id,String url,String day){this.id=id;this.url=url;this.day=day;}
  }
  final ArrayList<Item> all=new ArrayList<>(),bag=new ArrayList<>();
- final Set<String> keys=new HashSet<>();
+ final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),played=new HashSet<>(),cursors=new HashSet<>();
+ final Map<String,Integer> fetchErrors=new HashMap<>();
  final Random rng=new Random();
- String album,key,token;
+ String album,key;
+ volatile String token;
  int total;
- final Set<String> excluded=new HashSet<>();
- synchronized void exclude(Set<String> played){
- excluded.addAll(played);
- for(int i=bag.size()-1;i>=0;i--)if(excluded.contains(bag.get(i).id))bag.remove(i);
+ private static final Pattern PHOTO=Pattern.compile("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+");
+ private static final Pattern DS=Pattern.compile("(?:['\"]?key['\"]?)\\s*:\\s*(['\"])ds:1\\1");
+ private static final Pattern DATA=Pattern.compile("(?:['\"]?data['\"]?)\\s*:\\s*(?=\\[)");
+ boolean hasMore(){return token!=null&&!token.isEmpty();}
+ // Only the current shuffle round is inherited, not all historical plays.
+ synchronized void inheritCycle(Album old){
+  synchronized(old){played.addAll(old.played);fetchErrors.putAll(old.fetchErrors);}
+  fetchErrors.keySet().retainAll(keys);
+  played.retainAll(keys);
+  int keep=0;
+  for(int i=0;i<bag.size();i++)if(!played.contains(bag.get(i).id))bag.set(keep++,bag.get(i));
+  bag.subList(keep,bag.size()).clear();
  }
  synchronized String status(){
  return Integer.toString(all.size())+(total>0?" / "+total:"");
  }
  synchronized Item pick(String last){
- if(bag.isEmpty()&&token!=null&&!token.isEmpty())return null;
- if(bag.isEmpty())bag.addAll(all);
- int n=bag.size(),i=rng.nextInt(n);
- if(n>1&&bag.get(i).url.equals(last))i=(i+1+rng.nextInt(n-1))%n;
- Collections.swap(bag,i,n-1);return bag.remove(n-1);
+  if(bag.isEmpty()){
+   if(hasMore()||all.isEmpty())return null;
+   played.clear();fetchErrors.clear();bag.addAll(all);
+  }
+  int n=bag.size(),i=rng.nextInt(n);
+  if(n>1&&bag.get(i).url.equals(last))i=(i+1+rng.nextInt(n-1))%n;
+  Collections.swap(bag,i,n-1);Item item=bag.remove(n-1);played.add(item.id);return item;
  }
+ // Retry transient image failures twice; a permanently broken image must not block a round.
+ synchronized void retry(Item item){
+  if(!played.contains(item.id))return;
+  Integer previous=fetchErrors.get(item.id);int attempts=previous==null?1:previous+1;
+  if(attempts<3){fetchErrors.put(item.id,attempts);played.remove(item.id);bag.add(item);}
+  else fetchErrors.remove(item.id);
+ }
+ synchronized void fetched(Item item){fetchErrors.remove(item.id);}
  void first(String html)throws IOException{
- try{
- int pos=html.indexOf("key: 'ds:1'");
- if(pos<0)throw new IOException();
- int start=html.indexOf("data:",pos);
- JSONArray page=(JSONArray)new JSONTokener(html.substring(start+5)).nextValue();
- JSONArray info=page.getJSONArray(3);
- album=info.getString(0);key=info.optString(19,"");total=info.optInt(21);
- accept(page);
- }catch(Exception e){
- if(!all.isEmpty())return;
- Map<String,String> dates=new HashMap<>();
- for(String url:parse(html,dates))all.add(new Item(url,url,dates.containsKey(url)?dates.get(url):""));
- if(all.isEmpty())throw new IOException(e);
+  // Parse structured data even if the callback's quoting/spacing changes.
+  // Never accept a URL-only HTML scrape as a complete album: it has no cursor.
+  Matcher ds=DS.matcher(html);
+  if(ds.find()){
+   Matcher data=DATA.matcher(html);data.region(ds.end(),html.length());
+   int end=html.indexOf("AF_initDataCallback",ds.end());
+   if(data.find()&&(end<0||data.start()<end)){
+    try{firstPage(html,data.end(),false);return;}catch(Exception e){throw new IOException("Invalid album page",e);}
+   }
+   throw new IOException("Missing album data");
+  }
+  // Fallback: locate an album-shaped data array without relying on ds:1.
+  Matcher data=DATA.matcher(html);
+  while(data.find()){
+   try{firstPage(html,data.end(),true);return;}catch(Exception ignored){}
+  }
+  throw new IOException("Album pagination metadata unavailable");
  }
+ private void firstPage(String html,int start,boolean fallback)throws JSONException,IOException{
+  Object value=new JSONTokener(html.substring(start)).nextValue();
+  if(!(value instanceof JSONArray))throw new IOException("Missing page array");
+  JSONArray page=(JSONArray)value,info=page.getJSONArray(3);
+  Object identity=info.get(0);
+  if(!(identity instanceof String))throw new IOException("Missing album identity");
+  String a=(String)identity,k=info.optString(19,"");int count=info.optInt(21);
+  // Preserve the standard callback's optional share key. For an unknown callback,
+  // require a recognizable album metadata layout before accepting it.
+  if(a.isEmpty()||count<0||(fallback&&(info.length()<=21||k.isEmpty())))throw new IOException("Missing album identity");
+  album=a;key=k;total=count;
+  accept(page);
  }
  void accept(JSONArray page)throws JSONException,IOException{
- JSONArray rows=page.getJSONArray(1);
- List<Item> items=new ArrayList<>();
- for(int i=0;i<rows.length();i++){
- JSONArray row=rows.optJSONArray(i);if(row==null||row.optJSONArray(1)==null)continue;
- String url=row.getJSONArray(1).optString(0,"");
- if(!url.matches("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+"))continue;
- long ts=row.optLong(2);
- String day=row.isNull(2)?"":date(ts,row.optInt(4,TimeZone.getDefault().getOffset(ts)));
- items.add(new Item(row.getString(0),url,day));
- }
- String next=page.isNull(2)?null:page.optString(2,"");
- if(next!=null&&next.equals(token))throw new IOException();
- synchronized(this){
- for(Item item:items)if(keys.add(item.id)){all.add(item);if(!excluded.contains(item.id))bag.add(item);}
- if(all.isEmpty())throw new IOException();
- token=next;
- }
+  JSONArray rows=page.getJSONArray(1);
+  if(page.length()<=2)throw new IOException("Missing continuation field");
+  Object cursor=page.get(2);
+  if(cursor!=JSONObject.NULL&&!(cursor instanceof String))throw new IOException("Invalid continuation field");
+  String next=cursor==JSONObject.NULL?null:(String)cursor;
+  if(next!=null&&next.isEmpty())next=null;
+  List<Item> items=new ArrayList<>();
+  for(int i=0;i<rows.length();i++){
+   JSONArray row=rows.optJSONArray(i);if(row==null||row.optJSONArray(1)==null)continue;
+   String url=row.getJSONArray(1).optString(0,"");
+   if(!PHOTO.matcher(url).matches())continue;
+   String id=row.getString(0);if(id.isEmpty())continue;
+   long ts=row.optLong(2);
+   String day=row.isNull(2)?"":date(ts,row.optInt(4,TimeZone.getDefault().getOffset(ts)));
+   items.add(new Item(id,url,day));
+  }
+  synchronized(this){
+   if(next!=null&&cursors.contains(next))throw new IOException("Repeated continuation token");
+   Set<String> newKeys=new HashSet<>(),newUrls=new HashSet<>();
+   List<Item> added=new ArrayList<>();
+   for(Item item:items)if(!keys.contains(item.id)&&newKeys.add(item.id)){
+    if(!urls.contains(item.url)&&newUrls.add(item.url))added.add(item);
+   }
+   if(all.isEmpty()&&added.isEmpty())throw new IOException("No playable photos");
+   if(next==null&&total>0&&keys.size()+newKeys.size()<total)throw new IOException("Album ended before reported total");
+   // Commit a page only after validation, so a failed page can be retried.
+   keys.addAll(newKeys);urls.addAll(newUrls);
+   for(Item item:added){all.add(item);if(!played.contains(item.id))bag.add(item);}
+   if(next!=null)cursors.add(next);
+   token=next;
+  }
  }
  void response(String raw)throws IOException{
  try{
@@ -140,6 +190,7 @@ public class Album {
  }catch(Exception e){throw new IOException(e);}
  }
  void more()throws IOException{
+ if(!hasMore())return;
  JSONArray args=new JSONArray().put(album).put(token).put(JSONObject.NULL).put(key);
  JSONArray call=new JSONArray().put("snAcKc").put(args.toString()).put(JSONObject.NULL).put("generic");
  String req=new JSONArray().put(new JSONArray().put(call)).toString();
