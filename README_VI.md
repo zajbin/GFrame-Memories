@@ -2,11 +2,11 @@
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.12-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.12/GFrame-Memories-2.12.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.13-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.13/GFrame-Memories-2.13.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[GFrame Wear v1.24 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.24/GFrame-Wear-1.24.apk) · [Wear OS](wear/README.md)
+[GWatch Memories v1.25 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.25/GFrame-Wear-1.25.apk) · [Wear OS](wear/README.md)
 
-**Cập nhật qua GitHub** — Cài đè bản hỗ trợ OTA một lần. Trên Android, nhấn giữ ảnh rồi chọn **Kiểm tra cập nhật**. Trên đồng hồ, mở GFrame Wear và chọn cùng mục. Ứng dụng kiểm tra phiên bản trên GitHub khi mở Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi, tối đa mỗi ngày một lần nếu kiểm tra thành công. Bạn xác nhận trước khi cài. Một số đồng hồ có thể chặn cài APK.
+**Cập nhật qua GitHub** — Cài đè bản hỗ trợ OTA một lần. Trên Android, nhấn giữ ảnh rồi chọn **Kiểm tra cập nhật**. Trên đồng hồ, mở GWatch Memories và chọn cùng mục. Ứng dụng kiểm tra phiên bản trên GitHub khi mở Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi, tối đa mỗi ngày một lần nếu kiểm tra thành công. Bạn xác nhận trước khi cài. Một số đồng hồ có thể chặn cài APK.
 
 # GFrame Memories
 
