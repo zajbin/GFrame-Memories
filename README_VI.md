@@ -1,6 +1,6 @@
 # GFrame Memories
 **Khung ảnh Android của Terry** · [English](README.md)
-[Tải APK · v2.9](https://github.com/zajbin/GFrame-Memories/releases/download/v2.9/GFrame-Memories-2.9.apk)
+[Tải APK · v2.10](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk)
 
 Dùng điện thoại hoặc máy tính bảng Android 6.0 trở lên làm khung ảnh toàn màn hình. Dán liên kết chia sẻ album Google Photos rồi chọn **Phát ngẫu nhiên**. Không cần đăng nhập Google.
 

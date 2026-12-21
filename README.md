@@ -1,6 +1,6 @@
 # GFrame Memories
 **An Android photo frame by Terry** · [Tiếng Việt](README_VI.md)
-[Download APK · v2.9](https://github.com/zajbin/GFrame-Memories/releases/download/v2.9/GFrame-Memories-2.9.apk)
+[Download APK · v2.10](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk)
 
 Turn a spare phone or tablet into a full-screen photo frame. Paste a shared Google Photos album link and tap **Shuffle photos**. No Google sign-in is required. Use Android 6.0 or later.
 
