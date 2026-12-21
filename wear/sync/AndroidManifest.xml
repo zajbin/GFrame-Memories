@@ -1,18 +1,18 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="25" android:versionName="1.24">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="26" android:versionName="1.25">
 <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-feature android:name="android.hardware.type.watch" android:required="true"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/><queries><package android:name="io.github.terry.gframe.dial"/></queries>
-<application android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:label="GFrame Wear" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:label="GWatch Memories" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="io.github.terry.gframe.Ota" android:exported="false"/>
 <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/><service android:name="io.github.terry.gframe.Fetch" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled watch display wake listener for WiFi photo rotation"/></service>
 <receiver android:name="io.github.terry.gframe.Recover" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
 <activity android:name="io.github.terry.gframe.Install" android:theme="@android:style/Theme.Material.NoActionBar" android:exported="false"/>
 <activity android:configChanges="orientation|screenSize|keyboardHidden" android:name="io.github.terry.gframe.Sync" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-<service android:name="io.github.terry.gframe.Fade" android:label="GFrame Fade" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"><intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter><meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/><meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/></service>
-<service android:name="io.github.terry.gframe.Photos" android:label="GFrame Photos" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+<service android:name="io.github.terry.gframe.Fade" android:label="GWatch Fade" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"><intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter><meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/><meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/></service>
+<service android:name="io.github.terry.gframe.Photos" android:label="GWatch Memories" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
 <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
 <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LARGE_IMAGE"/>
 <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/>

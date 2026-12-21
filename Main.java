@@ -157,7 +157,7 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.12","Phiên bản 2.12")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.13","Phiên bản 2.13")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }

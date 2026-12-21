@@ -96,8 +96,8 @@ public class Ota extends Activity {
    try{
     JSONObject j=latest(this,wifi);int code=j.getInt("versionCode");String name=j.getString("versionName");
     runOnUiThread(()->{
-     if(code<=current(this))screen(tr("Up to date","Đang dùng bản mới nhất"),"OK",this::finish);
-     else screen("GFrame "+(watch(this)?"Wear":"Memories")+" v"+name,tr("Update","Cập nhật"),()->download(j));
+     if(code<=current(this))screen(tr("Up to date","Đang dùng bản mới nhất")+" · v"+name,"OK",this::finish);
+     else screen("GWatch Memories"+" v"+name,tr("Update","Cập nhật"),()->download(j));
     });
    }catch(Exception e){runOnUiThread(()->error());}
   }).start();

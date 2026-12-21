@@ -53,8 +53,8 @@ public class Fetch extends Service {
  public void onCreate(){
  super.onCreate();active=this;
  NotificationManager nm=getSystemService(NotificationManager.class);
- nm.createNotificationChannel(new NotificationChannel("frame","GFrame WiFi",NotificationManager.IMPORTANCE_LOW));
- startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GFrame WiFi").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
+ nm.createNotificationChannel(new NotificationChannel("frame","GWatch Memories",NotificationManager.IMPORTANCE_LOW));
+ startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GWatch Memories").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
 
  IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);
  registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);

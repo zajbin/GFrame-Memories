@@ -96,15 +96,24 @@ public class Ota extends Activity {
    try{
     JSONObject j=latest(this,wifi);int code=j.getInt("versionCode");String name=j.getString("versionName");
     runOnUiThread(()->{
-     if(code<=current(this))screen(tr("Up to date","Đang dùng bản mới nhất"),"OK",this::finish);
+     if(code<=current(this))screen(tr("Up to date","Đang dùng bản mới nhất")+" · v"+name,"OK",this::finish);
      else screen("GFrame "+(watch(this)?"Wear":"Memories")+" v"+name,tr("Update","Cập nhật"),()->download(j));
     });
    }catch(Exception e){runOnUiThread(()->error());}
   }).start();
  }
+ JSONObject pending;
+ protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request==17&&pending!=null){
+   JSONObject j=pending;pending=null;
+   if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())download(j);
+   else screen(tr("Installation permission required","Cần quyền cài ứng dụng"),"OK",this::finish);
+  }
+ }
  void download(JSONObject j){
   if(Build.VERSION.SDK_INT>=26&&!watch(this)&&!getPackageManager().canRequestPackageInstalls()){
-   try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+   try{pending=j;startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),17);}
    catch(Exception e){error();}
    return;
   }
