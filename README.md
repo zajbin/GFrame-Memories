@@ -2,7 +2,11 @@
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.11-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.11/GFrame-Memories-2.11.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.12-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.12/GFrame-Memories-2.12.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+
+[GFrame Wear v1.24 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.24/GFrame-Wear-1.24.apk) · [Wear OS](wear/README.md)
+
+**GitHub updates** — Install the OTA-enabled APK once. Long press a photo on Android or open GFrame Wear, then choose **Check for updates**. Automatic checks contact GitHub at Android startup or during watch Wi-Fi refills, with a day between successful checks. Installation requires confirmation. Some watches may block APK installation.
 
 # GFrame Memories
 
@@ -34,7 +38,7 @@ The screen stays awake while the app is visible. The app reads album pages progr
 
 Anyone with a sharing link may be able to view the album. Keep it out of public issues and screenshots. The link is stored in private app preferences. The private cache includes image bytes, URLs and dates. Forgetting or changing the album clears its cache. Android can evict it earlier.
 
-The app requests Internet access. It contacts Google Photos using an unofficial web interface that may change. If a photo contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
+The app uses the Internet and may request permission to install updates. It contacts Google Photos using an unofficial web interface that may change. If a photo contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
 
 ## Build and test
 

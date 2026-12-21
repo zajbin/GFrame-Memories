@@ -2,7 +2,11 @@
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.11-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.11/GFrame-Memories-2.11.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.12-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.12/GFrame-Memories-2.12.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+
+[GFrame Wear v1.24 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.24/GFrame-Wear-1.24.apk) · [Wear OS](wear/README.md)
+
+**Cập nhật qua GitHub** — Cài đè bản hỗ trợ OTA một lần. Trên Android, nhấn giữ ảnh rồi chọn **Kiểm tra cập nhật**. Trên đồng hồ, mở GFrame Wear và chọn cùng mục. Ứng dụng kiểm tra phiên bản trên GitHub khi mở Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi, tối đa mỗi ngày một lần nếu kiểm tra thành công. Bạn xác nhận trước khi cài. Một số đồng hồ có thể chặn cài APK.
 
 # GFrame Memories
 
@@ -34,7 +38,7 @@ Màn hình luôn sáng khi ứng dụng đang hiển thị. Ảnh cũ được t
 
 Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi gửi ảnh chụp màn hình. Ứng dụng lưu liên kết trong cài đặt riêng và lưu tạm ảnh, URL cùng ngày chụp. Khi quên hoặc đổi album, bộ nhớ đệm của album cũ được xóa. Android cũng có thể tự dọn bộ nhớ đệm.
 
-Ứng dụng chỉ yêu cầu quyền Internet. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
+Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
 
 ## Biên dịch
 
