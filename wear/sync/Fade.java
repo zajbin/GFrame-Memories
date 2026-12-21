@@ -5,7 +5,7 @@ import android.content.Context;
 public class Fade extends ComplicationProviderService {
  static long until;
  static void show(Context c){
- until=SystemClock.elapsedRealtime()+3450;
+ until=SystemClock.elapsedRealtime()+1080;
  Photos.refresh(c,Fade.class);
  }
  static void hide(Context c){
@@ -14,7 +14,7 @@ public class Fade extends ComplicationProviderService {
  }
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
  long remaining=until-SystemClock.elapsedRealtime();
- if(type!=ComplicationData.TYPE_SHORT_TEXT||remaining<2850||Fetch.active==null){
+ if(type!=ComplicationData.TYPE_SHORT_TEXT||remaining<920||Fetch.active==null){
  m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;
  }
  m.updateComplicationData(id,new ComplicationData.Builder(type)

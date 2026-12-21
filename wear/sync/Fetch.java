@@ -37,15 +37,43 @@ public class Fetch extends Service {
  long retryAt;
  final WakeGate gate=new WakeGate();
  final Runnable endFade=()->Fade.hide(this);
- final Runnable swap=()->{if(!dead&&gate.take(getSystemService(PowerManager.class).isInteractive()))advance();};
- void cancel(){main.removeCallbacks(swap);main.removeCallbacks(endFade);gate.armed=false;Fade.hide(this);}
+ Bitmap prepared;
+ long preparedHead;
+ boolean pendingFade;
+ int ticket;
+ final Runnable swap=()->{
+  if(dead||!gate.take(getSystemService(PowerManager.class).isInteractive()))return;
+  synchronized(Fetch.class){
+   Store s=disk(this);
+   if(s.count<2)return;
+   BitmapFactory.Options o=new BitmapFactory.Options();
+   o.inPreferredConfig=Bitmap.Config.RGB_565;
+   Bitmap candidate=BitmapFactory.decodeFile(s.at(s.head+1).getPath(),o);
+   if(candidate==null||s.identical()){
+    try{s.discardNext();}catch(IOException ignored){}
+    fill();return;
+   }
+   try{if(!s.next())return;}catch(IOException e){return;}
+   prepared=candidate;preparedHead=s.head;pendingFade=true;
+  }
+  int token=++ticket;
+  Recover.send(this);
+  main.postDelayed(()->{if(ticket==token){pendingFade=false;prepared=null;}},1600);
+  fill();
+ };
+ void cancel(){
+  main.removeCallbacks(swap);main.removeCallbacks(endFade);gate.armed=false;
+  boolean retry=prepared!=null;
+  ++ticket;prepared=null;pendingFade=false;Fade.hide(this);
+  if(retry&&!dead)Recover.send(this);
+ }
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
  long now=SystemClock.elapsedRealtime();
  if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){cancel();gate.off(now);return;}
  boolean ready;
  synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
  if(gate.wake(now,ready)){
- Fade.show(Fetch.this);main.postDelayed(swap,2420);main.postDelayed(endFade,3450);
+ main.postDelayed(swap,2000);
  }else if(!ready)fill();
  }};
  final BroadcastReceiver dialUpdate=new BroadcastReceiver(){public void onReceive(Context c,Intent intent){if(intent.getData()!=null&&Install.FACE.equals(intent.getData().getSchemeSpecificPart()))Recover.send(c);}};

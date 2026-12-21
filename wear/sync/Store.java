@@ -30,5 +30,18 @@ final class Store {
  File old=current();int n=count-1;
  save(head+1,n,(n<=10&&left==0)?100:left);old.delete();return true;
  }
+ boolean identical(){
+  File a=current(),b=at(head+1);
+  if(a.length()!=b.length())return false;
+  try(InputStream x=new BufferedInputStream(new FileInputStream(a));InputStream y=new BufferedInputStream(new FileInputStream(b))){
+   for(int k;(k=x.read())!=-1;)if(k!=y.read())return false;
+   return true;
+  }catch(IOException e){return false;}
+ }
+ void discardNext()throws IOException{
+  if(count<2)return;
+  if(count>2&&!at(head+count-1).renameTo(at(head+1)))throw new IOException();
+  save(head,count-1,count<=11&&left==0?100:left);
+ }
  void wipe(){File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();head=0;count=0;left=100;}
 }

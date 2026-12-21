@@ -13,7 +13,7 @@
 <ComplicationSlot slotId="3" name="fade" isCustomizable="FALSE" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT EMPTY">
 <DefaultProviderPolicy primaryProvider="io.github.terry.gframe.sync/io.github.terry.gframe.Fade" primaryProviderType="SHORT_TEXT" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
 <BoundingBox x="0" y="0" width="1" height="1"/>
-<Complication type="SHORT_TEXT"><PartAnimatedImage x="0" y="0" width="450" height="450"><AnimationController play="ON_VISIBLE" delayPlay="2.0" repeat="FALSE" loopCount="1" resumePlayBack="FALSE" beforePlaying="HIDE" afterPlaying="HIDE"/><AnimatedImage resource="dip" format="WEBP"/></PartAnimatedImage></Complication>
+<Complication type="SHORT_TEXT"><PartAnimatedImage x="0" y="0" width="450" height="450"><AnimationController play="ON_VISIBLE" delayPlay="0.0" repeat="FALSE" loopCount="1" resumePlayBack="FALSE" beforePlaying="HIDE" afterPlaying="HIDE"/><AnimatedImage resource="dip" format="WEBP"/></PartAnimatedImage></Complication>
 <Variant mode="AMBIENT" target="alpha" value="0"/>
 </ComplicationSlot>
 <Group name="overlay" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>

@@ -7,7 +7,7 @@ final class WakeGate {
  boolean wake(long now,boolean ready){
  if(offAt<0)return false;
  long asleep=now-offAt;offAt=-1;
- armed=ready&&asleep>=MIN_OFF;
+ armed=ready&&asleep>MIN_OFF;
  return armed;
  }
  boolean take(boolean awake){boolean ok=armed&&awake;armed=false;return ok;}

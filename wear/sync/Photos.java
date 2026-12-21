@@ -21,11 +21,28 @@ static int delivered=0;
  if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;}
  int i=0;
  BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
- Bitmap b=BitmapFactory.decodeFile(cur.getPath(),o);
+ Fetch f=Fetch.active;
+ boolean staged=f!=null&&f.prepared!=null&&f.preparedHead==Fetch.disk(this).head;
+ Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
  Intent intent=new Intent(this,Next.class);
- m.updateComplicationData(id,new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build());
-delivered++;
+ ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
+ if(staged&&f.pendingFade&&f.getSystemService(android.os.PowerManager.class).isInteractive()){
+  f.pendingFade=false;
+  int token=f.ticket;
+  Fade.show(this);
+  f.main.postDelayed(f.endFade,1080);
+  f.main.postDelayed(()->{
+   if(f.ticket!=token||f.dead)return;
+   try{m.updateComplicationData(id,data);delivered++;}
+   catch(RuntimeException ignored){}
+   finally{f.prepared=null;Recover.send(f);}
+  },420);
+  return;
+ }
+ if(staged&&!f.pendingFade){m.noUpdateRequired(id);return;}
+ m.updateComplicationData(id,data);
+ delivered++;
  }
  public static class Next extends BroadcastReceiver {
  public void onReceive(Context c,Intent i){Fetch.next();}
