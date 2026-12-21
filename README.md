@@ -1,8 +1,22 @@
-# GFrame Memories
-**An Android photo frame by Terry** · [Tiếng Việt](README_VI.md)
-[Download APK · v2.10](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk)
+**English** · [Tiếng Việt](README_VI.md)
 
-Turn a spare phone or tablet into a full-screen photo frame. Paste a shared Google Photos album link and tap **Shuffle photos**. No Google sign-in is required. Use Android 6.0 or later.
+[![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+
+[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.10-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+
+# GFrame Memories
+
+Put a spare tablet on the shelf and rediscover a family photo each time you walk by. GFrame Memories works on Android phones and tablets running Android 6.0 or later. It’s free, with no ads or Google sign-in.
+
+[Releases](https://github.com/zajbin/GFrame-Memories/releases) · [Feedback and bug reports](https://github.com/zajbin/GFrame-Memories/issues) · [Vector logo](assets/GFrame.svg)
+
+## Get started in three steps
+
+1. Download the APK above and install it on your Android device.
+2. Open your Google Photos album, tap **Share**, then create or copy its link.
+3. Paste the link into GFrame Memories and tap **Shuffle photos**. Press and hold a photo to switch albums.
+
+> The video uses AI-generated illustrations and shortened transitions. In the app, each photo plays for about 30 seconds.
 
 ## Watching photos
 
@@ -26,4 +40,4 @@ The app requests Internet access. It contacts Google Photos using an unofficial 
 
 On Linux x86-64, install Java 21, curl, Android SDK Platform 34 and Build Tools 34.0.0. Set ANDROID_HOME to the SDK directory. Run `bash build.sh`. The script downloads and verifies Eclipse ECJ 3.38.0, runs framing and disk cache tests, and produces `build/GFrame-Memories-debug.apk`. Local and CI builds use disposable test keys. Keep release signing keys private.
 
-© 2026 Terry
+© 2026 Terry. All rights reserved.

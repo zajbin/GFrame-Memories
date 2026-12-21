@@ -1,8 +1,22 @@
-# GFrame Memories
-**Khung ảnh Android của Terry** · [English](README.md)
-[Tải APK · v2.10](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk)
+[English](README.md) · **Tiếng Việt**
 
-Dùng điện thoại hoặc máy tính bảng Android 6.0 trở lên làm khung ảnh toàn màn hình. Dán liên kết chia sẻ album Google Photos rồi chọn **Phát ngẫu nhiên**. Không cần đăng nhập Google.
+[![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+
+[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.10-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.10/GFrame-Memories-2.10.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+
+# GFrame Memories
+
+Đặt chiếc máy tính bảng cũ lên kệ, chọn một album gia đình và để mỗi lần đi ngang qua là một dịp xem lại ảnh cũ. GFrame Memories chạy trên điện thoại và máy tính bảng Android 6.0 trở lên, miễn phí, không quảng cáo và không cần đăng nhập Google.
+
+[Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases) · [Góp ý hoặc báo lỗi](https://github.com/zajbin/GFrame-Memories/issues) · [Logo dạng vector](assets/GFrame.svg)
+
+## Bắt đầu trong 3 bước
+
+1. Tải và cài tệp APK ở đầu trang trên thiết bị Android.
+2. Mở album trong Google Photos, chọn **Chia sẻ** rồi tạo hoặc sao chép liên kết.
+3. Dán liên kết vào GFrame Memories và chọn **Phát ngẫu nhiên**. Nhấn giữ ảnh để đổi album.
+
+> Video dùng ảnh minh họa do AI tạo và rút ngắn thời gian trình chiếu. Mỗi ảnh trong ứng dụng được chiếu khoảng 30 giây.
 
 ## Cách sử dụng
 
@@ -26,4 +40,4 @@ Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi
 
 Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
 
-© 2026 Terry
+© 2026 Terry. Bảo lưu mọi quyền.
