@@ -65,9 +65,26 @@ public class Fetch extends Service {
   main.postDelayed(()->{if(ticket==token&&blendStart<0)releaseFrames();},1600);
   fill();
  };
+ long captionUntil,captionHead=-1;
+ final Runnable hideCaption=()->{captionUntil=0;captionHead=-1;if(!dead)Recover.send(this);};
+ void showCaption(){
+  main.removeCallbacks(hideCaption);
+  if(dead||!getSystemService(PowerManager.class).isInteractive())return;
+  synchronized(Fetch.class){
+   Store s=disk(this);if(s.caption().isEmpty())return;
+   captionHead=s.head;
+  }
+  captionUntil=SystemClock.elapsedRealtime()+5000;
+  main.postDelayed(hideCaption,5000);
+  int token=ticket;
+  for(int i=1;i<=4;i++)main.postDelayed(()->{
+   if(!dead&&ticket==token&&captionUntil>0)Photos.refresh(this);
+  },4500+100*i);
+ }
  void cancel(){
+  main.removeCallbacks(hideCaption);
   main.removeCallbacks(swap);gate.armed=false;
-  boolean retry=prepared!=null;
+  boolean retry=prepared!=null||captionUntil>0;captionUntil=0;captionHead=-1;
   ++ticket;releaseFrames();
   if(retry&&!dead)Recover.send(this);
  }
@@ -107,7 +124,7 @@ public class Fetch extends Service {
  void advance(){
  if(link==null||dead)return;
  try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}
- if(changed)Photos.refresh(this);}catch(IOException e){status=tr("Lỗi bộ nhớ","Storage error");}
+ if(changed){showCaption();Photos.refresh(this);}}catch(IOException e){status=tr("Lỗi bộ nhớ","Storage error");}
  fill();
  }
  String progress(){
@@ -119,7 +136,7 @@ public class Fetch extends Service {
  }
  void fill(){
  if(busy||dead||link==null||SystemClock.elapsedRealtime()<retryAt)return;
- synchronized(Fetch.class){if(disk(this).left==0){status=tr("Đã đủ ảnh","Ready");return;}}
+ synchronized(Fetch.class){if(!disk(this).needsPhotos()){status=tr("Đã đủ ảnh","Ready");return;}}
  if(low()){status=tr("Pin yếu, chờ sạc","Low battery");return;}
  busy=true;status=tr("Đang tải Wi-Fi","Loading via Wi-Fi");int gen=generation;String url=link;
  pool.execute(()->{
@@ -142,7 +159,7 @@ public class Fetch extends Service {
  SharedPreferences prefs=Photos.prefs(this);
  boolean paged=false; Album page=null;int picked=0,failures=0;String last="";
  while(true){
- synchronized(Fetch.class){if(gen!=generation||dead||disk(this).left==0)return;}
+ synchronized(Fetch.class){if(gen!=generation||dead||!disk(this).needsPhotos())return;}
  if(low())return;
  if(page==null||(picked>=8||page.bag.isEmpty())&&(page.hasMore()||paged)){
  String cursor=page==null?prefs.getString("cursor",""):page.token;
@@ -156,13 +173,14 @@ public class Fetch extends Service {
  }
  if(page.bag.isEmpty())page.bag.addAll(page.all);
  int i=page.rng.nextInt(page.bag.size());if(page.bag.size()>1&&page.bag.get(i).url.equals(last))i=(i+1)%page.bag.size();
- String src=page.bag.remove(i).url;byte[] data;
+ Album.Item item=page.bag.remove(i);String src=item.url;byte[] data;
  try{data=download(src);failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
+ String caption=Memory.describe(this,item,data);
  last=src;picked++;
  synchronized(Fetch.class){
  if(gen!=generation||dead)return;
- Store s=disk(this);boolean first=s.count==0;s.put(data);
- if(first){for(int k=0;k<2;k++)Photos.file(this,k,0).delete();main.post(()->{if(!dead&&gen==generation)Recover.send(this);});}
+ Store s=disk(this);boolean first=s.count==0;s.putCaptioned(data,caption);
+ if(first){for(int k=0;k<2;k++)Photos.file(this,k,0).delete();main.post(()->{if(!dead&&gen==generation){showCaption();Recover.send(this);}});}
  }
  }
  }finally{Album.network.remove();cm.unregisterNetworkCallback(cb);}

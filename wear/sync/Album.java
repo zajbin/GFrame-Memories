@@ -10,6 +10,9 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  return s.matches("https://(photos[.]app[.]goo[.]gl/|photos[.]google[.]com/share/|goo[.]gl/photos/)[A-Za-z0-9_-]+[/?#&%a-zA-Z0-9._=+-]*");
  }
  static HttpURLConnection open(String s,boolean photo)throws IOException{
+ return open(s,photo,false);
+ }
+ static HttpURLConnection open(String s,boolean photo,boolean header)throws IOException{
  URL url=new URL(s);
  for(int i=0;i<6;i++){
  String host=url.getHost();
@@ -20,7 +23,13 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  c.setConnectTimeout(9000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);
  c.setRequestProperty("User-Agent","Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36");
  try{
+ if(header){
+ c.setRequestProperty("Range","bytes=0-65535");
+ c.setRequestProperty("Accept-Encoding","identity");
+ c.setReadTimeout(6500);
+ }
  int status=c.getResponseCode();
+ if(header&&status==206)return c;
  if(status==200 && (photo||url.getPath().startsWith("/share/")))return c;
  if(status<300||status>=400)throw new IOException();
  url=new URL(url,c.getHeaderField("Location"));
@@ -160,8 +169,8 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
    String url=row.getJSONArray(1).optString(0,"");
    if(!PHOTO.matcher(url).matches())continue;
    String id=row.getString(0);if(id.isEmpty())continue;
-   long ts=0;
-   String day="";
+   long ts=row.optLong(2);
+   String day=ts<=0?"":date(ts,row.optInt(4,TimeZone.getDefault().getOffset(ts)));
    items.add(new Item(id,url,day));
   }
   synchronized(this){

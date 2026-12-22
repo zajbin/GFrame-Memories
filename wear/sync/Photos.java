@@ -21,6 +21,11 @@ static int delivered=0;
  if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;}
  BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
  Fetch f=Fetch.active;
+ String caption="";
+ if(f!=null&&f.captionUntil>android.os.SystemClock.elapsedRealtime()){
+  synchronized(Fetch.class){Store s=Fetch.disk(this);if(s.head==f.captionHead)caption=s.caption();}
+ }
+ o.inMutable=!caption.isEmpty();
  boolean staged=f!=null&&f.prepared!=null&&f.preparedHead==Fetch.disk(this).head;
 
  Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
@@ -36,7 +41,7 @@ static int delivered=0;
     final boolean last=i==18;
     f.main.postDelayed(()->{
      if(f.ticket!=token||f.dead||f.blend==null)return;
-     if(last){f.releaseFrames();Recover.send(f);}
+     if(last){f.releaseFrames();f.showCaption();Recover.send(f);}
      else refresh(f);
     },i*100L);
    }
@@ -53,7 +58,8 @@ static int delivered=0;
    }
    b=f.blend;
   }
- }else if(staged)f.releaseFrames();
+ }else if(staged){f.releaseFrames();f.showCaption();refresh(f);}
+ if(!staged&&!caption.isEmpty()&&b.isMutable())Memory.draw(b,caption,f.captionUntil-android.os.SystemClock.elapsedRealtime());
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
  m.updateComplicationData(id,data);
  delivered++;

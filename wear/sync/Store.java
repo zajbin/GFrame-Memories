@@ -18,6 +18,29 @@ final class Store {
  if(!tmp.renameTo(state))throw new IOException();
  head=h;count=n;left=l;
  }
+ File label(long n){return new File(dir,(n%110)+".caption");}
+ long legacy(){
+  for(int i=1;i<count;i++)if(!label(head+i).exists())return head+i;
+  return -1;
+ }
+ boolean needsPhotos(){return left>0||legacy()>=0;}
+ String caption(){
+  try(DataInputStream in=new DataInputStream(new FileInputStream(label(head)))){return in.readUTF();}
+  catch(IOException ignored){return "";}
+ }
+ void putCaptioned(byte[] bytes,String text)throws IOException{
+  long old=legacy(),slot=old<0?head+count:old;
+  File tmp=new File(dir,"caption.tmp");
+  try(DataOutputStream out=new DataOutputStream(new FileOutputStream(tmp))){out.writeUTF(text);}
+  label(slot).delete();
+  if(old<0)put(bytes);
+  else{
+   File jpeg=new File(dir,"photo.tmp");
+   try(FileOutputStream out=new FileOutputStream(jpeg)){out.write(bytes);}
+   if(!jpeg.renameTo(at(old)))throw new IOException();
+  }
+  if(!tmp.renameTo(label(slot)))throw new IOException();
+ }
  void put(byte[] bytes)throws IOException{
  if(left==0||count>=110)throw new IOException();
  File tmp=new File(dir,"photo.tmp");
@@ -28,7 +51,7 @@ final class Store {
  boolean next()throws IOException{
  if(count<=1)return false;
  File old=current();int n=count-1;
- save(head+1,n,(n<=10&&left==0)?100:left);old.delete();return true;
+ label(head).delete();save(head+1,n,(n<=10&&left==0)?100:left);old.delete();return true;
  }
  boolean identical(){
   File a=current(),b=at(head+1);
@@ -41,6 +64,8 @@ final class Store {
  void discardNext()throws IOException{
   if(count<2)return;
   if(count>2&&!at(head+count-1).renameTo(at(head+1)))throw new IOException();
+  label(head+1).delete();
+  if(count>2&&label(head+count-1).exists())label(head+count-1).renameTo(label(head+1));
   save(head,count-1,count<=11&&left==0?100:left);
  }
  void wipe(){File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();head=0;count=0;left=100;}
