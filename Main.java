@@ -160,7 +160,7 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.18","Phiên bản 2.18")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.19","Phiên bản 2.19")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -498,26 +498,54 @@ public class Main extends Activity{
   Motion(){super(Main.this);}
   String caption="",oldCaption="";
   final android.text.TextPaint text=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
-  final Paint shade=new Paint(Paint.ANTI_ALIAS_FLAG);
+  final Typeface dateFace=Typeface.create("sans-serif-medium",Typeface.NORMAL);
+  final Paint marker=new Paint(Paint.ANTI_ALIAS_FLAG);
+  final Path pin=new Path();
+  {
+   pin.setFillType(Path.FillType.EVEN_ODD);
+   pin.moveTo(0,10);
+   pin.cubicTo(-2,7,-7,2,-7,-3);
+   pin.cubicTo(-7,-12.3f,7,-12.3f,7,-3);
+   pin.cubicTo(7,2,2,7,0,10);
+   pin.close();
+   pin.addCircle(0,-3,2.9f,Path.Direction.CW);
+   marker.setColor(Color.WHITE);
+  }
+  float captionRow(Canvas c,String value,float bottom,float size,boolean isDate,float opacity){
+   if(value.isEmpty())return bottom;
+   float left=dp(21),gap=isDate?0:size*1.08f;
+   float available=getWidth()-2*left-gap;
+   text.setTypeface(isDate?dateFace:Typeface.DEFAULT);
+   text.setTextSize(size);
+   float measured=text.measureText(value);
+   if(measured>available)text.setTextSize(Math.max(dp(12),size*available/measured));
+   String line=android.text.TextUtils.ellipsize(value,text,available,android.text.TextUtils.TruncateAt.END).toString();
+   float base=bottom-text.descent(),top=base+text.ascent();
+   int alpha=Math.round(255*opacity);
+   text.setColor(Color.WHITE);text.setAlpha(alpha);
+   text.setShadowLayer(dp(3),0,dp(1),Color.argb(Math.round(225*opacity),0,0,0));
+   if(!isDate){
+    marker.setAlpha(alpha);
+    marker.setShadowLayer(3,0,1.2f,Color.argb(Math.round(225*opacity),0,0,0));
+    c.save();
+    c.translate(left+size*.36f,base-text.getTextSize()*.36f);
+    c.scale(size/21f,size/21f);
+    c.drawPath(pin,marker);
+    c.restore();
+   }
+   c.drawText(line,left+gap,base,text);
+   return top;
+  }
   void caption(Canvas c,String title,float opacity){
-   if(title.isEmpty()||getWidth()<dp(80))return;
-   text.setTextSize(Math.min(dp(23),Math.max(dp(16),Math.min(getWidth(),getHeight())*0.04f)));
-   text.setColor(Color.WHITE);text.setAlpha(Math.round(255*opacity));shade.setColor(0x99000000);shade.setAlpha(Math.round(153*opacity));
-   String date=null;
+   if(title.isEmpty()||opacity<=0||getWidth()<dp(80))return;
+   float size=Math.min(dp(24),Math.max(dp(17),Math.min(getWidth(),getHeight())*.045f));
+   float bottom=getHeight()-dp(19);
    int split=title.indexOf('\n');
    if(split>=0){
-    date=title.substring(0,split);title=title.substring(split+1);
-    float available=getWidth()-dp(64);
-    float measured=text.measureText(title);
-    if(measured>available)text.setTextSize(Math.max(dp(12),text.getTextSize()*available/measured));
+    bottom=captionRow(c,title.substring(split+1),bottom,Math.max(dp(14),size*.82f),false,opacity)-dp(3);
+    title=title.substring(0,split);
    }
-   String line=android.text.TextUtils.ellipsize(title,text,getWidth()-dp(64),android.text.TextUtils.TruncateAt.END).toString();
-   float y=getHeight()-dp(30)-text.descent();
-   float rise=date==null?0:text.getFontSpacing();
-   float width=date==null?text.measureText(line):Math.max(text.measureText(line),text.measureText(date));
-   c.drawRoundRect(dp(18),y+text.ascent()-dp(7)-rise,dp(42)+width,y+text.descent()+dp(7),dp(10),dp(10),shade);
-   if(date!=null)c.drawText(date,dp(30),y-rise,text);
-   c.drawText(line,dp(30),y,text);
+   captionRow(c,title,bottom,size,true,opacity);
   }
   float[] focus,oldFocus;
   void show(Bitmap next,String title,float[] bounds){
