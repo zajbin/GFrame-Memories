@@ -1,14 +1,14 @@
 package io.github.terry.gframe;
-class PlaceTest{
- static void test(Main.Place p,String expected){String got=p.label();if(!expected.equals(got))throw new AssertionError(got);System.out.println("OK "+got);}
+class PlaceTest {
+ static void check(Main.Place p,String value){if(!p.label().equals(value))throw new AssertionError(p.label());}
  public static void main(String[] args){
   Main.Place p=new Main.Place();
-  p.add(null,null,null,null,null,"Tiền Giang",null);test(p,"Tiền Giang");
-  p.add("Biển Tân Thành",null,null,"Gò Công",null,"Tiền Giang",null);test(p,"Biển Tân Thành, Gò Công, Tiền Giang");
+  p.add("Chợ Bến Thành",null,"Phường Bến Thành","Quận 1","TP. Hồ Chí Minh","Quận 1, District 1",true);
+  check(p,"Chợ Bến Thành, Phường Bến Thành, TP. Hồ Chí Minh");
   p=new Main.Place();
-  p.add(null,null,null,null,null,"Đồng Nai","123 Đường A, Phường Tân Mai, Thành phố Biên Hòa, Đồng Nai, Việt Nam");test(p,"Phường Tân Mai, TP. Biên Hòa, Đồng Nai");
-  p=new Main.Place();
-  p.add(null,null,null,null,null,null,null);test(p,"");
-  p.add(null,null,"Phường 1","TP. Đà Lạt","Đà Lạt","Lâm Đồng",null);test(p,"Phường 1, TP. Đà Lạt, Lâm Đồng");
+  p.add(null,null,"Huyện Gò Công Đông","Thị xã Gò Công","Tỉnh Đồng Tháp","Xã Tân Điền, Huyện Gò Công Đông (cũ)",true);
+  check(p,"Xã Tân Điền, Tỉnh Đồng Tháp");
+  p=new Main.Place();p.add(null,null,null,null,null,"",true);check(p,"");
+  System.out.println("PASS: POI, ward, province, historical districts, empty");
  }
 }

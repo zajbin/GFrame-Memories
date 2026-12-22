@@ -15,9 +15,7 @@ java -jar "$ECJ" -8 -nowarn -encoding UTF-8 -cp "$J" -d build/classes Ota.java A
 java -jar "$ECJ" -8 -nowarn -encoding UTF-8 -cp "build/classes:$J" -d build/tests Close.java Check.java
 for test in Close Check; do java -cp "build/classes:build/tests:$J" io.github.terry.gframe.$test; done
 "$B/d8" --min-api 23 --lib "$J" --output build build/classes/io/github/terry/gframe/*.class
-if [ ! -s build/assets/vietnam.bin ]; then python3 mapbuild.py; fi
-cp MAPS.txt build/assets/
-"$B/aapt" package -0 bin -A build/assets -f -M AndroidManifest.xml -S build/res -I "$J" -F build/base.apk
+"$B/aapt" package -f -M AndroidManifest.xml -S build/res -I "$J" -F build/base.apk
 (cd build && "$B/aapt" add base.apk classes.dex)
 "$B/zipalign" -f 4 build/base.apk build/aligned.apk
 if [ ! -f build/debug.jks ]; then

@@ -1,49 +1,103 @@
 package io.github.terry.gframe;
 import java.io.*;
-import java.util.zip.InflaterInputStream;
-import java.nio.charset.StandardCharsets;
-/** Scan bounding boxes once per lookup, inflating only candidate polygons. */
+import java.net.*;
+import java.util.zip.*;
+import android.util.JsonReader;
+
 final class Vietnam {
- static String find(InputStream source,double latitude,double longitude)throws IOException {
-  int x=(int)Math.round(longitude*100000), y=(int)Math.round(latitude*100000);
-  DataInputStream in=new DataInputStream(new BufferedInputStream(source,16384));
-  int n=in.readInt(),pos=4+24*n;
-  int[] offsets=new int[32],sizes=new int[32];int count=0;
+ static final String ROOT="https://raw.githubusercontent.com/";
+ static final String INDEX=ROOT+"zajbin/GFrame-Memories/main/updates/wards.gz";
+ static final String DATA=ROOT+"ThangLeQuoc/vietnamese-provinces-database/master/json/vn_provinces_wards_geojson.zip";
+ static byte[] index;
+ static long expires;
+ static HttpURLConnection open(String url)throws IOException{
+  HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+  c.setConnectTimeout(4500);c.setReadTimeout(5500);c.setRequestProperty("Accept-Encoding","identity");c.setUseCaches(false);return c;
+ }
+ static synchronized byte[] load()throws IOException{
+  if(index!=null&&System.currentTimeMillis()<expires)return index;
+  HttpURLConnection c=open(INDEX);
+  try(InputStream raw=c.getInputStream();InputStream in=new GZIPInputStream(raw)){
+   ByteArrayOutputStream buf=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
+   while((n=in.read(b))!=-1){if(buf.size()+n>200000)throw new IOException();buf.write(b,0,n);}
+   index=buf.toByteArray();expires=System.currentTimeMillis()+86400000L;return index;
+  }finally{c.disconnect();}
+ }
+ static final java.util.LinkedHashMap<String,String> labels=new java.util.LinkedHashMap<>();
+ static synchronized String find(double y,double x)throws IOException{
+  String key=Double.toString(y)+","+x;
+  if(System.currentTimeMillis()>=expires)labels.clear();
+  if(labels.containsKey(key))return labels.get(key);
+  String value=resolve(y,x);
+  if(!value.isEmpty()){if(labels.size()>=32)labels.remove(labels.keySet().iterator().next());labels.put(key,value);}
+  return value;
+ }
+ static String resolve(double y,double x)throws IOException{
+  DataInputStream in=new DataInputStream(new ByteArrayInputStream(load()));
+  int length=in.readInt(),np=in.readInt(),n=in.readInt();
+  if(np<1||np>100||n<1||n>7000)throw new IOException();
+  String[] names=new String[np];for(int i=0;i<np;i++)names[i]=in.readUTF();
+  double xx=x*1e6,yy=y*1e6;
+  long deadline=System.nanoTime()+16000000000L;
   for(int i=0;i<n;i++){
-   int l=in.readInt(),b=in.readInt(),r=in.readInt(),t=in.readInt(),off=in.readInt(),size=in.readInt();
-   if(x<l||x>r||y<b||y>t)continue;
-   if(count==offsets.length)throw new IOException();
-   offsets[count]=off;sizes[count++]=size;
-  }
-  String ward=null,province=null,district=null;
-  for(int i=0;i<count;i++){
-   while(pos<offsets[i]){
-    int step=in.skipBytes(offsets[i]-pos);
-    if(step<=0)throw new EOFException();
-    pos+=step;
-   }
-   byte[] bytes=new byte[sizes[i]];in.readFully(bytes);pos+=bytes.length;
-   try(DataInputStream part=new DataInputStream(new BufferedInputStream(new InflaterInputStream(new ByteArrayInputStream(bytes))))){
-    ByteArrayOutputStream name=new ByteArrayOutputStream();
-    int c;while((c=part.readUnsignedByte())!=10)name.write(c);
-    boolean inside=false;
-    while(true){
-     int m;try{m=part.readInt();}catch(EOFException done){break;}
-     int a=part.readInt(),b=part.readInt();
-     for(int j=1;j<m;j++){
-      int u=part.readInt(),v=part.readInt();
-      if((b>y)!=(v>y)&&x<a+(double)(u-a)*(y-b)/(v-b))inside=!inside;
-      a=u;b=v;
-     }
+   // The upstream local ZIP header has a 9-byte extended timestamp in addition to the indexed length.
+   int l=in.readInt(),b=in.readInt(),r=in.readInt(),t=in.readInt(),off=in.readInt(),size=in.readInt()+9,id=in.readUnsignedByte();
+   if(xx<l||xx>r||yy<b||yy>t)continue;
+   if(System.nanoTime()>deadline||id>=np||size<=0||size>400000)break;
+   HttpURLConnection c=open(DATA);
+   String range=off+"-"+(off+size-1);
+   c.setRequestProperty("Range","bytes="+range);
+   try{
+    if(c.getResponseCode()!=206||!("bytes "+range+"/"+length).equals(c.getHeaderField("Content-Range")))throw new IOException();
+    try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(c.getInputStream()))){
+     ZipEntry z=zip.getNextEntry();
+     if(z==null||!z.getName().contains("/wards/"))throw new IOException();
+     String ward=parse(new JsonReader(new InputStreamReader(zip,"UTF-8")),x,y);
+     if(ward!=null)return ward+", "+names[id];
     }
-    if(!inside)continue;
-    String label=new String(name.toByteArray(),StandardCharsets.UTF_8);
-    int split=label.indexOf('|');
-    if(split<0)district=label;
-    else{ward=label.substring(0,split);province=label.substring(split+1);}
-   }
+   }finally{c.disconnect();}
   }
-  if(ward==null)return "";
-  return ward+(district==null?"":", "+district+" (cũ)")+", "+province;
+  return "";
+ }
+ static String parse(JsonReader j,double x,double y)throws IOException{
+  j.beginObject();
+  while(j.hasNext()){
+   if(!j.nextName().equals("features")){j.skipValue();continue;}
+   j.beginArray();
+   while(j.hasNext()){
+    boolean inside=false;String name=null;
+    j.beginObject();
+    while(j.hasNext()){
+     String k=j.nextName();
+     if(!k.equals("geometry")&&!k.equals("properties")){j.skipValue();continue;}
+     j.beginObject();
+     while(j.hasNext()){
+      String field=j.nextName();
+      if(field.equals("fullName"))name=j.nextString();
+      else if(field.equals("coordinates")){
+       j.beginArray();
+       while(j.hasNext()){
+        j.beginArray();boolean hit=false;
+        while(j.hasNext()){
+         j.beginArray();double a=0,b=0;boolean first=true;
+         while(j.hasNext()){
+          j.beginArray();double u=j.nextDouble(),v=j.nextDouble();while(j.hasNext())j.skipValue();j.endArray();
+          if(!first&&(b>y)!=(v>y)&&x<a+(u-a)*(y-b)/(v-b))hit=!hit;
+          a=u;b=v;first=false;
+         }
+         j.endArray();
+        }
+        j.endArray();inside|=hit;
+       }
+       j.endArray();
+      }else j.skipValue();
+     }
+     j.endObject();
+    }
+    j.endObject();if(inside&&name!=null)return name;
+   }
+   j.endArray();
+  }
+  j.endObject();return null;
  }
 }

@@ -1,12 +1,6 @@
-Vietnam map data, simplified and re-encoded for local point-in-polygon lookup.
+Online Vietnam ward index. Bounding boxes and ZIP offsets derived from the following source.
 2025 ward and province boundaries: Thang Le Quoc, Vietnamese Provinces Database.
 https://github.com/ThangLeQuoc/vietnamese-provinces-database
-2020 district boundaries: OCHA ROAP, Government of Viet Nam via geoBoundaries gbOpen VNM ADM2 (VNM-ADM2-81297802).
-https://www.geoboundaries.org/api/current/gbOpen/VNM/ADM2/
-https://data.humdata.org/dataset/viet-nam-administrative-boundaries-polygon-polyline
-CC BY 3.0 IGO https://creativecommons.org/licenses/by/3.0/igo/
-District name spelling reference: https://provinces.open-api.vn/api/v1/d/
-The district names are historical context. No endorsement is implied.
 
 MIT License
 
