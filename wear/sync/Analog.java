@@ -11,29 +11,38 @@ import java.util.*;
 public class Analog extends ComplicationProviderService {
  static boolean enabled(Context c){return c.getSharedPreferences("dial_style",0).getBoolean("analog",false);}
  static void refresh(Context c){Photos.refresh(c,Analog.class);}
- static long start=-1;
+ static final Neon.Session session=new Neon.Session();
  static Bitmap photo;
  static String label="";
  static PowerManager.WakeLock keep;
  static final Handler ui=new Handler(Looper.getMainLooper());
  static void reset(){
   ui.removeCallbacksAndMessages(null);
-  start=-1;photo=null;label="";
+  if(session.wake>=0)android.util.Log.d("GWatch","Wake duration ms="+(SystemClock.elapsedRealtime()-session.wake));
+  session.reset();photo=null;label="";
   if(keep!=null&&keep.isHeld())keep.release();
   keep=null;
  }
  static void wake(Fetch f,boolean advance){
   reset();
-  start=SystemClock.elapsedRealtime();
+  session.begin(SystemClock.elapsedRealtime(),advance);
   try{
    PowerManager pm=f.getSystemService(PowerManager.class);
    if(pm.isInteractive()){
     keep=pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK,"GWatch:Analog");
-    keep.acquire(6000);
+    keep.setReferenceCounted(false);
+    keep.acquire(Neon.KEEP);
    }
-  }catch(RuntimeException ignored){}
+  }catch(RuntimeException e){android.util.Log.w("GWatch","WakeLock unavailable",e);}
   refresh(f);
+  for(int retry:new int[]{350,1000,2000})ui.postDelayed(()->{
+   if(session.pending()&&Fetch.active==f&&enabled(f)&&f.getSystemService(PowerManager.class).isInteractive())refresh(f);
+  },retry);
+ }
+ static void schedule(Fetch f,boolean advance){
   ui.postDelayed(()->{
+   if(Fetch.active!=f||!enabled(f)||session.sent<0)return;
+   android.util.Log.d("GWatch","Clock hold ms="+session.elapsed(SystemClock.elapsedRealtime()));
    if(!f.getSystemService(PowerManager.class).isInteractive())return;
    synchronized(Fetch.class){
     Store s=Fetch.disk(f);
@@ -105,9 +114,9 @@ public class Analog extends ComplicationProviderService {
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
   if(!enabled(this)||Fetch.active==null||type!=ComplicationData.TYPE_LARGE_IMAGE){
    green=cyan=null;
-   m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;
+   m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;
   }
-  long elapsed=start<0?0:SystemClock.elapsedRealtime()-start;
+  long elapsed=session.elapsed(SystemClock.elapsedRealtime());
   Bitmap src=photo;
   if(src==null&&elapsed>=Neon.HOLD){
    synchronized(Fetch.class){
@@ -126,5 +135,12 @@ public class Analog extends ComplicationProviderService {
    if(!label.isEmpty())Memory.draw(b,label,Neon.HOLD+Neon.FADE+Neon.CAPTION-elapsed,225);
   }
   m.updateComplicationData(id,new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).build());
+  // Start once after submitting the clock, never on SCREEN_ON or repeated refresh.
+  Fetch f=Fetch.active;
+  if(f!=null&&session.pending()&&getSystemService(PowerManager.class).isInteractive()
+     &&session.firstFrame(SystemClock.elapsedRealtime())){
+   android.util.Log.d("GWatch","First clock submitted after ms="+(session.sent-session.wake));
+   schedule(f,session.advance);
+  }
  }
 }

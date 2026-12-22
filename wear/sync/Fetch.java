@@ -97,7 +97,7 @@ public class Fetch extends Service {
   return;
  }
  if(!Intent.ACTION_SCREEN_ON.equals(i.getAction())){
-  if(analog&&Analog.start<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
+  if(analog&&Analog.session.sent<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
   return;
  }
  boolean ready;

@@ -18,7 +18,7 @@ static int delivered=0;
  }
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
  SharedPreferences p=prefs(this);File cur; synchronized(Fetch.class){cur=Fetch.disk(this).current();}if(cur==null&&p.getInt("count",0)>0)cur=file(this,p.getInt("set",0),0);int n=cur==null?0:1;
- if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;}
+ if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;}
  BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
  Fetch f=Fetch.active;
  String caption="";

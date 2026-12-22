@@ -15,7 +15,7 @@ public class Fade extends ComplicationProviderService {
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
  long remaining=until-SystemClock.elapsedRealtime();
  if(type!=ComplicationData.TYPE_SHORT_TEXT||remaining<920||Fetch.active==null){
- m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;
+ m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;
  }
  m.updateComplicationData(id,new ComplicationData.Builder(type)
  .setShortText(ComplicationText.plainText("1"))

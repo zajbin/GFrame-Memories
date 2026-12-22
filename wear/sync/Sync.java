@@ -17,7 +17,7 @@ public class Sync extends Activity {
  public void onCreate(Bundle b){
  super.onCreate(b);ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xff00171c);box=new LinearLayout(this);box.setOrientation(1);
  box.setPadding(dp(23),dp(30),dp(23),dp(40));scroll.addView(box);setContentView(scroll);
- label("GWatch Memories 1.31",16,0xff65efcc);
+ label("GWatch Memories 1.32",16,0xff65efcc);
  button(tr("Cập nhật mặt đồng hồ","Update watch face"),()->startActivity(new Intent(this,Install.class)),0xff65efcc);install=(Button)box.getChildAt(box.getChildCount()-1);
  RadioGroup modes=new RadioGroup(this);
  RadioButton digital=new RadioButton(this),analog=new RadioButton(this);
