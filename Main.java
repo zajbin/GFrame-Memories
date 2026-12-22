@@ -27,7 +27,10 @@ public class Main extends Activity{
  TextView t=new TextView(this); t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(6),0,dp(8));return t;
  }
  GradientDrawable box(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(16));return d;}
- void cancel(){generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
+ final ThreadPoolExecutor places=new ThreadPoolExecutor(0,1,10,TimeUnit.SECONDS,
+   new ArrayBlockingQueue<Runnable>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
+ protected void onDestroy(){places.shutdownNow();super.onDestroy();}
+ void cancel(){places.getQueue().clear();generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
 
  float[] faces(Bitmap photo){
 
@@ -157,7 +160,7 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.13","Phiên bản 2.13")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.14","Phiên bản 2.14")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -328,7 +331,7 @@ public class Main extends Activity{
    if(first)getPreferences(0).edit().putString("album_v2",url).apply();
    loading.setVisibility(View.GONE);
    displayed=src;motion.show(bmp,day,bounds);
-   if(!Float.isNaN(gps[0]))locate(gps,motion,id,motion.index,day);
+   locate(src,gps,motion,id,motion.index,day);
   });
   due=SystemClock.elapsedRealtime()+30000;
   disk.save(shot);
@@ -339,9 +342,29 @@ public class Main extends Activity{
  }catch(InterruptedException stopped){return;}finally{net.shutdownNow();}
  });worker.start();
  }
- void locate(float[] gps,Motion target,int id,int seq,String day){
- new Thread(()->{
+ // The resized JPEG can lack GPS. Read only a bounded prefix of the original.
+ static boolean originalGps(String src,float[] gps)throws IOException{
+ if(!src.matches("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+"))return false;
+ HttpURLConnection c=Album.open(src+"=d",true,true);
+ try(InputStream in=c.getInputStream()){
+ byte[] prefix=new byte[65536];int used=0;
+ while(used<prefix.length){
+ int n=in.read(prefix,used,prefix.length-used);
+ if(n<=0)break;
+ used+=n;
+ }
+ if(used<4)return false;
+ android.media.ExifInterface exif=new android.media.ExifInterface(new ByteArrayInputStream(prefix,0,used));
+ return exif.getLatLong(gps)&&Math.abs(gps[0])<=90&&Math.abs(gps[1])<=180&&(gps[0]!=0||gps[1]!=0);
+ }finally{c.disconnect();}
+ }
+ void locate(String src,float[] gps,Motion target,int id,int seq,String day){
+ if(Build.VERSION.SDK_INT<24)return;
+ places.execute(()->{
  try{
+ if(generation!=id||target.index!=seq||!android.location.Geocoder.isPresent())return;
+ if(Float.isNaN(gps[0])&&!originalGps(src,gps))return;
+ if(generation!=id||target.index!=seq)return;
  android.location.Geocoder geo=new android.location.Geocoder(getApplicationContext(),vi?new Locale("vi","VN"):Locale.ENGLISH);
  List<android.location.Address> result=geo.getFromLocation(Math.round(gps[0]*1000d)/1000d,Math.round(gps[1]*1000d)/1000d,1);
  if(result==null||result.isEmpty())return;
@@ -350,10 +373,12 @@ public class Main extends Activity{
  if(place==null||place.isEmpty()||place.startsWith("Phường ")||place.startsWith("Xã "))place=addr.getSubAdminArea();
  if(place==null||place.isEmpty())place=addr.getAdminArea();
  if(place==null||place.isEmpty())return;
+ String province=addr.getAdminArea();
+ if(province!=null&&!province.isEmpty()&&!place.equalsIgnoreCase(province)&&!province.toLowerCase(Locale.ROOT).endsWith(place.toLowerCase(Locale.ROOT)))place+=", "+province;
  String title=(day.isEmpty()?"":day+"   ·   ")+place.replaceFirst("(?i)^thành phố ","TP. ");
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
  }catch(Exception ignored){}
- }).start();
+ });
  }
  static class Modern {
   static Bitmap decode(PhotoData file,int sw,int sh)throws IOException{
@@ -398,7 +423,7 @@ public class Main extends Activity{
   Bitmap current,previous;
   final Runnable release=()->{previous=null;oldCaption="";invalidate();};
   long start,oldStart;
-  int index;
+  volatile int index;
   boolean reverse,oldReverse;
   final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
   final RectF dst=new RectF(),source=new RectF();
@@ -412,6 +437,7 @@ public class Main extends Activity{
    if(title.isEmpty()||getWidth()<dp(80))return;
    text.setTextSize(Math.min(dp(23),Math.max(dp(16),Math.min(getWidth(),getHeight())*0.04f)));
    text.setColor(Color.WHITE);text.setAlpha(Math.round(255*opacity));shade.setColor(0x99000000);shade.setAlpha(Math.round(153*opacity));
+   if(text.measureText(title)>getWidth()-dp(64)&&title.contains("   ·   ")&&title.contains(", "))title=title.substring(0,title.indexOf("   ·   ")+7)+title.substring(title.lastIndexOf(", ")+2);
    String line=android.text.TextUtils.ellipsize(title,text,getWidth()-dp(64),android.text.TextUtils.TruncateAt.END).toString();
    float y=getHeight()-dp(30)-text.descent();
    c.drawRoundRect(dp(18),y+text.ascent()-dp(7),dp(42)+text.measureText(line),y+text.descent()+dp(7),dp(10),dp(10),shade);
