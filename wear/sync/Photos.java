@@ -22,31 +22,38 @@ static int delivered=0;
  BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
  Fetch f=Fetch.active;
  boolean staged=f!=null&&f.prepared!=null&&f.preparedHead==Fetch.disk(this).head;
- o.inMutable=f!=null&&f.tintVisible;
+
  Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
  Intent intent=new Intent(this,Next.class);
- // A tint belongs only to a newly committed photo. Never animate visibility.
- boolean start=staged&&f.pendingFade&&b.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive();
- if(start){
-  f.tintStart=android.os.SystemClock.elapsedRealtime();
-  f.tintVisible=true;
-  int token=f.ticket;
-  for(int i=1;i<=8;i++){
-   final boolean last=i==8;
-   f.main.postDelayed(()->{
-    if(f.ticket!=token||f.dead||!f.tintVisible)return;
-    if(last){f.tintVisible=false;Recover.send(f);}
-    else refresh(f);
-   },i*150L);
+ // Blend the committed photo into the previous bitmap, never through black.
+ if(staged&&f.blend!=null&&f.blend.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive()){
+  long now=android.os.SystemClock.elapsedRealtime();
+  if(f.blendStart<0){
+   f.blendStart=now;
+   int token=f.ticket;
+   for(int i=1;i<=18;i++){
+    final boolean last=i==18;
+    f.main.postDelayed(()->{
+     if(f.ticket!=token||f.dead||f.blend==null)return;
+     if(last){f.releaseFrames();Recover.send(f);}
+     else refresh(f);
+    },i*100L);
+   }
   }
- }
- if(f!=null&&f.tintVisible&&b.isMutable()){
-  double t=Math.min(1,(android.os.SystemClock.elapsedRealtime()-f.tintStart)/1200.0);
-  int alpha=(int)Math.round(48*(1-t*t*(3-2*t)));
-  if(alpha>0)new Canvas(b).drawColor(alpha<<24);
- }
- if(staged){f.pendingFade=false;f.prepared=null;}
+  double t=Math.min(1,(now-f.blendStart)/1800.0);
+  double target=t*t*(3-2*t);
+  if(target<1&&f.mixed<1){
+   Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+   int alpha=(int)Math.round(255*(target-f.mixed)/(1-f.mixed));
+   if(alpha>0){
+    paint.setAlpha(alpha);
+    new Canvas(f.blend).drawBitmap(b,null,new Rect(0,0,f.blend.getWidth(),f.blend.getHeight()),paint);
+    f.mixed+=(1-f.mixed)*alpha/255.0;
+   }
+   b=f.blend;
+  }
+ }else if(staged)f.releaseFrames();
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
  m.updateComplicationData(id,data);
  delivered++;

@@ -39,8 +39,10 @@ public class Fetch extends Service {
 
  Bitmap prepared;
  long preparedHead;
- boolean pendingFade, tintVisible;
- long tintStart;
+ Bitmap blend;
+ double mixed;
+ void releaseFrames(){prepared=null;blend=null;mixed=0;}
+ long blendStart;
  int ticket;
  final Runnable swap=()->{
   if(dead||!gate.take(getSystemService(PowerManager.class).isInteractive()))return;
@@ -54,18 +56,19 @@ public class Fetch extends Service {
     try{s.discardNext();}catch(IOException ignored){}
     fill();return;
    }
+   Bitmap previous=BitmapFactory.decodeFile(s.current().getPath(),o);
    try{if(!s.next())return;}catch(IOException e){return;}
-   prepared=candidate;preparedHead=s.head;pendingFade=true;
+   prepared=candidate;preparedHead=s.head;blend=previous;mixed=0;blendStart=-1;
   }
   int token=++ticket;
   Recover.send(this);
-  main.postDelayed(()->{if(ticket==token){pendingFade=false;prepared=null;}},1600);
+  main.postDelayed(()->{if(ticket==token&&blendStart<0)releaseFrames();},1600);
   fill();
  };
  void cancel(){
   main.removeCallbacks(swap);gate.armed=false;
-  boolean retry=prepared!=null||tintVisible;tintVisible=false;
-  ++ticket;prepared=null;pendingFade=false;
+  boolean retry=prepared!=null;
+  ++ticket;releaseFrames();
   if(retry&&!dead)Recover.send(this);
  }
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
