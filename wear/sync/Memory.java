@@ -42,7 +42,8 @@ final class Memory {
   }catch(Exception ignored){}
   return place.isEmpty()?day:day.isEmpty()?place:day+" - "+place;
  }
- static void draw(Bitmap b,String label,long left){
+ static void draw(Bitmap b,String label,long left){draw(b,label,left,268);}
+ static void draw(Bitmap b,String label,long left,int cy){
   if(left<=0)return;
   Canvas c=new Canvas(b);
   // Face places the 450-unit image at y=-43, so its visible center is (225,268).
@@ -54,7 +55,7 @@ final class Memory {
   p.setTextSize(20);float w=p.measureText(label);
   if(w>max)p.setTextSize(Math.max(15,20*max/w));
   if(p.measureText(label)>max)label=label.substring(0,p.breakText(label,true,max-p.measureText("…"),null))+"…";
-  Path arc=new Path();arc.addArc(new RectF(30,73,420,463),210,120);
+  Path arc=new Path();arc.addArc(new RectF(30,cy-195,420,cy+195),210,120);
   c.drawTextOnPath(label,arc,(float)(Math.PI*r/3)-p.measureText(label)/2,0,p);
  }
 }

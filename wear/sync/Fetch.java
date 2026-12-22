@@ -90,9 +90,19 @@ public class Fetch extends Service {
  }
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
  long now=SystemClock.elapsedRealtime();
- if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){cancel();gate.off(now);return;}
+ boolean analog=Analog.enabled(c);
+ if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){
+  cancel();gate.off(now);
+  if(analog){Analog.reset();Analog.refresh(c);}
+  return;
+ }
+ if(!Intent.ACTION_SCREEN_ON.equals(i.getAction())){
+  if(analog&&Analog.start<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
+  return;
+ }
  boolean ready;
  synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
+ if(analog){Analog.wake(Fetch.this,gate.wake(now,ready));if(!ready)fill();return;}
  if(gate.wake(now,ready)){
  main.postDelayed(swap,2000);
  }else if(!ready)fill();
@@ -106,6 +116,7 @@ public class Fetch extends Service {
  startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GWatch Memories").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
 
  IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);
+ filter.addAction(Intent.ACTION_TIME_TICK);filter.addAction(Intent.ACTION_TIME_CHANGED);filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
  registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);
  IntentFilter packages=new IntentFilter(Intent.ACTION_PACKAGE_REPLACED);packages.addAction(Intent.ACTION_PACKAGE_ADDED);packages.addDataScheme("package");registerReceiver(dialUpdate,packages,Context.RECEIVER_NOT_EXPORTED);
  }
@@ -113,6 +124,7 @@ public class Fetch extends Service {
  SharedPreferences p=Photos.prefs(this);
  String url=i==null?p.getString("url",null):i.getStringExtra("url");
  if(url==null||!Album.valid(url)){stopSelf();return START_NOT_STICKY;}
+ if(Analog.enabled(this)){Analog.reset();Analog.refresh(this);}
  cancel();boolean same=url.equals(p.getString("url",""));
  if(!same){synchronized(Fetch.class){generation++;busy=false;clear(this);p.edit().putString("url",url).commit();}}
  Recover.enable(this,true);boolean manual=link!=null&&same&&i!=null&&!i.getBooleanExtra("restore",false);
@@ -120,7 +132,7 @@ public class Fetch extends Service {
  if(manual)advance();else{if(disk(this).count>0)Recover.send(this);fill();}
  return START_STICKY;
  }
- public void onDestroy(){synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
+ public void onDestroy(){Analog.reset();Analog.refresh(this);synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
  void advance(){
  if(link==null||dead)return;
  try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}

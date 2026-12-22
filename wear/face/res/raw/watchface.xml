@@ -30,4 +30,10 @@
 <DigitalClock x="40" y="293" width="370" height="112"><TimeText x="0" y="0" width="370" height="112" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="96" weight="MEDIUM" color="#85000000"></Font></TimeText></DigitalClock>
 <DigitalClock x="40" y="294" width="370" height="112"><TimeText x="0" y="0" width="370" height="112" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="96" weight="MEDIUM" color="#ffffffff"></Font></TimeText></DigitalClock></Group>
 <Group name="ambientTime" alpha="0" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="110"/><DigitalClock x="40" y="319" width="370" height="94"><TimeText x="0" y="0" width="370" height="94" format="hh:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="48" weight="MEDIUM" color="#ffffffff"></Font></TimeText></DigitalClock></Group>
+<ComplicationSlot slotId="3" name="analog" displayName="photos" isCustomizable="FALSE" x="0" y="0" width="450" height="450" supportedTypes="PHOTO_IMAGE EMPTY">
+<DefaultProviderPolicy primaryProvider="io.github.terry.gframe.sync/io.github.terry.gframe.Analog" primaryProviderType="PHOTO_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+<BoundingBox x="0" y="0" width="450" height="450"/>
+<Complication type="PHOTO_IMAGE"><PartImage x="0" y="0" width="450" height="450"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage></Complication>
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+</ComplicationSlot>
 </Scene></WatchFace>
