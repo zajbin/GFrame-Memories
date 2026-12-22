@@ -6,7 +6,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
-| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.15](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.16](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) |
 | Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK Android v2.15](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.16](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.16-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 

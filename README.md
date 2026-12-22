@@ -6,7 +6,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 
 | Device | App | Direct download |
 | --- | --- | --- |
-| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.15](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.16](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) |
 | Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download Android APK v2.15](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.16](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.16-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
