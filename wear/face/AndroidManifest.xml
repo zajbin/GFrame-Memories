@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.dial" android:versionName="1.25" android:versionCode="26">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.dial" android:versionName="1.27" android:versionCode="28">
 <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
 <uses-feature android:name="android.hardware.type.watch"/>
 <application android:label="GWatch Memories" android:hasCode="false" android:allowBackup="false" android:icon="@drawable/preview">

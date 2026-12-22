@@ -26,23 +26,17 @@ static int delivered=0;
  Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
  Intent intent=new Intent(this,Next.class);
+ // A tint belongs only to a newly committed photo. Never animate visibility.
+ boolean tint=staged&&f.pendingFade&&b.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive();
+ if(tint)new Canvas(b).drawColor(0x30000000);
+ if(staged){f.pendingFade=false;f.prepared=null;}
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
- if(staged&&f.pendingFade&&f.getSystemService(android.os.PowerManager.class).isInteractive()){
-  f.pendingFade=false;
-  int token=f.ticket;
-  Fade.show(this);
-  f.main.postDelayed(f.endFade,1080);
-  f.main.postDelayed(()->{
-   if(f.ticket!=token||f.dead)return;
-   try{m.updateComplicationData(id,data);delivered++;}
-   catch(RuntimeException ignored){}
-   finally{f.prepared=null;Recover.send(f);}
-  },420);
-  return;
- }
- if(staged&&!f.pendingFade){m.noUpdateRequired(id);return;}
  m.updateComplicationData(id,data);
  delivered++;
+ if(tint){
+  f.tintVisible=true;int token=f.ticket;
+  f.main.postDelayed(()->{if(f.ticket==token&&!f.dead){f.tintVisible=false;Recover.send(f);}},180);
+ }
  }
  public static class Next extends BroadcastReceiver {
  public void onReceive(Context c,Intent i){Fetch.next();}

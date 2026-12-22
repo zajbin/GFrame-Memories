@@ -36,10 +36,10 @@ public class Fetch extends Service {
  }
  long retryAt;
  final WakeGate gate=new WakeGate();
- final Runnable endFade=()->Fade.hide(this);
+
  Bitmap prepared;
  long preparedHead;
- boolean pendingFade;
+ boolean pendingFade, tintVisible;
  int ticket;
  final Runnable swap=()->{
   if(dead||!gate.take(getSystemService(PowerManager.class).isInteractive()))return;
@@ -47,7 +47,7 @@ public class Fetch extends Service {
    Store s=disk(this);
    if(s.count<2)return;
    BitmapFactory.Options o=new BitmapFactory.Options();
-   o.inPreferredConfig=Bitmap.Config.RGB_565;
+   o.inPreferredConfig=Bitmap.Config.RGB_565;o.inMutable=true;
    Bitmap candidate=BitmapFactory.decodeFile(s.at(s.head+1).getPath(),o);
    if(candidate==null||s.identical()){
     try{s.discardNext();}catch(IOException ignored){}
@@ -62,9 +62,9 @@ public class Fetch extends Service {
   fill();
  };
  void cancel(){
-  main.removeCallbacks(swap);main.removeCallbacks(endFade);gate.armed=false;
-  boolean retry=prepared!=null;
-  ++ticket;prepared=null;pendingFade=false;Fade.hide(this);
+  main.removeCallbacks(swap);gate.armed=false;
+  boolean retry=prepared!=null||tintVisible;tintVisible=false;
+  ++ticket;prepared=null;pendingFade=false;
   if(retry&&!dead)Recover.send(this);
  }
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
