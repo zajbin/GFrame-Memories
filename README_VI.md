@@ -1,28 +1,32 @@
 [English](README.md) · **Tiếng Việt**
 
+# GFrame Memories & GWatch Memories
+
+Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Photos của bạn.
+
+| Thiết bị | Ứng dụng | Tải trực tiếp |
+| --- | --- | --- |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.15](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) |
+| Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
+
+## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
+
+Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu hình thấp, để làm **khung ảnh điện tử** trên bàn làm việc, kệ sách hoặc trong phòng khách. Ứng dụng chạy trên **Android 6.0 trở lên**, miễn phí, không quảng cáo và không cần đăng nhập Google.
+
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.15](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[GWatch Memories v1.29 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) · [Wear OS](wear/README.md)
+### Bắt đầu trong 3 bước
 
-**Cập nhật qua GitHub** — Cài đè bản hỗ trợ OTA một lần. Trên Android, nhấn giữ ảnh rồi chọn **Kiểm tra cập nhật**. Trên đồng hồ, mở GWatch Memories và chọn cùng mục. Ứng dụng kiểm tra phiên bản trên GitHub khi mở Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi, tối đa mỗi ngày một lần nếu kiểm tra thành công. Bạn xác nhận trước khi cài. Một số đồng hồ có thể chặn cài APK.
-
-# GFrame Memories
-
-Đặt chiếc máy tính bảng cũ lên kệ, chọn một album gia đình và để mỗi lần đi ngang qua là một dịp xem lại ảnh cũ. GFrame Memories chạy trên điện thoại và máy tính bảng Android 6.0 trở lên, miễn phí, không quảng cáo và không cần đăng nhập Google.
-
-[Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases) · [Góp ý hoặc báo lỗi](https://github.com/zajbin/GFrame-Memories/issues) · [Logo dạng vector](assets/GFrame.svg)
-
-## Bắt đầu trong 3 bước
-
-1. Tải và cài tệp APK ở đầu trang trên thiết bị Android.
+1. Tải APK GFrame Memories ở trên và cài trên điện thoại hoặc máy tính bảng.
 2. Mở album trong Google Photos, chọn **Chia sẻ** rồi tạo hoặc sao chép liên kết.
 3. Dán liên kết vào GFrame Memories và chọn **Phát ngẫu nhiên**. Nhấn giữ ảnh để đổi album.
 
 > Video dùng ảnh minh họa do AI tạo và rút ngắn thời gian trình chiếu. Mỗi ảnh trong ứng dụng được chiếu khoảng 30 giây.
 
-## Cách sử dụng
+<details>
+<summary>Thao tác, hiệu ứng và bộ nhớ đệm trên Android</summary>
 
 Mỗi ảnh hiện khoảng 30 giây. Khung hình di chuyển từ mép này sang mép kia rồi quay về. Nếu có thể giữ đủ các gương mặt phát hiện được, ứng dụng phóng gần vào những giây cuối. Việc phát hiện khuôn mặt chạy trên máy và có thể bỏ sót. Ngày và địa điểm hiện khi có dữ liệu.
 
@@ -34,13 +38,45 @@ Mỗi ảnh hiện khoảng 30 giây. Khung hình di chuyển từ mép này san
 
 Màn hình luôn sáng khi ứng dụng đang hiển thị. Ảnh cũ được thêm vào danh sách phát ngẫu nhiên khi ứng dụng đọc các trang tiếp theo. Ở giây thứ 10, ứng dụng bắt đầu tải ảnh kế tiếp. Khi mạng yếu, máy có thể phát lại tối đa 10 ảnh đã lưu tạm.
 
-## Quyền riêng tư
+</details>
+
+**Cập nhật OTA** · Nhấn giữ ảnh trong GFrame Memories → **Kiểm tra cập nhật** rồi xác nhận cài đặt.
+
+---
+
+## ⌚ GWatch Memories · Đồng hồ thông minh Wear OS
+
+Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng hồ tự tải ảnh qua Wi-Fi**, không cần kết nối Bluetooth với điện thoại để tải và xem ảnh.
+
+- **Thiết bị** · Đồng hồ Wear OS dùng Android API 33 trở lên và hỗ trợ cài APK.
+- **Khi ra ngoài** · Đồng hồ dùng ảnh đã lưu để đổi hình ngay cả khi không có Wi-Fi. Mỗi đợt tải gồm tối đa 100 ảnh. Khi còn 10 ảnh, ứng dụng bắt đầu tải đợt tiếp theo nếu có Wi-Fi.
+- **Khi xem giờ** · Nếu màn hình tắt tối đa 60 giây, bạn vẫn thấy ảnh cũ. Sau hơn 60 giây, khi bạn bật màn hình, ảnh cũ hiện thêm 2 giây rồi chuyển dần sang ảnh mới nếu có.
+
+[![Tải APK Wear OS v1.29](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.29-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk)
+
+### Cài đặt trên đồng hồ
+
+1. Cài APK **GWatch Memories** trên đồng hồ và kết nối đồng hồ với Wi-Fi.
+2. Mở ứng dụng, cài mặt đồng hồ đi kèm rồi chọn **GWatch Memories** làm mặt đồng hồ.
+3. Nhập liên kết hoặc mã album Google Photos và nhấn **Bật / Đổi ảnh**.
+
+**Cập nhật OTA** · Mở GWatch Memories → **Kiểm tra cập nhật**. Sau khi cài, nếu thấy nút **Cập nhật mặt đồng hồ**, hãy nhấn và xác nhận để áp dụng giao diện mới.
+
+[Hướng dẫn Wear OS](wear/README.md)
+
+---
+
+Hai ứng dụng kiểm tra cập nhật trên GitHub khi mở ứng dụng Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi. Hai lần kiểm tra tự động thành công cách nhau ít nhất một ngày.
+
+[Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases) · [Góp ý hoặc báo lỗi](https://github.com/zajbin/GFrame-Memories/issues) · [Logo dạng vector](assets/GFrame.svg)
+
+## Quyền riêng tư trên Android
 
 Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi gửi ảnh chụp màn hình. Ứng dụng lưu liên kết trong cài đặt riêng và lưu tạm ảnh, URL cùng ngày chụp. Khi quên hoặc đổi album, bộ nhớ đệm của album cũ được xóa. Android cũng có thể tự dọn bộ nhớ đệm.
 
 Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Khi bản thu nhỏ thiếu GPS, ứng dụng đọc tối đa 64 KiB đầu ảnh gốc. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
 
-## Biên dịch
+## Biên dịch bản Android
 
 Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
 

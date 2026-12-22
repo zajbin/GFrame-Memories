@@ -1,8 +1,39 @@
-# GWatch Memories · Terry
-Wear OS · API 33+
+[← Android · GFrame Memories](../README.md) · [Tiếng Việt](../README_VI.md)
 
-Install GWatch Memories, open it and install the bundled face. Select the face, enter your shared G Photo album link or code and tap Start. Photo batches use Wi-Fi. A short wake keeps the same photo if the screen was off for a minute or less.
+# GWatch Memories
 
-Cài GWatch Memories, mở ứng dụng và cài mặt đồng hồ đi kèm. Chọn mặt đồng hồ, nhập liên kết hoặc mã album G Photo rồi nhấn Bật. Ảnh tải theo lô qua Wi-Fi. Nếu màn hình tắt không quá một phút, ảnh hiện tại được giữ nguyên.
+## Wear OS smartwatches
 
-© Terry. All rights reserved.
+[![Download Wear OS APK v1.29](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.29-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk)
+
+Wear a favorite memory on your wrist every day. **The watch downloads photos directly over Wi-Fi** and can fetch and display them without a Bluetooth connection to your phone.
+
+- **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
+- **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
+- **When you check the time** · The same photo stays if the screen was off for 60 seconds or less. After a longer break, the watch shows the old photo for 2 seconds, then blends into the next one if available.
+
+1. Install the **GWatch Memories** APK on the watch and connect the watch to Wi-Fi.
+2. Open the app, install the bundled watch face and select **GWatch Memories** as your watch face.
+3. Enter your shared Google Photos album link or code and tap **Start / Next**.
+
+**OTA updates** · Open GWatch Memories → **Check for updates**. After installation, if **Update watch face** appears, tap it and confirm to apply the new face.
+
+---
+
+## Đồng hồ thông minh Wear OS
+
+[![Tải Wear OS APK v1.29](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.29-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk)
+
+Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng hồ tự tải ảnh qua Wi-Fi**, không cần kết nối Bluetooth với điện thoại để tải và xem ảnh.
+
+- **Thiết bị** · Đồng hồ Wear OS dùng Android API 33 trở lên và hỗ trợ cài APK.
+- **Khi ra ngoài** · Đồng hồ dùng ảnh đã lưu để đổi hình ngay cả khi không có Wi-Fi. Mỗi đợt tải gồm tối đa 100 ảnh. Khi còn 10 ảnh, ứng dụng bắt đầu tải đợt tiếp theo nếu có Wi-Fi.
+- **Khi xem giờ** · Nếu màn hình tắt tối đa 60 giây, bạn vẫn thấy ảnh cũ. Sau hơn 60 giây, khi bạn bật màn hình, ảnh cũ hiện thêm 2 giây rồi chuyển dần sang ảnh mới nếu có.
+
+1. Cài APK **GWatch Memories** trên đồng hồ và kết nối đồng hồ với Wi-Fi.
+2. Mở ứng dụng, cài mặt đồng hồ đi kèm rồi chọn **GWatch Memories** làm mặt đồng hồ.
+3. Nhập liên kết hoặc mã album Google Photos và nhấn **Bật / Đổi ảnh**.
+
+**Cập nhật OTA** · Mở GWatch Memories → **Kiểm tra cập nhật**. Sau khi cài, nếu thấy nút **Cập nhật mặt đồng hồ**, hãy nhấn và xác nhận để áp dụng giao diện mới.
+
+© 2026 Terry. All rights reserved.

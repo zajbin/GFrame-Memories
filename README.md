@@ -1,20 +1,23 @@
 **English** · [Tiếng Việt](README_VI.md)
 
+# GFrame Memories & GWatch Memories
+
+Choose how you want to enjoy photos from your shared Google Photos album.
+
+| Device | App | Direct download |
+| --- | --- | --- |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.15](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) |
+| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
+
+## 📱 GFrame Memories · Android phones and tablets
+
+Turn an older phone or tablet, even a low-powered one, into a **digital photo frame** for your desk, bookshelf or living room. GFrame Memories runs on **Android 6.0 or later**. It’s free, with no ads or Google sign-in.
+
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.15](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[GWatch Memories v1.29 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) · [Wear OS](wear/README.md)
-
-**GitHub updates** — Install the OTA-enabled APK once. Long press a photo on Android or open GWatch Memories, then choose **Check for updates**. Automatic checks contact GitHub at Android startup or during watch Wi-Fi refills, with a day between successful checks. Installation requires confirmation. Some watches may block APK installation.
-
-# GFrame Memories
-
-Put a spare tablet on the shelf and rediscover a family photo each time you walk by. GFrame Memories works on Android phones and tablets running Android 6.0 or later. It’s free, with no ads or Google sign-in.
-
-[Releases](https://github.com/zajbin/GFrame-Memories/releases) · [Feedback and bug reports](https://github.com/zajbin/GFrame-Memories/issues) · [Vector logo](assets/GFrame.svg)
-
-## Get started in three steps
+### Get started in three steps
 
 1. Download the APK above and install it on your Android device.
 2. Open your Google Photos album, tap **Share**, then create or copy its link.
@@ -22,7 +25,8 @@ Put a spare tablet on the shelf and rediscover a family photo each time you walk
 
 > The video uses AI-generated illustrations and shortened transitions. In the app, each photo plays for about 30 seconds.
 
-## Watching photos
+<details>
+<summary>Android gestures, slideshow and cache</summary>
 
 Each photo stays on screen for about 30 seconds. The view pans across the image and back. When the detected faces fit, the final seconds show a close-up. Detection runs on the device and can miss faces. Dates and places appear when available.
 
@@ -34,13 +38,45 @@ Each photo stays on screen for about 30 seconds. The view pans across the image 
 
 The screen stays awake while the app is visible. The app reads album pages progressively. Older photos enter the shuffle as their pages arrive. At 10 seconds it starts loading the next image. If the connection drops, it can replay up to 10 recent cached photos.
 
-## Privacy and limitations
+</details>
+
+**OTA updates** · Press and hold a photo in GFrame Memories → **Check for updates**, then confirm installation.
+
+---
+
+## ⌚ GWatch Memories · Wear OS smartwatches
+
+Wear a favorite memory on your wrist every day. **The watch downloads photos directly over Wi-Fi** and can fetch and display them without a Bluetooth connection to your phone.
+
+- **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
+- **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
+- **When you check the time** · The same photo stays if the screen was off for 60 seconds or less. After a longer break, the watch shows the old photo for 2 seconds, then blends into the next one if available.
+
+[![Download Wear OS APK v1.29](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.29-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk)
+
+### Set up your watch
+
+1. Install the **GWatch Memories** APK on the watch and connect the watch to Wi-Fi.
+2. Open the app, install the bundled watch face and select **GWatch Memories** as your watch face.
+3. Enter your shared Google Photos album link or code and tap **Start / Next**.
+
+**OTA updates** · Open GWatch Memories → **Check for updates**. After installation, if **Update watch face** appears, tap it and confirm to apply the new face.
+
+[Wear OS guide](wear/README.md)
+
+---
+
+The apps check GitHub for updates at Android startup or during watch Wi-Fi refills, with at least a day between successful automatic checks.
+
+[Releases](https://github.com/zajbin/GFrame-Memories/releases) · [Feedback and bug reports](https://github.com/zajbin/GFrame-Memories/issues) · [Vector logo](assets/GFrame.svg)
+
+## Android privacy and limitations
 
 Anyone with a sharing link may be able to view the album. Keep it out of public issues and screenshots. The link is stored in private app preferences. The private cache includes image bytes, URLs and dates. Forgetting or changing the album clears its cache. Android can evict it earlier.
 
 The app uses the Internet and may request permission to install updates. It contacts Google Photos using an unofficial web interface that may change. When the resized copy lacks GPS, the app reads up to 64 KiB from the original. If a photo contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
 
-## Build and test
+## Build and test the Android app
 
 On Linux x86-64, install Java 21, curl, Android SDK Platform 34 and Build Tools 34.0.0. Set ANDROID_HOME to the SDK directory. Run `bash build.sh`. The script downloads and verifies Eclipse ECJ 3.38.0, runs framing and disk cache tests, and produces `build/GFrame-Memories-debug.apk`. Local and CI builds use disposable test keys. Keep release signing keys private.
 
