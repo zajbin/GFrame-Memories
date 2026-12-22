@@ -4,7 +4,7 @@
 
 [![Download APK](https://img.shields.io/badge/DOWNLOAD_APK-v2.13-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.13/GFrame-Memories-2.13.apk) [![Watch video](https://img.shields.io/badge/ENGLISH_VIDEO-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[GWatch Memories v1.28 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.28/GWatch-Memories-1.28.apk) · [Wear OS](wear/README.md)
+[GWatch Memories v1.29 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) · [Wear OS](wear/README.md)
 
 **GitHub updates** — Install the OTA-enabled APK once. Long press a photo on Android or open GWatch Memories, then choose **Check for updates**. Automatic checks contact GitHub at Android startup or during watch Wi-Fi refills, with a day between successful checks. Installation requires confirmation. Some watches may block APK installation.
 

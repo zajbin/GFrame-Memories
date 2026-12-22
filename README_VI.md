@@ -4,7 +4,7 @@
 
 [![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.13-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.13/GFrame-Memories-2.13.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[GWatch Memories v1.28 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.28/GWatch-Memories-1.28.apk) · [Wear OS](wear/README.md)
+[GWatch Memories v1.29 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) · [Wear OS](wear/README.md)
 
 **Cập nhật qua GitHub** — Cài đè bản hỗ trợ OTA một lần. Trên Android, nhấn giữ ảnh rồi chọn **Kiểm tra cập nhật**. Trên đồng hồ, mở GWatch Memories và chọn cùng mục. Ứng dụng kiểm tra phiên bản trên GitHub khi mở Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi, tối đa mỗi ngày một lần nếu kiểm tra thành công. Bạn xác nhận trước khi cài. Một số đồng hồ có thể chặn cài APK.
 
