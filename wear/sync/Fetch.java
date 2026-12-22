@@ -40,6 +40,7 @@ public class Fetch extends Service {
  Bitmap prepared;
  long preparedHead;
  boolean pendingFade, tintVisible;
+ long tintStart;
  int ticket;
  final Runnable swap=()->{
   if(dead||!gate.take(getSystemService(PowerManager.class).isInteractive()))return;

@@ -19,24 +19,37 @@ static int delivered=0;
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
  SharedPreferences p=prefs(this);File cur; synchronized(Fetch.class){cur=Fetch.disk(this).current();}if(cur==null&&p.getInt("count",0)>0)cur=file(this,p.getInt("set",0),0);int n=cur==null?0:1;
  if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_EMPTY).build());return;}
- int i=0;
  BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
  Fetch f=Fetch.active;
  boolean staged=f!=null&&f.prepared!=null&&f.preparedHead==Fetch.disk(this).head;
+ o.inMutable=f!=null&&f.tintVisible;
  Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
  Intent intent=new Intent(this,Next.class);
  // A tint belongs only to a newly committed photo. Never animate visibility.
- boolean tint=staged&&f.pendingFade&&b.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive();
- if(tint)new Canvas(b).drawColor(0x30000000);
+ boolean start=staged&&f.pendingFade&&b.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive();
+ if(start){
+  f.tintStart=android.os.SystemClock.elapsedRealtime();
+  f.tintVisible=true;
+  int token=f.ticket;
+  for(int i=1;i<=8;i++){
+   final boolean last=i==8;
+   f.main.postDelayed(()->{
+    if(f.ticket!=token||f.dead||!f.tintVisible)return;
+    if(last){f.tintVisible=false;Recover.send(f);}
+    else refresh(f);
+   },i*150L);
+  }
+ }
+ if(f!=null&&f.tintVisible&&b.isMutable()){
+  double t=Math.min(1,(android.os.SystemClock.elapsedRealtime()-f.tintStart)/1200.0);
+  int alpha=(int)Math.round(48*(1-t*t*(3-2*t)));
+  if(alpha>0)new Canvas(b).drawColor(alpha<<24);
+ }
  if(staged){f.pendingFade=false;f.prepared=null;}
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
  m.updateComplicationData(id,data);
  delivered++;
- if(tint){
-  f.tintVisible=true;int token=f.ticket;
-  f.main.postDelayed(()->{if(f.ticket==token&&!f.dead){f.tintVisible=false;Recover.send(f);}},180);
- }
  }
  public static class Next extends BroadcastReceiver {
  public void onReceive(Context c,Intent i){Fetch.next();}
