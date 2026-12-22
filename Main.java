@@ -160,7 +160,7 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.16","Phiên bản 2.16")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.17","Phiên bản 2.17")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -430,19 +430,29 @@ public class Main extends Activity{
  if(Build.VERSION.SDK_INT<24)return;
  places.execute(()->{
  try{
- if(generation!=id||target.index!=seq||!android.location.Geocoder.isPresent())return;
+ if(generation!=id||target.index!=seq)return;
  if(Float.isNaN(gps[0])&&!originalGps(src,gps))return;
  if(generation!=id||target.index!=seq)return;
+ String found="";
+ if(gps[0]>7&&gps[0]<24&&gps[1]>101&&gps[1]<118){
+  try(InputStream map=getAssets().open("vietnam.bin",android.content.res.AssetManager.ACCESS_RANDOM)){
+   found=Vietnam.find(map,gps[0],gps[1]);
+  }catch(IOException mapUnavailable){}
+ }
+ final String local=found;
+ if(!local.isEmpty())h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+local;target.invalidate();}});
+ if(!android.location.Geocoder.isPresent()||generation!=id||target.index!=seq)return;
  double lat=Math.round(gps[0]*1000d)/1000d,lon=Math.round(gps[1]*1000d)/1000d;
  Locale vn=new Locale("vi","VN");
  Place place=new Place();
  lookup(place,lat,lon,vi?vn:Locale.ENGLISH);
- if(place.sparse()&&generation==id&&target.index==seq){
+ if(local.isEmpty()&&place.sparse()&&generation==id&&target.index==seq){
   Place retry=new Place();
   lookup(retry,lat,lon,vi?Locale.ENGLISH:vn);
   if(!retry.sparse()||place.label().isEmpty())place=retry;
  }
- String label=place.label();
+ if(!local.isEmpty()&&place.poi==null)return;
+ String label=local.isEmpty()?place.label():place.poi+", "+local;
  if(label.isEmpty())return;
  String title=day+"\n"+label;
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
@@ -513,6 +523,10 @@ public class Main extends Activity{
     float available=getWidth()-dp(64);
     float measured=text.measureText(title);
     if(measured>available)text.setTextSize(Math.max(dp(12),text.getTextSize()*available/measured));
+    if(text.measureText(title)>available&&title.contains(" (cũ), ")){
+     title=title.replace("Phường ","P. ").replace("Quận ","Q. ").replace("Huyện ","H. ").replace("Tỉnh ","");
+     if(text.measureText(title)>available&&title.split(", ").length>3)title=title.substring(title.indexOf(", ")+2);
+    }
    }
    String line=android.text.TextUtils.ellipsize(title,text,getWidth()-dp(64),android.text.TextUtils.TruncateAt.END).toString();
    float y=getHeight()-dp(30)-text.descent();

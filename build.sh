@@ -11,11 +11,13 @@ if [ ! -f "$ECJ" ]; then
  curl -fLsS https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o "$ECJ"
 fi
 echo "97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e  $ECJ" | sha256sum -c -
-java -jar "$ECJ" -8 -nowarn -encoding UTF-8 -cp "$J" -d build/classes Ota.java Album.java Disk.java Main.java Pan.java PhotoData.java
+java -jar "$ECJ" -8 -nowarn -encoding UTF-8 -cp "$J" -d build/classes Ota.java Album.java Disk.java Main.java Vietnam.java Pan.java PhotoData.java
 java -jar "$ECJ" -8 -nowarn -encoding UTF-8 -cp "build/classes:$J" -d build/tests Close.java Check.java
 for test in Close Check; do java -cp "build/classes:build/tests:$J" io.github.terry.gframe.$test; done
 "$B/d8" --min-api 23 --lib "$J" --output build build/classes/io/github/terry/gframe/*.class
-"$B/aapt" package -f -M AndroidManifest.xml -S build/res -I "$J" -F build/base.apk
+if [ ! -s build/assets/vietnam.bin ]; then python3 mapbuild.py; fi
+cp MAPS.txt build/assets/
+"$B/aapt" package -0 bin -A build/assets -f -M AndroidManifest.xml -S build/res -I "$J" -F build/base.apk
 (cd build && "$B/aapt" add base.apk classes.dex)
 "$B/zipalign" -f 4 build/base.apk build/aligned.apk
 if [ ! -f build/debug.jks ]; then
