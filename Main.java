@@ -160,7 +160,7 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.15","Phiên bản 2.15")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.16","Phiên bản 2.16")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -267,7 +267,7 @@ public class Main extends Activity{
  String last=initial;
  ArrayList<Album.Item> history=new ArrayList<>();
  int cursor=-1;
- if(!initial.isEmpty()){history.add(new Album.Item("",initial,motion.caption));cursor=0;}
+ if(!initial.isEmpty()){history.add(new Album.Item("",initial,motion.caption.split("\n",-1)[0]));cursor=0;}
  long due=0;
  while(id==generation){
   long now=SystemClock.elapsedRealtime();
@@ -358,18 +358,73 @@ public class Main extends Activity{
  return exif.getLatLong(gps)&&Math.abs(gps[0])<=90&&Math.abs(gps[1])<=180&&(gps[0]!=0||gps[1]!=0);
  }finally{c.disconnect();}
  }
- static String placeLabel(String feature,String ward,String city,String district,String province){
- StringBuilder label=new StringBuilder();Set<String> seen=new HashSet<>();
- for(String value:new String[]{feature,feature==null?ward:null,city,district,province}){
- if(value==null)continue;
- String name=value.trim().replaceFirst("(?iu)^thành phố ","TP. ");
- String key=name.toLowerCase(Locale.ROOT).replaceFirst("^(tp[.]|huyện|tỉnh|xã|phường|quận|thị xã) ","");
- if(key.isEmpty()||!seen.add(key))continue;
- if(label.length()>0)label.append(", ");
- label.append(name);
- if(seen.size()==3)break;
+ static final class Place {
+  String poi,ward,city,district,province;
+  static String clean(String s){
+   if(s==null)return "";
+   return s.trim().replaceFirst("\\s+[0-9]{5,6}$","").replaceFirst("(?iu)^thành phố ","TP. ").trim();
+  }
+  static String key(String s){
+   return clean(s).toLowerCase(Locale.ROOT).replaceFirst("^(tp[.]|huyện|tỉnh|xã|phường|quận|thị xã|thị trấn|p[.]|q[.]|tx[.])\\s*","").replaceFirst(" (province|district|city|ward|commune)$","");
+  }
+  static boolean named(String s){
+   return s.matches("(?iu)^(?:biển|bãi biển|bãi tắm|bãi|chùa|nhà thờ|khu du lịch|đảo|vịnh|công viên|thác|đỉnh|bảo tàng|sân bay|cầu|chợ|vườn quốc gia|quảng trường|nhà hát|khu nghỉ dưỡng|suối|đền|lăng|ga|núi) .+|(?iu).+ (?:resort|beach|park|museum|temple|island|lake|airport|pagoda|waterfall|mountain)$");
+  }
+  void part(String raw){
+   String n=clean(raw);
+   if(n.isEmpty()||n.length()>85)return;
+   if(named(n)){if(poi==null)poi=n;}
+   else if(n.matches("(?iu)^(phường |xã |thị trấn |p[.] ?|tt[.] ?).+|.+ (ward|commune)")){if(ward==null)ward=n;}
+   else if(n.matches("(?iu)^(huyện |quận |q[.] ?).+|.+ district")){if(district==null)district=n;}
+   else if(n.matches("(?iu)^(tp[.] ?|thị xã |tx[.] ?).+|.+ city")){if(city==null)city=n;}
+   else if(n.matches("(?iu)^tỉnh .+|.+ province")){if(province==null)province=n;}
+  }
+  void add(String feature,String street,String sub,String local,String area,String admin,String address){
+   String region=clean(admin);
+   if(province!=null&&!region.isEmpty()&&!key(region).equals(key(province)))return;
+   if(!region.isEmpty()&&province==null)province=region;
+   if(feature!=null&&!feature.equalsIgnoreCase(street))part(feature);
+   String[] chunks=address==null?new String[0]:address.split(",");
+   for(String part:chunks)part(part);
+   if(ward==null&&!clean(sub).isEmpty())ward=clean(sub);
+   if(!clean(local).isEmpty()&&!key(local).equals(key(province))){
+    part(local);
+    if(city==null&&!key(local).equals(key(ward)))city=clean(local);
+   }
+   if(district==null&&!clean(area).isEmpty()&&!key(area).equals(key(province)))district=clean(area);
+   // Vietnamese formatted addresses often omit the administrative prefixes.
+   for(int i=chunks.length-1;i>=0;i--){
+    String v=clean(chunks[i]);
+    if(!v.matches("[\\p{L}][\\p{L} .'-]{1,49}")||v.matches("(?iu)^(việt nam|vietnam|viet nam|đường .*|phố .*|ấp .*|thôn .*|khu phố .*)$")||named(v))continue;
+    if(province!=null&&key(v).equals(key(province))&&i>=2&&district==null&&city==null){
+     String d=clean(chunks[i-1]);
+     if(d.matches("[\\p{L}][\\p{L} '-]{1,40}")&&!named(d)&&!key(d).equals(key(ward))&&!d.matches("(?iu)^(đường|phố|ấp|thôn) .*"))district=d;
+    }
+   }
+  }
+  String label(){
+   StringBuilder out=new StringBuilder(); Set<String> used=new HashSet<>();
+   for(String item:new String[]{poi,ward,city,district,province}){
+    String k=key(item);
+    if(k.isEmpty()||!used.add(k))continue;
+    if(out.length()>0)out.append(", ");
+    out.append(item);
+   }
+   return out.toString();
+  }
+  boolean sparse(){return !label().contains(", ");}
  }
- return label.toString();
+ void lookup(Place place,double lat,double lon,Locale language){
+  try{
+   android.location.Geocoder geo=new android.location.Geocoder(getApplicationContext(),language);
+   List<android.location.Address> rows=geo.getFromLocation(lat,lon,8);
+   if(rows==null)return;
+   for(android.location.Address a:rows){
+    StringBuilder address=new StringBuilder();
+    for(int i=0;i<=a.getMaxAddressLineIndex();i++)address.append(a.getAddressLine(i)).append(',');
+    place.add(a.getFeatureName(),a.getThoroughfare(),a.getSubLocality(),a.getLocality(),a.getSubAdminArea(),a.getAdminArea(),address.toString());
+   }
+  }catch(Exception unavailable){}
  }
  void locate(String src,float[] gps,Motion target,int id,int seq,String day){
  if(Build.VERSION.SDK_INT<24)return;
@@ -378,20 +433,18 @@ public class Main extends Activity{
  if(generation!=id||target.index!=seq||!android.location.Geocoder.isPresent())return;
  if(Float.isNaN(gps[0])&&!originalGps(src,gps))return;
  if(generation!=id||target.index!=seq)return;
- android.location.Geocoder geo=new android.location.Geocoder(getApplicationContext(),vi?new Locale("vi","VN"):Locale.ENGLISH);
- List<android.location.Address> result=geo.getFromLocation(Math.round(gps[0]*1000d)/1000d,Math.round(gps[1]*1000d)/1000d,3);
- if(result==null||result.isEmpty())return;
- android.location.Address addr=result.get(0);
- String feature=null;
- for(android.location.Address candidate:result){
- String name=candidate.getFeatureName();
- if(name!=null&&!name.equalsIgnoreCase(candidate.getThoroughfare())&&name.matches("(?iu).*(biển |bãi |chùa |nhà thờ |khu du lịch |đảo |vịnh |hồ |công viên |thác |đỉnh |bảo tàng |sân bay |cầu |chợ |resort|beach|park|museum|temple|island|lake|airport|pagoda|waterfall|mountain).*")){
- feature=name;break;
+ double lat=Math.round(gps[0]*1000d)/1000d,lon=Math.round(gps[1]*1000d)/1000d;
+ Locale vn=new Locale("vi","VN");
+ Place place=new Place();
+ lookup(place,lat,lon,vi?vn:Locale.ENGLISH);
+ if(place.sparse()&&generation==id&&target.index==seq){
+  Place retry=new Place();
+  lookup(retry,lat,lon,vi?Locale.ENGLISH:vn);
+  if(!retry.sparse()||place.label().isEmpty())place=retry;
  }
- }
- String place=placeLabel(feature,addr.getSubLocality(),addr.getLocality(),addr.getSubAdminArea(),addr.getAdminArea());
- if(place.isEmpty())return;
- String title=(day.isEmpty()?"":day+"   ·   ")+place.replaceFirst("(?i)^thành phố ","TP. ");
+ String label=place.label();
+ if(label.isEmpty())return;
+ String title=day+"\n"+label;
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
  }catch(Exception ignored){}
  });
@@ -454,9 +507,12 @@ public class Main extends Activity{
    text.setTextSize(Math.min(dp(23),Math.max(dp(16),Math.min(getWidth(),getHeight())*0.04f)));
    text.setColor(Color.WHITE);text.setAlpha(Math.round(255*opacity));shade.setColor(0x99000000);shade.setAlpha(Math.round(153*opacity));
    String date=null;
-   int split=title.indexOf("   ·   ");
-   if(split>0&&text.measureText(title)>getWidth()-dp(64)){
-    date=title.substring(0,split);title=title.substring(split+7);
+   int split=title.indexOf('\n');
+   if(split>=0){
+    date=title.substring(0,split);title=title.substring(split+1);
+    float available=getWidth()-dp(64);
+    float measured=text.measureText(title);
+    if(measured>available)text.setTextSize(Math.max(dp(12),text.getTextSize()*available/measured));
    }
    String line=android.text.TextUtils.ellipsize(title,text,getWidth()-dp(64),android.text.TextUtils.TruncateAt.END).toString();
    float y=getHeight()-dp(30)-text.descent();
