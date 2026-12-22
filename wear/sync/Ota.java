@@ -113,7 +113,7 @@ public class Ota extends Activity {
    File file=null;
    try{
     String v=j.getString("versionName");
-    String path=(watch(this)?"wear-v"+v+"/GFrame-Wear-":"v"+v+"/GFrame-Memories-")+v+".apk";
+    String path=(watch(this)?"wear-v"+v+"/GWatch-Memories-":"v"+v+"/GFrame-Memories-")+v+".apk";
     file=File.createTempFile("update-",".apk",getCacheDir());
     MessageDigest d=MessageDigest.getInstance("SHA-256");
     try(OutputStream out=new java.security.DigestOutputStream(new FileOutputStream(file),d)){
