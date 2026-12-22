@@ -6,7 +6,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
-| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.17](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.18](https://github.com/zajbin/GFrame-Memories/releases/download/v2.18/GFrame-Memories-2.18.apk) |
 | Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK Android v2.17](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.17-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.18](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.18-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.18/GFrame-Memories-2.18.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -78,7 +78,7 @@ Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi
 
 ## Biên dịch bản Android
 
-Cài Python 3 và Shapely 2 để tạo [bản đồ Việt Nam](MAPS.txt). Lần biên dịch đầu tải và kiểm tra các tệp ranh giới. Tên quận, huyện cũ dựa trên bản đồ năm 2020, khác thời điểm với dữ liệu phường, xã và tỉnh thành.
+APK không chứa bản đồ. Ứng dụng tải danh mục và phần [ranh giới phường, xã](MAPS.txt) cần dùng từ GitHub. Phần dữ liệu được yêu cầu có thể cho biết khu vực gần đúng. Tên địa phương phụ thuộc độ phủ và thời điểm cập nhật của nguồn.
 
 Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
 
