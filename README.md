@@ -7,7 +7,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 | Device | App | Direct download |
 | --- | --- | --- |
 | Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.19](https://github.com/zajbin/GFrame-Memories/releases/download/v2.19/GFrame-Memories-2.19.apk) |
-| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
+| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.30](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.30/GWatch-Memories-1.30.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
 
@@ -50,9 +50,10 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
+- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. Keep the v1.29 face and connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
 - **When you check the time** · The same photo stays if the screen was off for 60 seconds or less. After a longer break, the watch shows the old photo for 2 seconds, then blends into the next one if available.
 
-[![Download Wear OS APK v1.29](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.29-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk)
+[![Download Wear OS APK v1.30](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.30-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.30/GWatch-Memories-1.30.apk)
 
 ### Set up your watch
 
