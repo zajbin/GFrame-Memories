@@ -6,7 +6,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
-| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.16](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.17](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) |
 | Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK Android v2.16](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.16-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.17](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.17-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -77,6 +77,8 @@ Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi
 Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Khi bản thu nhỏ thiếu GPS, ứng dụng đọc tối đa 64 KiB đầu ảnh gốc. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
 
 ## Biên dịch bản Android
+
+Cài Python 3 và Shapely 2 để tạo [bản đồ Việt Nam](MAPS.txt). Lần biên dịch đầu tải và kiểm tra các tệp ranh giới. Tên quận, huyện cũ dựa trên bản đồ năm 2020, khác thời điểm với dữ liệu phường, xã và tỉnh thành.
 
 Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
 

@@ -6,7 +6,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 
 | Device | App | Direct download |
 | --- | --- | --- |
-| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.16](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.17](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) |
 | Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.29](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download Android APK v2.16](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.16-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.16/GFrame-Memories-2.16.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.17](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.17-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.17/GFrame-Memories-2.17.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -77,6 +77,8 @@ Anyone with a sharing link may be able to view the album. Keep it out of public 
 The app uses the Internet and may request permission to install updates. It contacts Google Photos using an unofficial web interface that may change. When the resized copy lacks GPS, the app reads up to 64 KiB from the original. If a photo contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
 
 ## Build and test the Android app
+
+For the [Vietnam map data](MAPS.txt), install Python 3 and Shapely 2. The first build downloads boundary files and verifies their checksums. Ward and province labels use a newer map than historical districts (2020).
 
 On Linux x86-64, install Java 21, curl, Android SDK Platform 34 and Build Tools 34.0.0. Set ANDROID_HOME to the SDK directory. Run `bash build.sh`. The script downloads and verifies Eclipse ECJ 3.38.0, runs framing and disk cache tests, and produces `build/GFrame-Memories-debug.apk`. Local and CI builds use disposable test keys. Keep release signing keys private.
 
