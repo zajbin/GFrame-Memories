@@ -2,7 +2,7 @@
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.13-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.13/GFrame-Memories-2.13.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK](https://img.shields.io/badge/TẢI_APK-v2.15-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.15/GFrame-Memories-2.15.apk) [![Xem video](https://img.shields.io/badge/VIDEO_TIẾNG_VIỆT-24s-FFAE59?style=for-the-badge&labelColor=063239)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 [GWatch Memories v1.29 · APK](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.29/GWatch-Memories-1.29.apk) · [Wear OS](wear/README.md)
 
@@ -38,7 +38,7 @@ Màn hình luôn sáng khi ứng dụng đang hiển thị. Ảnh cũ được t
 
 Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi gửi ảnh chụp màn hình. Ứng dụng lưu liên kết trong cài đặt riêng và lưu tạm ảnh, URL cùng ngày chụp. Khi quên hoặc đổi album, bộ nhớ đệm của album cũ được xóa. Android cũng có thể tự dọn bộ nhớ đệm.
 
-Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
+Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Khi bản thu nhỏ thiếu GPS, ứng dụng đọc tối đa 64 KiB đầu ảnh gốc. Nếu ảnh chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
 
 ## Biên dịch
 
