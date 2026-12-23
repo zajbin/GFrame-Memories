@@ -143,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.31",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.32",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -505,7 +505,7 @@ public class Main extends Activity{
  }finally{c.disconnect();}
  }
  static final class Place {
-  String poi,ward,city,province;
+  String poi,streetName,area,ward,city,province;
   static String clean(String s){
    if(s==null)return "";
    return s.trim().replaceFirst("\\s+[0-9]{5,6}$","").replaceFirst("(?iu)^thành phố ","TP. ").trim();
@@ -514,13 +514,17 @@ public class Main extends Activity{
    return clean(s).toLowerCase(Locale.ROOT).replaceFirst("^(tp[.]|huyện|tỉnh|xã|phường|quận|thị xã|thị trấn|p[.]|q[.]|tx[.])\\s*","").replaceFirst(" (province|district|city|ward|commune)$","");
   }
   static boolean named(String s){
-   return s.matches("(?iu)^(?:biển|bãi biển|bãi tắm|bãi|chùa|nhà thờ|khu du lịch|đảo|vịnh|công viên|thác|đỉnh|bảo tàng|sân bay|cầu|chợ|vườn quốc gia|quảng trường|nhà hát|khu nghỉ dưỡng|suối|đền|lăng|ga|núi) .+|(?iu).+ (?:resort|beach|park|museum|temple|island|lake|airport|pagoda|waterfall|mountain)$");
+   return s.matches("(?iu)^(?:trường học|trường tiểu học|trường trung học|trường đại học|bệnh viện|khu vui chơi|khu công nghiệp|trung tâm thương mại|sân vận động|khách sạn|nhà hàng|hồ|biển|bãi biển|bãi tắm|bãi|chùa|nhà thờ|khu du lịch|đảo|vịnh|công viên|thác|đỉnh|bảo tàng|sân bay|cầu|chợ|vườn quốc gia|quảng trường|nhà hát|khu nghỉ dưỡng|suối|đền|lăng|ga|núi) .+|(?iu).+ (?:resort|beach|park|museum|temple|island|lake|airport|pagoda|waterfall|mountain)$");
   }
   void part(String raw){
    String n=clean(raw);
    if(n.isEmpty()||n.length()>85)return;
    if(rejected(n))return;
-   if(named(n)){if(poi==null)poi=n;}
+   if(n.matches("(?iu)^(khu phố|ấp|thôn|xóm|khu dân cư|tổ dân phố|bản|khóm) .+")){
+    if(area==null)area=n;
+   }else if(n.matches("(?iu)^(đường|đ[.]|phố|đại lộ|quốc lộ|tỉnh lộ|hương lộ) .+")){
+    if(streetName==null)streetName=n;
+   }else if(named(n)){if(poi==null)poi=n;}
    else if(n.matches("(?iu)^(phường |xã |thị trấn |p[.] ?|tt[.] ?).+|.+ (ward|commune)")){if(ward==null)ward=n;}
    else if(n.matches("(?iu)^tỉnh .+|.+ province")){if(province==null)province=n;}
   }
@@ -528,6 +532,10 @@ public class Main extends Activity{
    return s==null||s.isEmpty()||s.matches("(?iu).*(?:\\b(?:quận|huyện|quan|huyen|district|county|borough)\\b|thị xã |thi xa |cũ|\\b[QH]\\.).*");
   }
   void add(String feature,String street,String sub,String local,String admin,String address,boolean vietnam){
+   String road=clean(street);
+   if(vietnam&&streetName==null&&!rejected(road)&&road.length()<=75&&
+      road.matches(".*\\p{L}.*")&&!road.matches("(?iu)^(phường|xã|tỉnh|thành phố|TP[.]|unnamed road|đường không tên|việt nam|vietnam)( .*)?")&&
+      !road.matches("(?iu)^[0-9]+[a-z]?(?:/.*)?$")&&!road.contains("+")&&!road.contains(","))streetName=road;
    if(!rejected(feature)&&!feature.equalsIgnoreCase(street))part(feature);
    for(String part:address.split(","))part(part);
    if(!rejected(admin)&&province==null)province=clean(admin);
@@ -538,9 +546,25 @@ public class Main extends Activity{
     if(city==null&&!rejected(local))city=clean(local);
    }
   }
-  String label(){
+  String detail(String admin){
+   Set<String> used=new HashSet<>();
+   for(String component:admin.split(","))used.add(key(component));
+   String result="";
+   for(int i=0;i<3;i++){
+    String candidate=i==0?poi:i==1?streetName:area;
+    if(i==2&&!result.isEmpty())break;
+    if(!rejected(candidate)&&used.add(key(candidate)))result+=result.isEmpty()?candidate:", "+candidate;
+   }
+   return result;
+  }
+  String grouped(String admin){
+   String first=detail(admin);
+   return first.isEmpty()?admin:admin.isEmpty()?first:first+"\n"+admin;
+  }
+  String label(){return grouped(adminLabel()).replace("\n",", ");}
+  String adminLabel(){
    StringBuilder out=new StringBuilder();Set<String> used=new HashSet<>();
-   for(String item:new String[]{poi,ward,city!=null?city:province}){
+   for(String item:new String[]{ward,city!=null?city:province}){
     if(rejected(item)||!used.add(key(item)))continue;
     if(out.length()>0)out.append(", ");
     out.append(item);
@@ -595,7 +619,7 @@ public class Main extends Activity{
  }
  if(!local.isEmpty())h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+local;target.invalidate();}});
  if(!android.location.Geocoder.isPresent()||generation!=id||target.index!=seq)return;
- double lat=Math.round(gps[0]*1000d)/1000d,lon=Math.round(gps[1]*1000d)/1000d;
+ double lat=Math.round(gps[0]*10000d)/10000d,lon=Math.round(gps[1]*10000d)/10000d;
  Locale vn=new Locale("vi","VN");
  Place place=new Place();
  lookup(place,lat,lon,vi||!local.isEmpty()?vn:Locale.ENGLISH);
@@ -604,8 +628,9 @@ public class Main extends Activity{
   lookup(retry,lat,lon,vi?Locale.ENGLISH:vn);
   if(!retry.sparse()||place.label().isEmpty())place=retry;
  }
- if(!local.isEmpty()&&place.poi==null)return;
- String label=local.isEmpty()?place.label():place.poi+", "+local;
+ String detail=place.detail(local);
+ if(!local.isEmpty()&&detail.isEmpty())return;
+ String label=place.grouped(local.isEmpty()?place.adminLabel():local);
  if(label.isEmpty())return;
  if(shot!=null&&generation==id&&target.index==seq){
   shot.videoPlace=label;videoDiagnostic=tr("Location available","Đã có địa điểm");
@@ -683,7 +708,7 @@ public class Main extends Activity{
    pin.addCircle(0,-3,2.9f,Path.Direction.CW);
    marker.setColor(Color.WHITE);
   }
-  float captionRow(Canvas c,String value,float bottom,float size,boolean isDate,float opacity){
+  float captionRow(Canvas c,String value,float bottom,float size,boolean isDate,boolean drawPin,float opacity){
    if(value.isEmpty())return bottom;
    float left=dp(21),gap=isDate?0:size*1.08f;
    float available=getWidth()-2*left-gap;
@@ -696,7 +721,7 @@ public class Main extends Activity{
    int alpha=Math.round(255*opacity);
    text.setColor(Color.WHITE);text.setAlpha(alpha);
    text.setShadowLayer(dp(3),0,dp(1),Color.argb(Math.round(225*opacity),0,0,0));
-   if(!isDate){
+   if(drawPin){
     marker.setAlpha(alpha);
     marker.setShadowLayer(3,0,1.2f,Color.argb(Math.round(225*opacity),0,0,0));
     c.save();
@@ -714,10 +739,19 @@ public class Main extends Activity{
    float bottom=getHeight()-dp(19);
    int split=title.indexOf('\n');
    if(split>=0){
-    bottom=captionRow(c,title.substring(split+1),bottom,Math.max(dp(14),size*.82f),false,opacity)-dp(3);
+    float locSize=Math.max(dp(14),size*.82f);
+    String location=title.substring(split+1);
+    int boundary=location.indexOf('\n');
+    String single=boundary<0?location:location.replace("\n",", ");
+    text.setTypeface(Typeface.DEFAULT);text.setTextSize(locSize);
+    if(boundary>=0&&text.measureText(single)>getWidth()-2*dp(21)-locSize*1.08f){
+     bottom=captionRow(c,location.substring(boundary+1),bottom,locSize,false,false,opacity)-dp(2);
+     single=location.substring(0,boundary);
+    }
+    bottom=captionRow(c,single,bottom,locSize,false,true,opacity)-dp(3);
     title=title.substring(0,split);
    }
-   captionRow(c,title,bottom,size,true,opacity);
+   captionRow(c,title,bottom,size,true,false,opacity);
   }
   float[] focus,oldFocus;
   void show(Bitmap next,String title,float[] bounds){
