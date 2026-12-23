@@ -6,7 +6,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
-| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.20](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.21](https://github.com/zajbin/GFrame-Memories/releases/download/v2.21/GFrame-Memories-2.21.apk) |
 | Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.36](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
@@ -15,13 +15,15 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK Android v2.20](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.20-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.21](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.21-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.21/GFrame-Memories-2.21.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
 1. Tải APK GFrame Memories ở trên và cài trên điện thoại hoặc máy tính bảng.
 2. Mở album trong Google Photos, chọn **Chia sẻ** rồi tạo hoặc sao chép liên kết.
-3. Dán liên kết vào GFrame Memories và chọn **Phát ngẫu nhiên**. Nhấn giữ ảnh để đổi album.
+3. Dán liên kết album, chọn chế độ rồi nhấn **Bắt đầu phát**. Nhấn giữ màn hình để đổi cài đặt.
+
+**Chế độ phát** · Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Video đang thử nghiệm và được tắt tiếng. Với video dài hơn một phút, ứng dụng chọn 6 đoạn, mỗi đoạn 10 giây. Nếu máy chủ từ chối cho đọc từng phần, ứng dụng bỏ qua video để tránh tải cả tệp gốc.
 
 > Video dùng ảnh minh họa do AI tạo và rút ngắn thời gian trình chiếu. Mỗi ảnh trong ứng dụng được chiếu khoảng 30 giây.
 
