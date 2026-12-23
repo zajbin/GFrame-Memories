@@ -5,7 +5,7 @@
 | Device | App and download |
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.37](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.37](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.37-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.37/GWatch-Memories-1.37.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.38](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.38-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.38/GWatch-Memories-1.38.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -65,10 +65,12 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
 - **Styles** · Each mode has six styles. Pick a fixed style, shuffle within one mode or choose **Shuffle · 12 styles** to mix Analog and Digital. Tap the photo to advance immediately.
-- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. GWatch 1.37 brings a new icon and separate Watch face, Photo album and Settings screens. Keep your 1.36 watch face. For a first install, open **Settings → Update watch face**. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive photo or video coordinates rounded to four decimal places.
+- **Photo captions** · One line follows the top curve for five seconds. The date is neon green. Place names are cyan when embedded in downloaded images. No extra map requests. Older cached photos can keep their saved captions.
+
+**Moving from 1.37 or earlier** · Save your album link and settings. Uninstall only the GWatch companion app and install 1.38 manually once because the signing key changed. This clears local photos and settings. Keep the existing 1.36 dial. Future updates use the new OTA feed.
 - **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
-[![Download Wear OS APK v1.37](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.37-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.37/GWatch-Memories-1.37.apk)
+[![Download Wear OS APK v1.38](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.38-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.38/GWatch-Memories-1.38.apk)
 
 ### Set up your watch
 
