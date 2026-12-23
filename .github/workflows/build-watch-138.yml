@@ -30,7 +30,7 @@ jobs:
           ef96c6e4948c31a44657ec4bdcf4e60ed384098721fb959a9e3228b65e6ba2c0  sync/Fade.java
           1feb00b1d8ca4e59ed58af76d4398d2bc9e4743d6182b6233dd2c3e0dc485374  sync/Install.java
           0cc5c50e313bd760f5ece41ec336083bdb6348e49b1b3a5f9c389f4116f75956  sync/Neon.java
-          715bd6b6274a22db63b0713ae72aaec5f2bf0cb3df694f164a1c4e13e62d0d64  sync/Ota.java
+          e75b1b45143245e5363e388b5284edd09dacb765e6144015e2e05456ad652c8e  sync/Ota.java
           dafce830a107347fc74c63c5f45d9d613269399d644db8d147acc15d3e2f49fc  sync/Photos.java
           eed2ecf7d8137cb18dcee86aa330373b980831c84016c6bec01da3ea1a1bda5c  sync/Recover.java
           1c26bbd6b26aebcad53cc28cd441a27730bd2660c21e933b7cfaed2221d031e5  sync/Rotation.java
@@ -77,11 +77,11 @@ jobs:
           path: |
             wear/aligned.apk
             wear/apksigner.jar
-      - name: Sign only with the existing GWatch certificate
+      - name: Sign only with the Memories 2026 certificate
         working-directory: wear
         env:
-          STORE: ${{ secrets.GWATCH_KEYSTORE_BASE64 || secrets.GFRAME_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
-          STORE_PASS: ${{ secrets.GWATCH_KEYSTORE_PASSWORD || secrets.GFRAME_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          STORE: ${{ secrets.MEMORIES_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.MEMORIES_KEYSTORE_PASSWORD }}
         run: |
           set -eu
           if [ -z "$STORE" ] || [ -z "$STORE_PASS" ]; then
@@ -93,7 +93,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$STORE" | base64 -d > "$key"
           unset STORE
-          expected=63d945d97469b948908f970ecb7d678c7a0696dcae2b57936bfce7ea49f8d09f
+          expected=5a6e595c8e3a6797eba722e2fc96804bd87293d4e9a3ca0bb5ba02ab97af46ea
           keytool -list -v -keystore "$key" -storepass:env STORE_PASS | tr -d ':' | grep -qi "$expected"
           apk=GWatch-Memories-1.38.apk
           java -jar apksigner.jar sign --ks "$key" --ks-pass env:STORE_PASS --key-pass env:STORE_PASS --out "$apk" aligned.apk

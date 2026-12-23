@@ -40,7 +40,7 @@ public class Ota extends Activity {
  }
  static JSONObject latest(Context c,Network n)throws Exception{
   ByteArrayOutputStream buf=new ByteArrayOutputStream();
-  transfer(n,"https://raw.githubusercontent.com/"+REPO+"/main/updates/"+(watch(c)?"wear":"android")+".json",buf,16384);
+  transfer(n,"https://raw.githubusercontent.com/"+REPO+"/main/updates/"+(watch(c)?"wear-2026":"android")+".json",buf,16384);
   JSONObject j=new JSONObject(buf.toString("UTF-8"));
   String name=j.getString("versionName");
   if(!name.matches("[0-9]{1,5}[.][0-9]{1,5}")||!j.getString("sha256").matches("[a-f0-9]{64}"))throw new IOException();
