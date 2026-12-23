@@ -94,7 +94,9 @@ public class Album {
  volatile String token;
  int total;
  int mode;
- boolean accepts(Item item){return mode==1||item.video==(mode==2);}
+ boolean separateVideos;
+ synchronized void playback(int choice){separateVideos=choice==1;select(choice);}
+ boolean accepts(Item item){if(separateVideos&&mode==1)return !item.video;return mode==1||item.video==(mode==2);}
  synchronized void select(int choice){
   mode=choice;bag.clear();
   for(Item item:all)if(accepts(item)&&!played.contains(item.id))bag.add(item);

@@ -81,9 +81,11 @@ final class ClipCache implements AutoCloseable {
  static boolean lightweight(long duration,long bytes){
   return duration>0&&duration<Highlights.MAX&&bytes>0&&bytes<=8L*1024*1024;
  }
+ volatile boolean photoBusy;
+ Disk.Shot mixedReady(){return sequence.videoDue()?nextReady():null;}
  boolean canAdvance(){
   for(Disk.Shot s:ready)if(!complete(s))ready.remove(s);
-  if(ready.size()<(started&&album!=null&&album.mode!=2?2:1))return false;
+  if(ready.size()<(started&&album!=null&&album.mode==0?2:1))return false;
   for(Disk.Shot s:ready)if(limited||(!sequence.stale(s)&&sequence.allowed(s.item.id,0)))return true;
   return false;
  }
@@ -117,7 +119,7 @@ final class ClipCache implements AutoCloseable {
   }
   return null;
  }
- void use(Album a){album=a;}
+ void use(Album a){if(a.mode==1)producer.setPriority(Thread.MIN_PRIORITY);album=a;}
  int count(){return ready.size();}
  static boolean complete(Disk.Shot s){
   return s!=null&&s.clip!=null&&s.clip.isFile()&&s.clip.length()>0&&s.clip.getName().endsWith(".mp4");
@@ -240,7 +242,12 @@ final class ClipCache implements AutoCloseable {
   }
  }
  private long download(Album.Item item,int quality,File file,long previous)throws IOException{
-  try(VideoStream data=new VideoStream(item.url,quality)){
+  try(VideoStream data=new VideoStream(item.url,quality,u->{
+   if(photoBusy)try{Thread.sleep(150);}catch(InterruptedException e){
+    Thread.currentThread().interrupt();throw new InterruptedIOException();
+   }
+   return (java.net.HttpURLConnection)u.openConnection();
+  })){
    downloading=data;
    return LocalClip.write(data,file,previous,random,quality,preferShort,plan);
   }finally{downloading=null;}

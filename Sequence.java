@@ -30,8 +30,11 @@ final class Sequence {
  }
  final LinkedHashMap<String,Slot> slots=new LinkedHashMap<>();
  long turn;
+ private int photos;
+ synchronized boolean videoDue(){return photos>=10;}
  synchronized void shown(Disk.Shot shot){
   turn++;
+  photos=shot!=null&&shot.item.video?0:Math.min(10,photos+1);
   if(shot!=null&&shot.item.video){
    slots.remove(shot.item.id);
    slots.put(shot.item.id,new Slot(shot.item,turn+GAP,shot.continuation));

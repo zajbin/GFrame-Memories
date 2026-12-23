@@ -143,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.30",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.31",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -169,8 +169,8 @@ public class Main extends Activity{
  LinearLayout foot=new LinearLayout(this);foot.setOrientation(wide?0:1);foot.setPadding(dp(14),0,dp(14),dp(10));col.addView(foot,span,-2);
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
- "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát.")+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
+ "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -252,12 +252,12 @@ public class Main extends Activity{
   volatile long retryAt;
   long refresh;
   int failures;
-  boolean videoDue;
+
   void startPager(Album current,boolean reload){
    paging=true;
    Thread loader=new Thread(()->{
     try{
-     Album a=reload?Album.read(url):current;if(reload)a.select(choice);
+     Album a=reload?Album.read(url):current;if(reload)a.playback(choice);
      int errors=0;
      while(id==generation&&a.hasMore()&&!Thread.currentThread().isInterrupted()){
       try{
@@ -278,9 +278,13 @@ public class Main extends Activity{
    if(pager!=null)pager.interrupt();pager=loader;loader.start();
   }
   Disk.Shot load(String last)throws Exception{
+   if(choice==1)clips.photoBusy=true;
+   try{return loadNext(last);}finally{if(choice==1)clips.photoBusy=false;}
+  }
+  Disk.Shot loadNext(String last)throws Exception{
    if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
    if(album==null){
-    Album a=Album.read(url);a.select(choice);
+    Album a=Album.read(url);a.playback(choice);
     if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
     album=a;if(clips!=null)clips.use(a);refresh=SystemClock.elapsedRealtime()+3600000;
     progress=a.status();
@@ -295,21 +299,8 @@ public class Main extends Activity{
    long now=SystemClock.elapsedRealtime();
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
    if(choice==2)return clips.videoTurn();
-   if(clips!=null&&(videoDue||clips.dueNow())){
-    Disk.Shot cached=clips.nextReady();
-    if(cached!=null){videoDue=false;return cached;}
-   }
    Album.Item item=album.pick(last);
    if(item==null)throw new IOException();
-   if(item.video){
-    Disk.Shot cached=clips.nextReady();
-    if(cached!=null){videoDue=false;return cached;}
-    videoDue=true;
-    Disk.Shot fallback=clips.fallback(disk,last);
-    if(fallback!=null)return fallback;
-    item=album.pickPhoto(last);
-    if(item==null)throw new IOException("No cached photo yet");
-   }
    try{
     Disk.Shot s=new Disk.Shot(item,fetch(item,width,height),true);
     album.fetched(item);failures=0;return s;
@@ -343,7 +334,8 @@ public class Main extends Activity{
   if(replay){
    Album.Item old=history.get(target);
    if(old.video&&cmd==null&&choice==1){
-    shot=clips.nextReady();
+    // A historical video cannot bypass the automatic ten-photo interval.
+    shot=clips.mixedReady();
     if(shot==null)shot=clips.fallback(disk,last);
     if(shot!=null)history.set(target,shot.item);
    }else if(old.video){
@@ -359,6 +351,8 @@ public class Main extends Activity{
    }
    if(shot==null){history.subList(target,history.size()).clear();replay=false;}
   }
+  // Decide at the transition, keeping the prefetched photo for after the video.
+  if(!replay&&choice==1)shot=clips.mixedReady();
   if(shot==null){
    try{
     shot=pending.get(cmd!=null?1400:due==0?600:0,TimeUnit.MILLISECONDS);
