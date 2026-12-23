@@ -4,7 +4,7 @@
 
 | Device | App and download |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.30](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.30-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.30/GFrame-Memories-2.30.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.31](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.31-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.36](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 
 
-[![Download Android APK v2.30](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.30-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.30/GFrame-Memories-2.30.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.31](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.31-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -24,6 +24,8 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 3. Paste your album link, choose a mode and tap **Play**. Press and hold to change settings.
 
 Videos from newly loaded pages join the current shuffle immediately.
+
+**Mixed playback** · At least 10 photos play before each clip. Photos and videos download in parallel with priority given to photos. If the clip is still downloading, photos continue until it is ready.
 
 **Playback modes** · Photos only (default), shuffle photos and videos, or videos only. The app caches up to three muted clips and plays completed downloads. Videos up to 40 seconds play in full, those up to a minute split into two parts, and longer videos supply 2–6 excerpts of about 30 seconds. A later part is scheduled six turns after the previous part, counting photos too. Small video-only albums may repeat earlier. All transitions use a 1,100 ms crossfade.
 

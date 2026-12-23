@@ -4,7 +4,7 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.30](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.30-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.30/GFrame-Memories-2.30.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.31](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.31-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.36](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v2.30](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.30-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.30/GFrame-Memories-2.30.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.31](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.31-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -24,6 +24,8 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 3. Dán liên kết album, chọn chế độ rồi nhấn **Bắt đầu phát**. Nhấn giữ màn hình để đổi cài đặt.
 
 Video từ các trang album mới đọc được trộn ngay vào danh sách phát ngẫu nhiên.
+
+**Hình và video ngẫu nhiên** · Mỗi vòng chiếu ít nhất 10 ảnh trước khi phát một video. Ảnh và video tải song song, ưu tiên ảnh. Nếu video chưa sẵn sàng, ứng dụng tiếp tục chiếu ảnh.
 
 **Chế độ phát** · Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Ứng dụng tải trước tối đa ba đoạn, chỉ phát khi tải xong và tắt tiếng. Video đến 40 giây phát trọn vẹn, trên 40 đến 60 giây chia đôi, video dài hơn lấy 2–6 đoạn khoảng 30 giây. Phần tiếp theo cách sáu lượt, tính cả ảnh. Album ít video ở chế độ Chỉ video có thể lặp sớm hơn. Cả bốn kiểu chuyển cảnh đều mờ chồng trong 1.100 ms.
 
