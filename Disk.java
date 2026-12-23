@@ -7,6 +7,8 @@ final class Disk {
  static Disk owner;
  static class Shot{
   File clip;
+  boolean recycled;
+  volatile String videoPlace="";
   Sequence.Part continuation,requested;
   final Album.Item item;final PhotoData bytes;final boolean fresh;
   Shot(Album.Item item,PhotoData bytes,boolean fresh){this.item=item;this.bytes=bytes;this.fresh=fresh;}

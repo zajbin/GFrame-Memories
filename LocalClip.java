@@ -13,6 +13,8 @@ final class LocalClip {
  }
  static long write(VideoStream stream,File file,long previous,Random rng,int quality,boolean preferShort,Sequence.Part[] plan)throws IOException{
   if(preferShort&&stream.length>8L*1024*1024)throw new ClipCache.Defer();
+  float[] coordinates=new float[2];
+  boolean located=stream.bufferedLocation(coordinates);
   MediaExtractor ex=new MediaExtractor();
   try{
    ex.setDataSource(new MediaDataSource(){
@@ -71,6 +73,10 @@ final class LocalClip {
    long latest=-1;
    try{
     if(format.containsKey("rotation-degrees"))mux.setOrientationHint(format.getInteger("rotation-degrees"));
+    // Only inspect bytes already buffered for the rendition. A missing tag must never fail playback.
+    if(located||stream.bufferedLocation(coordinates)){
+     try{mux.setLocation(coordinates[0],coordinates[1]);}catch(IllegalArgumentException ignored){}
+    }
     format.setLong(MediaFormat.KEY_DURATION,wanted);
     int track=mux.addTrack(format);mux.start();
     for(int i=0;;i++){

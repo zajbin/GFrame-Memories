@@ -101,6 +101,17 @@ final class VideoStream implements Closeable {
   }
   if(file.length()!=length)throw new IOException("Incomplete");
  }
+ synchronized boolean bufferedLocation(float[] gps){
+  try{
+   return new VideoGps.Atoms((pos,b,off,n)->{
+    for(int i=0;i<2;i++)if(starts[i]>=0&&pos>=starts[i]&&pos<starts[i]+sizes[i]){
+     int d=(int)(pos-starts[i]),k=Math.min(n,sizes[i]-d);
+     System.arraycopy(buffers[i],d,b,off,k);return k;
+    }
+    return -1;
+   }).scan(0,length,"root",-1,gps);
+  }catch(IOException|RuntimeException e){return false;}
+ }
  synchronized int read(long pos,byte[] dst,int offset,int size)throws IOException{
   if(closed||pos<0)throw new IOException("Stopped");
   if(size==0)return 0;

@@ -10,7 +10,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
  static final int FADE=1100;
  final FrameLayout root,layer;
  final java.util.concurrent.CountDownLatch released=new java.util.concurrent.CountDownLatch(1);
- boolean revealed;
+ volatile boolean revealed;
  static void fade(View v,float alpha,Runnable after){
   v.animate().alpha(alpha).setDuration(FADE).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(after).start();
  }
@@ -39,8 +39,8 @@ final class Movie implements TextureView.SurfaceTextureListener {
  final Handler ui=new Handler(Looper.getMainLooper());
  final HandlerThread thread=new HandlerThread("Preview");
  final Handler bg;
- volatile boolean stopped,done,repeating;
- final ClipCache repeatUntil;
+ volatile boolean stopped,done;
+
  volatile String error="";
 
  boolean started;
@@ -48,8 +48,8 @@ final class Movie implements TextureView.SurfaceTextureListener {
  Surface surface;
 
  final Runnable ready;
- Movie(FrameLayout root,ClipCache repeatUntil,Runnable ready){
-  this.repeatUntil=repeatUntil;
+ Movie(FrameLayout root,Runnable ready){
+
   this.ready=ready;
   this.root=root;
   layer=new FrameLayout(root.getContext());layer.setBackgroundColor(0xff000000);layer.setAlpha(0.01f);
@@ -72,24 +72,13 @@ final class Movie implements TextureView.SurfaceTextureListener {
  void releasePlayer(){
 
   if(player!=null){player.release();player=null;}
-  if(file!=null)file.delete();
+  file=null; // File ownership belongs to ClipCache.
  }
  void finish(String why){
   if(stopped||done)return;
   error=why;done=true;
  }
- // Keep the same decoder, surface and local file when a replacement is still downloading.
- final Runnable end=this::endPart;
- void endPart(){
-  if(stopped||done)return;
-  if(repeatUntil==null||repeatUntil.canAdvance()){finish("");return;}
-  try{
-   repeating=true;
-   if(player.isPlaying()){player.pause();player.seekTo(0);}
-   player.start();
-   armEnd();
-  }catch(RuntimeException e){finish("Decoder");}
- }
+ final Runnable end=()->finish("");
  void armEnd(){
   bg.removeCallbacks(end);
   bg.postDelayed(end,Math.min(60500,player.getDuration()+500));

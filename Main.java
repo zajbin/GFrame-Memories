@@ -23,6 +23,7 @@ public class Main extends Activity{
  volatile Movie movie;
  Motion screen;
  String displayed="";
+ volatile String videoDiagnostic="";
 
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  TextView label(String text,int size,int color){
@@ -142,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.27",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.28",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -169,7 +170,7 @@ public class Main extends Activity{
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
  "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát.")).setPositiveButton("OK",null).show());
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát.")+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -293,7 +294,7 @@ public class Main extends Activity{
    }
    long now=SystemClock.elapsedRealtime();
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
-   if(choice==2)return clips.waitBriefly();
+   if(choice==2)return clips.videoTurn();
    if(clips!=null&&(videoDue||clips.dueNow())){
     Disk.Shot cached=clips.nextReady();
     if(cached!=null){videoDue=false;return cached;}
@@ -381,7 +382,7 @@ public class Main extends Activity{
     long wait=due-SystemClock.elapsedRealtime();if(wait>0)Thread.sleep(wait);
    }
    if(id!=generation)return;
-   final ClipCache repeatUntil=choice==2&&!replay?clips:null;
+
    final Disk.Shot playingShot=shot;
    final File local=shot.clip;
    if(local==null||!local.isFile())continue;
@@ -394,12 +395,15 @@ public class Main extends Activity{
      Motion labels=new Motion(){
       @Override protected void onDraw(Canvas c){caption(c,caption,1f);}
      };
-     labels.caption=day;
-     Movie clip=new Movie(frame,repeatUntil,()->{
+     labels.caption=day+(playingShot.videoPlace.isEmpty()?"":"\n"+playingShot.videoPlace);
+     Movie clip=new Movie(frame,()->{
      if(id!=generation)return;
      loading.setVisibility(View.GONE);
-     clips.sequence.shown(playingShot);
-     locate(src,new float[]{Float.NaN,Float.NaN},labels,id,labels.index,day,local);
+     if(!playingShot.recycled)clips.sequence.shown(playingShot);
+     if(playingShot.videoPlace.isEmpty()){
+      videoDiagnostic=tr("Reading GPS","Đang đọc GPS");
+      locate(src,new float[]{Float.NaN,Float.NaN},labels,id,labels.index,day,playingShot);
+     }else videoDiagnostic=tr("Cached location","Địa điểm đã lưu");
     });
     labels.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
      public void onViewAttachedToWindow(View v){}
@@ -414,10 +418,8 @@ public class Main extends Activity{
 
    Integer skip=null;
    while(id==generation&&!clip.done){
-    if(clip.repeating&&repeatUntil!=null&&repeatUntil.canAdvance())break;
     skip=moves.poll(100,TimeUnit.MILLISECONDS);
     if(skip!=null){
-     if(skip>0&&repeatUntil!=null&&!repeatUntil.canAdvance()){skip=null;continue;}
      break;
     }
    }
@@ -433,13 +435,17 @@ public class Main extends Activity{
     }else loading.setVisibility(View.GONE);
    });
    clip.released.await();
+   if(choice==2&&!replay)clips.finished(shot,reason.isEmpty()&&clip.revealed,skip==null);
+   else local.delete();
    due=0;
    if(reason.isEmpty()){
     videoErrors=0;
+    if(shot.recycled){if(skip!=null)moves.offer(skip);continue;}
     if(!replay)history.add(item);
     cursor=target;if(history.size()>500){history.remove(0);cursor--;}
     last=src;
    }else{
+    if(shot.recycled)continue;
     if(replay)history.remove(target);
     if(target<=cursor)cursor--;
     if(choice==2)Thread.sleep(++videoErrors>=3?30000:4000);
@@ -551,7 +557,8 @@ public class Main extends Activity{
    }
   }catch(Exception unavailable){}
  }
- void locate(String src,float[] gps,Motion target,int id,int seq,String day,File video){
+ void locate(String src,float[] gps,Motion target,int id,int seq,String day,Disk.Shot shot){
+ File video=shot==null?null:shot.clip;
  if(video==null&&Build.VERSION.SDK_INT<24)return;
  places.execute(()->{
  try{
@@ -561,15 +568,24 @@ public class Main extends Activity{
  }else if(!VideoGps.read(video,null,gps)){
   if(generation!=id||target.index!=seq||!video.isFile())return;
   try(VideoStream metadata=new VideoStream(src,0)){
-   if(!VideoGps.read(null,metadata,gps))return;
+   if(!VideoGps.read(null,metadata,gps)){
+    if(generation==id&&target.index==seq)videoDiagnostic=metadata.failure==null?
+     tr("No readable GPS tag","Không đọc được thẻ GPS"):tr("Original metadata unavailable","Không tải được dữ liệu gốc");
+    return;
+   }
   }
  }
  if(generation!=id||target.index!=seq)return;
+ if(shot!=null)videoDiagnostic=tr("GPS found, waiting for address","Đã có GPS, đang tra địa chỉ");
  String found="";
  if(gps[0]>7&&gps[0]<24&&gps[1]>101&&gps[1]<118){
   try{found=Vietnam.find(gps[0],gps[1]);}catch(IOException|RuntimeException unavailable){}
  }
  final String local=found;
+ if(shot!=null&&generation==id&&target.index==seq){
+  shot.videoPlace=local;
+  videoDiagnostic=local.isEmpty()?tr("GPS found, no address returned","Đã có GPS, chưa có địa chỉ"):tr("Location available","Đã có địa điểm");
+ }
  if(!local.isEmpty())h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+local;target.invalidate();}});
  if(!android.location.Geocoder.isPresent()||generation!=id||target.index!=seq)return;
  double lat=Math.round(gps[0]*1000d)/1000d,lon=Math.round(gps[1]*1000d)/1000d;
@@ -584,9 +600,15 @@ public class Main extends Activity{
  if(!local.isEmpty()&&place.poi==null)return;
  String label=local.isEmpty()?place.label():place.poi+", "+local;
  if(label.isEmpty())return;
+ if(shot!=null&&generation==id&&target.index==seq){
+  shot.videoPlace=label;videoDiagnostic=tr("Location available","Đã có địa điểm");
+ }
  String title=day+"\n"+label;
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
- }catch(Exception ignored){}
+ }catch(Exception ignored){
+  if(shot!=null&&generation==id&&target.index==seq&&shot.videoPlace.isEmpty())
+   videoDiagnostic=Float.isNaN(gps[0])?tr("Cannot access original metadata","Không truy cập được dữ liệu gốc"):tr("Address lookup failed","Tra địa chỉ thất bại");
+ }
  });
  }
  static class Modern {

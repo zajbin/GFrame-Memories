@@ -35,6 +35,46 @@ final class ClipCache implements AutoCloseable {
  }
  volatile String lastError="";
  private volatile boolean started;
+ // Use a separate lock for the replay ring. Never wait on prepare()'s network lock.
+ private final ArrayDeque<Disk.Shot> recent=new ArrayDeque<>();
+ private volatile boolean slow;
+ private int replayCount,clean;
+ boolean reduced(){return slow;}
+ void finished(Disk.Shot shot,boolean success,boolean automatic){
+  synchronized(recent){
+  if(!success||closed||!complete(shot)){
+   if(shot.clip!=null)shot.clip.delete();
+   return;
+  }
+  if(shot.recycled&&automatic)replayCount++;
+  recent.addLast(shot);
+  trimRecent();
+  }
+ }
+ private void trimRecent(){
+  for(Iterator<Disk.Shot> it=recent.iterator();it.hasNext();)if(!complete(it.next()))it.remove();
+  while(recent.size()>3-ready.size())recent.removeFirst().clip.delete();
+ }
+ Disk.Shot videoTurn(){
+  synchronized(recent){
+  if(closed)return null;
+  Disk.Shot fresh=nextReady();
+  if(fresh!=null){
+   if(replayCount>0)clean=0;
+   replayCount=0;
+   if(slow&&++clean>=2){slow=false;clean=0;}
+   return fresh;
+  }
+  trimRecent();
+  if(recent.isEmpty())return null;
+  clean=0;
+  if(replayCount>=recent.size())slow=true;
+  Disk.Shot replay=recent.removeFirst();
+  replay.recycled=true;
+  return replay;
+  }
+ }
+
  private int produced,deferred;
  private boolean preferShort;
  static final class Defer extends IOException {}
@@ -43,7 +83,7 @@ final class ClipCache implements AutoCloseable {
  }
  boolean canAdvance(){
   for(Disk.Shot s:ready)if(!complete(s))ready.remove(s);
-  if(ready.size()<(started?2:1))return false;
+  if(ready.size()<(started&&album!=null&&album.mode!=2?2:1))return false;
   for(Disk.Shot s:ready)if(limited||(!sequence.stale(s)&&sequence.allowed(s.item.id,0)))return true;
   return false;
  }
@@ -183,7 +223,10 @@ final class ClipCache implements AutoCloseable {
     catch(Defer skip){bag.add(item);deferred++;continue;}
     catch(IOException e){if(due!=null)sequence.failed(due);throw e;}
     if(closed){clip.clip.delete();return;}
-    if(!ready.offer(clip))clip.clip.delete();
+    synchronized(recent){
+     if(!ready.offer(clip))clip.clip.delete();
+     else if(current.mode==2)trimRecent();
+    }
     if(closed&&ready.remove(clip))clip.clip.delete();
     if(++produced==3){Collections.shuffle(bag,random);}deferred=0;lastError="";status="";errors=0;
    }catch(InterruptedException e){return;}
@@ -209,8 +252,10 @@ final class ClipCache implements AutoCloseable {
   Long old=last.get(item.id);
   IOException failed=new IOException("Format");
   int[] options=Highlights.formats(width,height,item.width,item.height);
-  if(produced<3)options=options.length==3?new int[]{18,22,37}:options.length==2?new int[]{18,22}:options;
+  if(slow)options=new int[]{18};
+  else if(produced<3)options=options.length==3?new int[]{18,22,37}:options.length==2?new int[]{18,22}:options;
   for(int quality:options){
+   if(slow&&quality!=18)continue;
    status=quality==37?"1080p":quality==22?"720p":"360p";
    LocalClip.check();
    if(closed)throw new InterruptedIOException();
@@ -232,6 +277,7 @@ final class ClipCache implements AutoCloseable {
  }
  public void close(){
   closed=true;producer.interrupt();VideoStream data=downloading;if(data!=null)data.close();
+  synchronized(recent){while(!recent.isEmpty())recent.removeFirst().clip.delete();}
   Disk.Shot clip;while((clip=ready.poll())!=null)clip.clip.delete();
  }
 }
