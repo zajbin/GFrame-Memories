@@ -1,0 +1,27 @@
+name: Publish GFrame 2.33
+on:
+  push:
+    branches: [publish-gframe-233]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.33.apk
+          echo "eee996f6deb4ac78c6a5160c9d486088115091a576985775b543702e2ee6dc25  $apk" | sha256sum -c -
+          gh release create v2.33 "$apk" --target 407c2d43b894eb4990e2e3ff19ffce6f4dd2c888 --title "GFrame Memories v2.33" --notes "When Android lacks detail, GFrame requests a map tile for the approximate area and checks nearby places locally. See Help and cache for diagnostics.
+
+          Khi Android thiếu chi tiết, GFrame yêu cầu ô bản đồ theo khu vực rồi tìm địa danh lân cận trên máy. Xem Hướng dẫn và bộ nhớ đệm để kiểm tra.
+
+          OpenFreeMap © OpenMapTiles © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+          mkdir verify
+          gh release download v2.33 -p "$apk" -D verify
+          echo "eee996f6deb4ac78c6a5160c9d486088115091a576985775b543702e2ee6dc25  verify/$apk" | sha256sum -c -
