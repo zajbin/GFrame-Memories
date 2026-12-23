@@ -81,9 +81,10 @@ public class Album {
  }
  static class Item{
  final String id,url,day;
- final boolean video;
+ final boolean video;final int width,height;
  Item(String id,String url,String day){this(id,url,day,false);}
- Item(String id,String url,String day,boolean video){this.id=id;this.url=url;this.day=day;this.video=video;}
+ Item(String id,String url,String day,boolean video){this(id,url,day,video,0,0);}
+ Item(String id,String url,String day,boolean video,int w,int h){width=w;height=h;this.id=id;this.url=url;this.day=day;this.video=video;}
  }
  final ArrayList<Item> all=new ArrayList<>(),bag=new ArrayList<>();
  final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),played=new HashSet<>(),cursors=new HashSet<>();
@@ -111,8 +112,22 @@ public class Album {
   for(int i=0;i<bag.size();i++)if(!played.contains(bag.get(i).id))bag.set(keep++,bag.get(i));
   bag.subList(keep,bag.size()).clear();
  }
+ synchronized ArrayList<Item> videos(){
+  ArrayList<Item> result=new ArrayList<>();
+  for(Item it:all)if(it.video)result.add(it);
+  return result;
+ }
  synchronized String status(){
  return Integer.toString(all.size())+(total>0?" / "+total:"");
+ }
+ synchronized Item pickPhoto(String last){
+  for(int i=bag.size()-1;i>=0;i--){
+   Item it=bag.get(i);
+   if(!it.video&&!it.url.equals(last)){
+    Collections.swap(bag,i,bag.size()-1);bag.remove(bag.size()-1);played.add(it.id);return it;
+   }
+  }
+  return null;
  }
  synchronized Item pick(String last){
   if(bag.isEmpty()){
@@ -184,7 +199,8 @@ public class Album {
     JSONObject fields=row.optJSONObject(j);
     if(fields!=null&&fields.optJSONArray("76647426")!=null){video=true;break;}
    }
-   items.add(new Item(id,url,day,video));
+   JSONArray media=row.getJSONArray(1);
+   items.add(new Item(id,url,day,video,media.optInt(1),media.optInt(2)));
   }
   synchronized(this){
    if(next!=null&&cursors.contains(next))throw new IOException("Repeated continuation token");

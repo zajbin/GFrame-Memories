@@ -1,0 +1,75 @@
+package io.github.terry.gframe;
+import android.media.*;
+
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.util.Random;
+
+// Copy compressed video samples only. Never decode or re-encode on the download thread.
+final class LocalClip {
+ static final long RESERVE=64L*1024*1024;
+ static void check()throws InterruptedIOException{
+  if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+ }
+ static long write(VideoStream stream,File file,long previous,Random rng,int quality)throws IOException{
+  MediaExtractor ex=new MediaExtractor();
+  try{
+   ex.setDataSource(new MediaDataSource(){
+    public int readAt(long pos,byte[] b,int offset,int n)throws IOException{return stream.read(pos,b,offset,n);}
+    public long getSize(){return stream.length;}
+    public void close(){stream.close();}
+   });
+   MediaFormat format=null;
+   for(int i=0;i<ex.getTrackCount();i++){
+    MediaFormat candidate=ex.getTrackFormat(i);
+    if(candidate.getString(MediaFormat.KEY_MIME).startsWith("video/")){
+     format=candidate;ex.selectTrack(i);break;
+    }
+   }
+   if(format==null||!format.containsKey(MediaFormat.KEY_DURATION))throw new IOException("Format");
+   int w=format.getInteger(MediaFormat.KEY_WIDTH),h=format.getInteger(MediaFormat.KEY_HEIGHT);
+   int limit=quality==37?1920:quality==22?1280:640;
+   if(Math.max(w,h)>limit||Math.min(w,h)>limit*9/16)throw new IOException("Size");
+   long duration=format.getLong(MediaFormat.KEY_DURATION);
+   if(duration<=0)throw new IOException("Duration");
+   long target=Highlights.start(duration,previous,rng);
+   ex.seekTo(target,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+   long first=ex.getSampleTime();
+   if(first<0||(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)==0)throw new IOException("Keyframe");
+   long wanted=Math.min(Highlights.MAX,duration-first);
+   int capacity=format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)?format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE):0;
+   ByteBuffer block=ByteBuffer.allocateDirect(Math.min(4194304,Math.max(1048576,capacity)));
+   MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
+   MediaMuxer mux=new MediaMuxer(file.getAbsolutePath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+   long latest=-1;
+   try{
+    if(format.containsKey("rotation-degrees"))mux.setOrientationHint(format.getInteger("rotation-degrees"));
+    format.setLong(MediaFormat.KEY_DURATION,wanted);
+    int track=mux.addTrack(format);mux.start();
+    for(int i=0;;i++){
+     check();
+     long pts=ex.getSampleTime()-first;
+     if(pts<0||pts>=wanted)break;
+     if(i%120==0&&file.getParentFile().getUsableSpace()<RESERVE)throw new IOException("Storage");
+     block.clear();
+     int n=ex.readSampleData(block,0);
+     if(n<=0||n>block.capacity())throw new IOException("Incomplete");
+     int flags=(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)!=0?MediaCodec.BUFFER_FLAG_KEY_FRAME:0;
+     info.set(0,n,pts,flags);mux.writeSampleData(track,block,info);
+     latest=Math.max(latest,pts);
+     if(!ex.advance())break;
+    }
+    if(stream.failure!=null)throw stream.failure;
+    if(latest<0||latest+250000<wanted)throw new IOException("Incomplete");
+    mux.stop();
+   }finally{mux.release();}
+   check();
+   MediaExtractor verify=new MediaExtractor();
+   try{
+    verify.setDataSource(file.getAbsolutePath());
+    if(verify.getTrackCount()!=1||verify.getTrackFormat(0).getLong(MediaFormat.KEY_DURATION)<wanted-250000)throw new IOException("Incomplete");
+   }finally{verify.release();}
+   return first;
+  }finally{ex.release();}
+ }
+}

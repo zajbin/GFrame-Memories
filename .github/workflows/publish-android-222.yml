@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.22
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-222.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.22.apk
+          echo "94c41bdc61362a3a489a731b40415527dfa81979896a9681f71d260a9ffe95f2  dist/$apk" | sha256sum -c -
+          gh release create v2.22 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.22" --notes "Android · Two upcoming clips cached locally. Random continuous muted previews up to 60s. Mixed mode falls back to cached photos. Video-only mode repeats the previous clip while waiting. Device testing pending.
+
+          Android · Tải trước hai đoạn video, chỉ phát từ bộ nhớ máy. Mỗi đoạn ngẫu nhiên dài tối đa 60 giây. Khi chờ tải, chế độ hỗn hợp ưu tiên ảnh có sẵn, chế độ Chỉ video phát lại đoạn cũ. Chưa kiểm thử trên thiết bị thật."
+          gh release download v2.22 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

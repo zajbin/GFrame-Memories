@@ -173,7 +173,7 @@ public class Main extends Activity{
    link="";progress="";form("");
   });
  }
- v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
+ v.addView(label(tr("Cache: 10 photos and up to 2 upcoming video clips.","Bộ nhớ đệm: 10 ảnh và tối đa 2 đoạn video sắp phát."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
  Button support=new Button(this);support.setAllCaps(false);
  support.setText(tr("♡ Support Terry","♡ Ủng hộ Terry"));
@@ -182,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.21","Phiên bản 2.21")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.22","Phiên bản 2.22")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -225,7 +225,11 @@ public class Main extends Activity{
  java.util.concurrent.BlockingQueue<Integer> moves=new java.util.concurrent.ArrayBlockingQueue<>(8);
  controls(frame,id,moves);setContentView(frame);
  Disk disk=new Disk(getCacheDir(),url);
+ android.graphics.Point pixels=new android.graphics.Point();
+ getWindowManager().getDefaultDisplay().getRealSize(pixels);
+ final int width=Math.max(1,pixels.x),height=Math.max(1,pixels.y);
  worker=new Thread(()->{
+ final ClipCache clips=choice==0?null:new ClipCache(getCacheDir(),width,height);
  ExecutorService net=Executors.newSingleThreadExecutor();
  class Source {
   Album album;
@@ -234,6 +238,7 @@ public class Main extends Activity{
   volatile long retryAt;
   long refresh;
   int failures;
+  boolean videoDue;
   void startPager(Album current,boolean reload){
    paging=true;
    Thread loader=new Thread(()->{
@@ -263,23 +268,36 @@ public class Main extends Activity{
    if(album==null){
     Album a=Album.read(url);a.select(choice);
     if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
-    album=a;refresh=SystemClock.elapsedRealtime()+3600000;
+    album=a;if(clips!=null)clips.use(a);refresh=SystemClock.elapsedRealtime()+3600000;
     progress=a.status();
     if(a.hasMore())startPager(a,false);
    }
    // The network executor alone adopts the replacement and chooses photos.
    Album next=replacement;
    if(next!=null&&!paging){
-    next.inheritCycle(album);album=next;replacement=null;
+    next.inheritCycle(album);album=next;if(clips!=null)clips.use(next);replacement=null;
     refresh=SystemClock.elapsedRealtime()+3600000;progress=album.status();
    }
    long now=SystemClock.elapsedRealtime();
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
+   if(choice==2)return clips.take();
+   if(videoDue&&clips!=null){
+    Disk.Shot cached=clips.poll();
+    if(cached!=null){videoDue=false;return cached;}
+   }
    Album.Item item=album.pick(last);
    if(item==null)throw new IOException();
-   if(item.video)return new Disk.Shot(item,null,false);
+   if(item.video){
+    Disk.Shot cached=clips.poll();
+    if(cached!=null){videoDue=false;return cached;}
+    videoDue=true;
+    Disk.Shot fallback=clips.fallback(disk,last);
+    if(fallback!=null)return fallback;
+    item=album.pickPhoto(last);
+    if(item==null)throw new IOException("No cached photo yet");
+   }
    try{
-    Disk.Shot s=new Disk.Shot(item,fetch(item.url),true);
+    Disk.Shot s=new Disk.Shot(item,fetch(item,width,height),true);
     album.fetched(item);failures=0;return s;
    }catch(IOException e){album.retry(item);if(++failures>=3){refresh=0;failures=0;}throw e;}
   }
@@ -310,9 +328,15 @@ public class Main extends Activity{
   Disk.Shot shot=null;
   if(replay){
    Album.Item old=history.get(target);
-   shot=old.video?new Disk.Shot(old,null,false):disk.find(old.url,last);
-   if(shot==null&&cmd!=null){
-    Future<Disk.Shot> request=net.submit(()->new Disk.Shot(old,fetch(old.url),true));
+   if(old.video&&cmd==null&&choice==1){
+    shot=clips.poll();
+    if(shot==null)shot=clips.fallback(disk,last);
+    if(shot!=null)history.set(target,shot.item);
+   }else if(old.video){
+    try{shot=clips.prepare(old);}catch(IOException bad){if(id!=generation)return;}
+   }else shot=disk.find(old.url,last);
+   if(!old.video&&shot==null&&cmd!=null){
+    Future<Disk.Shot> request=net.submit(()->new Disk.Shot(old,fetch(old,width,height),true));
     try{shot=request.get(4,TimeUnit.SECONDS);}catch(ExecutionException|TimeoutException e){request.cancel(true);}
    }
    if(shot==null&&cmd!=null&&cmd<0){
@@ -332,7 +356,7 @@ public class Main extends Activity{
    }
   }
   if(shot==null){
-   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Looking for videos… Hold for settings","Đang tìm video… Nhấn giữ để cài đặt"):tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
+   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Preparing video… Hold for settings","Đang lưu video… Nhấn giữ để cài đặt")+"\n"+clips.count()+"/2  "+clips.status:tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
    Integer retry=moves.poll(pending==null?4000:500,TimeUnit.MILLISECONDS);
    if(retry!=null)moves.offer(retry);
    due=0;continue;
@@ -344,25 +368,33 @@ public class Main extends Activity{
     long wait=due-SystemClock.elapsedRealtime();if(wait>0)Thread.sleep(wait);
    }
    if(id!=generation)return;
+   final ClipCache repeatUntil=choice==2&&!replay?clips:null;
+   final File local=shot.clip;
+   if(local==null||!local.isFile())continue;
    CountDownLatch launched=new CountDownLatch(1);
    h.post(()->{
     if(id==generation){
      if(!url.equals(getPreferences(0).getString("album_v2","")))getPreferences(0).edit().putString("album_v2",url).apply();
      displayed="";loading.setText(tr("Opening video…","Đang mở video…"));
      if(motion.current==null)loading.setVisibility(View.VISIBLE);
-     Movie clip=new Movie(frame,()->{if(id==generation)loading.setVisibility(View.GONE);});movie=clip;clip.start(src);
+     Movie clip=new Movie(frame,repeatUntil,()->{if(id==generation)loading.setVisibility(View.GONE);});movie=clip;clip.start(local);
     }
     launched.countDown();
    });
    launched.await();
    Movie clip=movie;if(clip==null||id!=generation)return;
-   long limit=SystemClock.elapsedRealtime()+105000;
+
    Integer skip=null;
-   while(id==generation&&!clip.done&&SystemClock.elapsedRealtime()<limit){
-    skip=moves.poll(100,TimeUnit.MILLISECONDS);if(skip!=null)break;
+   while(id==generation&&!clip.done){
+    if(clip.repeating&&repeatUntil!=null&&repeatUntil.hasNext())break;
+    skip=moves.poll(100,TimeUnit.MILLISECONDS);
+    if(skip!=null){
+     if(skip>0&&repeatUntil!=null&&!repeatUntil.hasNext()){skip=null;continue;}
+     break;
+    }
    }
    if(id!=generation)return;
-   String reason=skip!=null?"":!clip.done?"Timeout":clip.error;
+   String reason=skip!=null?"":clip.error;
    h.post(()->{
     clip.stop();if(movie==clip)movie=null;
     if(id!=generation)return;
@@ -408,7 +440,7 @@ public class Main extends Activity{
   cursor=target;if(history.size()>500){history.remove(0);cursor--;}
   last=src;
  }
- }catch(InterruptedException stopped){return;}finally{net.shutdownNow();}
+ }catch(InterruptedException stopped){return;}finally{net.shutdownNow();if(clips!=null)clips.close();}
  });worker.start();
  }
  // The resized JPEG can lack GPS. Read only a bounded prefix of the original.
@@ -526,8 +558,8 @@ public class Main extends Activity{
    });
   }
  }
- PhotoData fetch(String src)throws IOException{
-  HttpURLConnection c=Album.open(src+"=w1920-h1920",true);
+ PhotoData fetch(Album.Item item,int width,int height)throws IOException{
+  HttpURLConnection c=Album.open(item.url+Highlights.photo(width,height,item.width,item.height),true);
   PhotoData file;
   try(InputStream stream=c.getInputStream()){
    file=new PhotoData(stream,c.getContentEncoding()==null?c.getContentLength():-1);

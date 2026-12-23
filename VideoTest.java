@@ -33,13 +33,22 @@ class VideoTest {
    }
   }
   for(int d:new int[]{100,59999,60000,60001,68845,77821,316253,3600000}){
-   int last=0,sum=0;
-   for(int i=0;i<Highlights.count(d);i++){
-    int start=Highlights.start(d,i),end=Highlights.end(d,i);
-    check(start>=last&&end<=d);sum+=end-start;last=end;
+   long old=-1;
+   for(int i=0;i<100;i++){
+    long duration=d*1000L;
+    long start=Highlights.start(duration,old,new Random(i));
+    check(start>=0&&start+Math.min(Highlights.MAX,duration)<=duration);
+    if(duration<=Highlights.MAX)check(start==0);
+    else check(start!=old);
+    old=start;
    }
-   check(last==d&&sum==Math.min(60000,d));
   }
+  check(Highlights.formats(1280,720,3840,2160)[0]==22);
+  check(Highlights.formats(1440,2560,1920,1080)[0]==37);
+  check(Highlights.formats(1440,2560,720,1280)[0]==22);
+  check(Highlights.formats(466,466,1920,1080)[0]==18);
+  check(Highlights.photo(466,466,4000,3000).equals("=w466-h466"));
+  check(Highlights.photo(2560,1440,800,600).equals("=w800-h800"));
   String url="https://lh3.googleusercontent.com/video";
   for(int status:new int[]{200,403,416}){
    Server server=new Server(new URL(url),status);
