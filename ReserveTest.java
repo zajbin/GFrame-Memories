@@ -20,7 +20,7 @@ class ReserveTest {
    Files.write(file.toPath(),new byte[]{1});return 0;
   });
   try{
-   c.use(album);ClipCacheTest.full(c);
+   c.use(album);ClipCacheTest.ok(stalled.await(3,TimeUnit.SECONDS));
    Disk.Shot first=c.nextReady();ClipCacheTest.ok(first.item.id.equals("v1"));
    ClipCacheTest.ok(stalled.await(3,TimeUnit.SECONDS));
    for(int i=0;i<30;i++)ClipCacheTest.ok(!c.canAdvance()&&c.nextReady()==null&&c.count()==1);

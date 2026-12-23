@@ -112,6 +112,7 @@ public class Album {
   for(int i=0;i<bag.size();i++)if(!played.contains(bag.get(i).id))bag.set(keep++,bag.get(i));
   bag.subList(keep,bag.size()).clear();
  }
+ synchronized boolean hasPhoto(){for(Item i:all)if(!i.video)return true;return false;}
  synchronized ArrayList<Item> videos(){
   ArrayList<Item> result=new ArrayList<>();
   for(Item it:all)if(it.video)result.add(it);

@@ -5,6 +5,9 @@ import java.util.concurrent.*;
 
 final class ClipCache implements AutoCloseable {
  interface Writer {long write(Album.Item item,int quality,File file,long previous)throws IOException;}
+ final Sequence sequence=new Sequence();
+ private final Sequence.Part[] plan=new Sequence.Part[2];
+ volatile boolean limited;
  private final Writer writer;
  private final File dir;
  private final int width,height;
@@ -12,7 +15,7 @@ final class ClipCache implements AutoCloseable {
  private final LinkedHashMap<String,Long> last=new LinkedHashMap<String,Long>(128,.75f,true){
   protected boolean removeEldestEntry(Map.Entry<String,Long> entry){return size()>256;}
  };
- private final BlockingQueue<Disk.Shot> ready=new ArrayBlockingQueue<>(2);
+ private final BlockingQueue<Disk.Shot> ready=new ArrayBlockingQueue<>(3);
  private final ArrayList<Album.Item> bag=new ArrayList<>();
  private volatile Album album;
  private volatile boolean closed;
@@ -40,13 +43,24 @@ final class ClipCache implements AutoCloseable {
  }
  boolean canAdvance(){
   for(Disk.Shot s:ready)if(!complete(s))ready.remove(s);
-  return ready.size()>=(started?2:1);
+  if(ready.size()<(started?2:1))return false;
+  for(Disk.Shot s:ready)if(limited||(!sequence.stale(s)&&sequence.allowed(s.item.id,0)))return true;
+  return false;
+ }
+ boolean dueNow(){
+  for(Disk.Shot s:ready)if(sequence.due(s.item.id))return true;
+  return false;
  }
  Disk.Shot nextReady(){
   if(!canAdvance())return null;
-  Disk.Shot s=poll();
-  if(s!=null)started=true;
-  return s;
+  Disk.Shot best=null;
+  for(Disk.Shot s:ready){
+   if(!limited&&sequence.stale(s))continue;
+   if(sequence.due(s.item.id)){best=s;break;}
+   if(best==null&&(limited||sequence.allowed(s.item.id,0)))best=s;
+  }
+  if(best==null||!ready.remove(best))return null;
+  started=true;return best;
  }
  String detail(boolean vi,String progress){
   VideoStream data=downloading;
@@ -97,7 +111,25 @@ final class ClipCache implements AutoCloseable {
   int errors=0;
   while(!closed){
    try{
-    if(ready.remainingCapacity()==0||album==null){Thread.sleep(400);continue;}
+    if(album==null){Thread.sleep(150);continue;}
+    if(album.mode==1&&!limited){
+     for(Disk.Shot s:ready)if(sequence.stale(s)&&ready.remove(s))s.clip.delete();
+    }
+    if(ready.remainingCapacity()==0){
+     if(album.mode==1){
+      Set<String> waiting=new HashSet<>();
+      Disk.Shot tail=null;
+      for(Disk.Shot s:ready){
+       waiting.add(s.item.id);
+       if(!sequence.hasPart(s.item.id))tail=s;
+      }
+      if(tail!=null&&sequence.upcoming(1,waiting)!=null&&ready.remove(tail)){
+       tail.clip.delete();bag.add(tail.item);
+       continue;
+      }
+     }
+     Thread.sleep(250);continue;
+    }
     if(current!=album){current=album;bag.clear();}
     if(bag.isEmpty()){
      bag.addAll(current.videos());
@@ -106,14 +138,39 @@ final class ClipCache implements AutoCloseable {
      if(bag.size()>1&&bag.get(0).id.equals(prior))Collections.swap(bag,0,1);
     }
     if(bag.isEmpty()){status=current.hasMore()?"":"No video";Thread.sleep(2000);continue;}
-    Album.Item item=bag.remove(0);prior=item.id;
+    Set<String> queued=new HashSet<>();
+    for(Disk.Shot s:ready)queued.add(s.item.id);
+    int ahead=ready.size();
+    Sequence.Slot due=sequence.upcoming(ahead,queued);
+    Album.Item item=null;
+    if(due!=null)item=due.item;
+    else{
+     for(Album.Item candidate:bag)if(!queued.contains(candidate.id)&&sequence.allowed(candidate.id,ahead)){item=candidate;break;}
+     if(item==null){
+      ArrayList<Album.Item> pool=current.videos();
+      limited=pool.size()<Sequence.GAP&&(current.mode!=1||!current.hasPhoto());
+      Collections.shuffle(pool,random);
+      for(Album.Item candidate:pool)if(!queued.contains(candidate.id)&&sequence.allowed(candidate.id,ahead)){item=candidate;break;}
+      if(item==null&&limited)item=bag.get(0);
+      if(item==null&&!limited&&pool.size()<Sequence.GAP){
+       for(Album.Item candidate:pool)if(!sequence.hasPart(candidate.id)){item=candidate;break;}
+       if(item==null&&ready.size()<2){
+        due=sequence.upcoming(6,Collections.emptySet());
+        if(due!=null)item=due.item;
+       }
+      }
+      if(item==null){Thread.sleep(150);continue;}
+     }
+    }
+    bag.remove(item);prior=item.id;
     Disk.Shot clip;
-    try{clip=prepare(item,produced<3&&deferred<3&&!bag.isEmpty());}
+    try{clip=prepare(item,due==null&&produced<3&&deferred<3&&!bag.isEmpty(),due==null?null:due.part);}
     catch(Defer skip){bag.add(item);deferred++;continue;}
+    catch(IOException e){if(due!=null)sequence.failed(due);throw e;}
     if(closed){clip.clip.delete();return;}
     if(!ready.offer(clip))clip.clip.delete();
     if(closed&&ready.remove(clip))clip.clip.delete();
-    if(++produced==3){bag.clear();}deferred=0;lastError="";status="";errors=0;
+    if(++produced==3){Collections.shuffle(bag,random);}deferred=0;lastError="";status="";errors=0;
    }catch(InterruptedException e){return;}
    catch(IOException|RuntimeException e){
     if(closed)return;
@@ -127,11 +184,12 @@ final class ClipCache implements AutoCloseable {
  private long download(Album.Item item,int quality,File file,long previous)throws IOException{
   try(VideoStream data=new VideoStream(item.url,quality)){
    downloading=data;
-   return LocalClip.write(data,file,previous,random,quality,preferShort);
+   return LocalClip.write(data,file,previous,random,quality,preferShort,plan);
   }finally{downloading=null;}
  }
- Disk.Shot prepare(Album.Item item)throws IOException{return prepare(item,false);}
- private synchronized Disk.Shot prepare(Album.Item item,boolean prefer)throws IOException{
+ Disk.Shot prepare(Album.Item item)throws IOException{return prepare(item,false,null);}
+ private synchronized Disk.Shot prepare(Album.Item item,boolean prefer,Sequence.Part part)throws IOException{
+  plan[0]=part;plan[1]=null;
   preferShort=prefer;
   Long old=last.get(item.id);
   IOException failed=new IOException("Format");
@@ -150,7 +208,7 @@ final class ClipCache implements AutoCloseable {
     File mp4=new File(dir,tmp.getName()+".mp4");
     if(!tmp.renameTo(mp4))throw new IOException("Storage");
     last.put(item.id,start);
-    Disk.Shot shot=new Disk.Shot(item,null,false);shot.clip=mp4;return shot;
+    Disk.Shot shot=new Disk.Shot(item,null,false);shot.clip=mp4;shot.requested=part;shot.continuation=plan[1];return shot;
    }catch(Defer skip){throw skip;}catch(IOException e){failed=e;lastError=e instanceof java.net.SocketTimeoutException?"Timeout":e.getMessage()!=null&&e.getMessage().matches("HTTP [0-9]+|Storage|Range|Incomplete|Limit|Format|Size|MP4|Host|Duration|Keyframe")?e.getMessage():e.getClass().getSimpleName();if("Storage".equals(e.getMessage()))throw e;}
    catch(RuntimeException e){lastError=e.getClass().getSimpleName();failed=new IOException("Format");}
    finally{tmp.delete();}

@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.25
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-225.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.25.apk
+          echo "f6dfad9b7168a40fed3b120faf6fab52978d2727cd169604758df44d9703b6df  dist/$apk" | sha256sum -c -
+          gh release create v2.25 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.25" --notes "Android · 1,100 ms crossfades for photos and videos. Cache up to three clips. Later segments of the same video are scheduled six turns apart, counting photos too. Small video-only albums may repeat sooner. Physical device testing pending.
+
+          Android · Crossfade 1.100 ms cho cả bốn kiểu chuyển cảnh. Tải trước tối đa ba đoạn video. Phần tiếp theo của cùng video được xếp cách sáu lượt, tính cả ảnh. Album chỉ có ít video có thể lặp sớm hơn. Chưa thử trên máy thật."
+          gh release download v2.25 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

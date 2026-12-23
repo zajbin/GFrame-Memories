@@ -157,7 +157,7 @@ public class Main extends Activity{
  });
  v.addView(choices,-1,-2);
  Button go=new Button(this);go.setAllCaps(false);go.setText(tr("Play","Bắt đầu phát"));go.setTextColor(0xff0c2523);go.setBackground(box(0xff86e4c7));v.addView(go,-1,dp(54));
- v.addView(label(tr("Photos 30s · Videos up to 60s, muted · Press and hold for settings","Ảnh 30 giây · Video tối đa 60 giây, tắt tiếng · Nhấn giữ để cài đặt"),14,0xffa9bdbf));
+ v.addView(label(tr("Photos 30s · Clips up to 40s, muted · Press and hold for settings","Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng · Nhấn giữ để cài đặt"),14,0xffa9bdbf));
  v.addView(label(tr("Tap or swipe left for the next photo. Double-tap or swipe right to go back.","Chạm hoặc vuốt sang trái để xem ảnh tiếp theo. Chạm đúp hoặc vuốt sang phải để xem ảnh trước."),14,0xffa9bdbf));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -173,7 +173,7 @@ public class Main extends Activity{
    link="";progress="";form("");
   });
  }
- v.addView(label(tr("Cache: 10 photos and up to 2 upcoming video clips.","Bộ nhớ đệm: 10 ảnh và tối đa 2 đoạn video sắp phát."),14,0xffa9bdbf));
+ v.addView(label(tr("Cache: 10 photos and up to 3 upcoming video clips.","Bộ nhớ đệm: 10 ảnh và tối đa 3 đoạn video sắp phát."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
  Button support=new Button(this);support.setAllCaps(false);
  support.setText(tr("♡ Support Terry","♡ Ủng hộ Terry"));
@@ -182,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.24","Phiên bản 2.24")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.25","Phiên bản 2.25")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -219,6 +219,10 @@ public class Main extends Activity{
  Motion motion=new Motion();
  if(screen!=null && screen.current!=null)motion.show(screen.current,screen.caption,screen.focus);
  screen=motion;frame.addView(motion);
+ ImageView still=new ImageView(this);
+ still.setBackgroundColor(Color.BLACK);still.setScaleType(ImageView.ScaleType.FIT_CENTER);
+ still.setVisibility(View.GONE);frame.addView(still,new FrameLayout.LayoutParams(-1,-1));
+ Runnable clearStill=()->{still.setVisibility(View.GONE);still.setImageDrawable(null);};
  TextView loading=label(tr("Opening album…","Đang mở album…"),18,Color.WHITE);loading.setGravity(Gravity.CENTER);frame.addView(loading);
  if(motion.current!=null)loading.setVisibility(View.GONE);
  String initial=displayed;
@@ -281,7 +285,7 @@ public class Main extends Activity{
    long now=SystemClock.elapsedRealtime();
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
    if(choice==2)return clips.waitBriefly();
-   if(videoDue&&clips!=null){
+   if(clips!=null&&(videoDue||clips.dueNow())){
     Disk.Shot cached=clips.nextReady();
     if(cached!=null){videoDue=false;return cached;}
    }
@@ -356,7 +360,7 @@ public class Main extends Activity{
    }
   }
   if(shot==null){
-   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Preparing video… Hold for settings","Đang lưu video… Nhấn giữ để cài đặt")+"\n"+clips.detail(vi,progress):tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
+   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation&&still.getVisibility()!=View.VISIBLE){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Preparing video… Hold for settings","Đang lưu video… Nhấn giữ để cài đặt")+"\n"+clips.detail(vi,progress):tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
    Integer retry=moves.poll(choice==2?300:pending==null?4000:500,TimeUnit.MILLISECONDS);
    if(retry!=null)moves.offer(retry);
    due=0;continue;
@@ -369,6 +373,7 @@ public class Main extends Activity{
    }
    if(id!=generation)return;
    final ClipCache repeatUntil=choice==2&&!replay?clips:null;
+   final Disk.Shot playingShot=shot;
    final File local=shot.clip;
    if(local==null||!local.isFile())continue;
    CountDownLatch launched=new CountDownLatch(1);
@@ -376,8 +381,12 @@ public class Main extends Activity{
     if(id==generation){
      if(!url.equals(getPreferences(0).getString("album_v2","")))getPreferences(0).edit().putString("album_v2",url).apply();
      displayed="";loading.setText(tr("Opening video…","Đang mở video…"));
-     if(motion.current==null)loading.setVisibility(View.VISIBLE);
-     Movie clip=new Movie(frame,repeatUntil,()->{if(id==generation)loading.setVisibility(View.GONE);});movie=clip;clip.start(local);
+     if(motion.current==null&&still.getVisibility()!=View.VISIBLE)loading.setVisibility(View.VISIBLE);
+     Movie clip=new Movie(frame,repeatUntil,()->{
+     if(id!=generation)return;
+     loading.setVisibility(View.GONE);
+     clips.sequence.shown(playingShot);
+    });movie=clip;clip.start(local);
     }
     launched.countDown();
    });
@@ -396,6 +405,7 @@ public class Main extends Activity{
    if(id!=generation)return;
    String reason=skip!=null?"":clip.error;
    h.post(()->{
+    if(id==generation)clip.freeze(still);
     clip.stop();if(movie==clip)movie=null;
     if(id!=generation)return;
     if(!reason.isEmpty()&&choice==2){
@@ -403,6 +413,7 @@ public class Main extends Activity{
      loading.setVisibility(View.VISIBLE);
     }else loading.setVisibility(View.GONE);
    });
+   clip.released.await();
    due=0;
    if(reason.isEmpty()){
     videoErrors=0;
@@ -431,6 +442,11 @@ public class Main extends Activity{
    if(id!=generation)return;
    if(first)getPreferences(0).edit().putString("album_v2",url).apply();
    loading.setVisibility(View.GONE);
+   if(clips!=null)clips.sequence.shown(null);
+   if(still.getVisibility()==View.VISIBLE){
+    motion.current=null;
+    Movie.fade(still,0f,clearStill);
+   }
    displayed=src;motion.show(bmp,day,bounds);
    locate(src,gps,motion,id,motion.index,day);
   });
@@ -651,7 +667,7 @@ public class Main extends Activity{
   float[] focus,oldFocus;
   void show(Bitmap next,String title,float[] bounds){
    oldFocus=focus;focus=bounds;
-   h.removeCallbacks(release);h.postDelayed(release,1100);
+   h.removeCallbacks(release);h.postDelayed(release,Movie.FADE);
    oldCaption=caption;caption=title;
    oldReverse=reverse;reverse=java.util.concurrent.ThreadLocalRandom.current().nextBoolean();
    previous=current;oldStart=start;current=next;start=SystemClock.uptimeMillis();index++;invalidate();
@@ -674,10 +690,10 @@ public class Main extends Activity{
   protected void onDraw(Canvas c){
    if(current==null)return;
    long now=SystemClock.uptimeMillis(),age=now-start;
-   if(age>=1100)previous=null;
+   if(age>=Movie.FADE)previous=null;
    if(previous!=null){
     layer(c,previous,now-oldStart,oldReverse,255);
-    float a=(float)(0.5-0.5*Math.cos(Math.PI*age/1100d));
+    float a=(float)(0.5-0.5*Math.cos(Math.PI*age/Movie.FADE));
     caption(c,oldCaption,captionAlpha);
     layer(c,current,age,reverse,Math.round(a*255));
     caption(c,caption,a*captionAlpha);

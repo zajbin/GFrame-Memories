@@ -7,7 +7,23 @@ import android.widget.*;
 import java.io.*;
 
 final class Movie implements TextureView.SurfaceTextureListener {
- final FrameLayout root;
+ static final int FADE=1100;
+ final FrameLayout root,layer;
+ final java.util.concurrent.CountDownLatch released=new java.util.concurrent.CountDownLatch(1);
+ boolean revealed;
+ static void fade(View v,float alpha,Runnable after){
+  v.animate().alpha(alpha).setDuration(FADE).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(after).start();
+ }
+ void freeze(ImageView still){
+  if(!revealed||!view.isAvailable())return;
+  try{
+   double scale=Math.min(1,960.0/Math.max(view.getWidth(),view.getHeight()));
+   android.graphics.Bitmap b=view.getBitmap(Math.max(1,(int)(view.getWidth()*scale)),Math.max(1,(int)(view.getHeight()*scale)));
+   if(b!=null){
+    still.animate().cancel();still.setImageBitmap(b);still.setAlpha(1f);still.setVisibility(View.VISIBLE);
+   }
+  }catch(RuntimeException|OutOfMemoryError unavailable){ /* Allow playback to continue on low-memory devices. */ }
+ }
  final TextureView view;
  final View backdrop;
  int videoWidth,videoHeight;
@@ -36,6 +52,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
   this.repeatUntil=repeatUntil;
   this.ready=ready;
   this.root=root;
+  layer=new FrameLayout(root.getContext());layer.setBackgroundColor(0xff000000);layer.setAlpha(0.01f);
   thread.start();bg=new Handler(thread.getLooper());
   backdrop=new View(root.getContext());
   backdrop.setBackgroundColor(0xff000000);
@@ -46,8 +63,9 @@ final class Movie implements TextureView.SurfaceTextureListener {
  void start(File local){
   file=local;
   root.addOnLayoutChangeListener(resized);
-  root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-  view.setAlpha(0.01f);root.addView(view,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+  root.addView(layer,new FrameLayout.LayoutParams(-1,-1));
+  layer.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+  layer.addView(view,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
  }
  void releasePlayer(){
 
@@ -92,7 +110,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
 
      ui.post(()->{
       if(stopped)return;
-      ready.run();view.setAlpha(1f);
+
       videoWidth=w;videoHeight=h;layoutVideo();
      });
      q.start();started=true;
@@ -109,16 +127,20 @@ final class Movie implements TextureView.SurfaceTextureListener {
   if(stopped)return;
   stopped=true;done=true;
   bg.removeCallbacksAndMessages(null);
-  bg.post(()->{releasePlayer();if(surface!=null)surface.release();thread.quitSafely();});
+  bg.post(()->{try{releasePlayer();if(surface!=null)surface.release();}finally{released.countDown();thread.quitSafely();}});
   root.removeOnLayoutChangeListener(resized);
-  root.removeView(view);
-  root.removeView(backdrop);
+  layer.animate().cancel();root.removeView(layer);
  }
  public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){
   if(stopped)return;
   surface=new Surface(t);bg.post(this::prepare);
  }
  public boolean onSurfaceTextureDestroyed(SurfaceTexture t){if(!stopped)ui.post(this::stop);return true;}
- public void onSurfaceTextureUpdated(SurfaceTexture t){}
+ public void onSurfaceTextureUpdated(SurfaceTexture t){
+  if(stopped||revealed||videoWidth<=0)return;
+  revealed=true;
+  ready.run();
+  fade(layer,1f,()->{if(!stopped)root.invalidate();});
+ }
  public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}
 }

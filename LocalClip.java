@@ -11,7 +11,7 @@ final class LocalClip {
  static void check()throws InterruptedIOException{
   if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
  }
- static long write(VideoStream stream,File file,long previous,Random rng,int quality,boolean preferShort)throws IOException{
+ static long write(VideoStream stream,File file,long previous,Random rng,int quality,boolean preferShort,Sequence.Part[] plan)throws IOException{
   if(preferShort&&stream.length>8L*1024*1024)throw new ClipCache.Defer();
   MediaExtractor ex=new MediaExtractor();
   try{
@@ -34,7 +34,9 @@ final class LocalClip {
    long duration=format.getLong(MediaFormat.KEY_DURATION);
    if(duration<=0)throw new IOException("Duration");
    if(preferShort&&!ClipCache.lightweight(duration,stream.length))throw new ClipCache.Defer();
-   if(duration<=Highlights.MAX&&stream.length<=32L*1024*1024&&file.getParentFile().getUsableSpace()>RESERVE+stream.length){
+   Sequence.Part segment=plan[0]==null?Sequence.plan(duration,rng):plan[0];
+   plan[1]=segment.next;
+   if(duration<=40*Sequence.SECOND&&stream.length<=32L*1024*1024&&file.getParentFile().getUsableSpace()>RESERVE+stream.length){
     stream.copyTo(file);
     MediaExtractor local=new MediaExtractor();
     try{
@@ -49,11 +51,19 @@ final class LocalClip {
      throw new IOException("Incomplete");
     }finally{local.release();}
    }
-   long target=Highlights.start(duration,previous,rng);
+   long target=segment.from;
    ex.seekTo(target,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+   if(ex.getSampleTime()<target&&target>0)ex.seekTo(target,MediaExtractor.SEEK_TO_NEXT_SYNC);
    long first=ex.getSampleTime();
    if(first<0||(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)==0)throw new IOException("Keyframe");
-   long wanted=Math.min(Highlights.MAX,duration-first);
+   long wanted=Math.min(segment.to,duration)-first;
+   if(wanted<=0)throw new IOException("Keyframe");
+   // Keep the whole middle GOP for two-part clips.
+   if(duration<=60*Sequence.SECOND&&segment.next!=null){
+    ex.seekTo(segment.to,MediaExtractor.SEEK_TO_NEXT_SYNC);
+    if(ex.getSampleTime()>first&&ex.getSampleTime()<duration)wanted=ex.getSampleTime()-first;
+    ex.seekTo(first,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+   }
    int capacity=format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)?format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE):0;
    ByteBuffer block=ByteBuffer.allocateDirect(Math.min(4194304,Math.max(1048576,capacity)));
    MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
