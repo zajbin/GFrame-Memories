@@ -30,6 +30,39 @@ final class ClipCache implements AutoCloseable {
   File[] old=dir.listFiles();if(old!=null)for(File f:old)f.delete();
   producer=new Thread(this::fill,"GFrame-clips");producer.start();
  }
+ volatile String lastError="";
+ private volatile boolean started;
+ private int produced,deferred;
+ private boolean preferShort;
+ static final class Defer extends IOException {}
+ static boolean lightweight(long duration,long bytes){
+  return duration>0&&duration<Highlights.MAX&&bytes>0&&bytes<=8L*1024*1024;
+ }
+ boolean canAdvance(){
+  for(Disk.Shot s:ready)if(!complete(s))ready.remove(s);
+  return ready.size()>=(started?2:1);
+ }
+ Disk.Shot nextReady(){
+  if(!canAdvance())return null;
+  Disk.Shot s=poll();
+  if(s!=null)started=true;
+  return s;
+ }
+ String detail(boolean vi,String progress){
+  VideoStream data=downloading;
+  String extra=data==null?"":" · "+data.received/1024+" KiB";
+  String phase=status;
+  if(phase.isEmpty())phase=(vi?"Đang tìm video · ":"Scanning · ")+progress;
+  if(phase.equals("No video")&&vi)phase="Album không có video";
+  return phase+extra+(lastError.isEmpty()?"":"\n"+(vi?"Lỗi gần nhất · ":"Last error · ")+lastError);
+ }
+ Disk.Shot waitBriefly()throws InterruptedException{
+  for(int i=0;i<10&&!closed;i++){
+   Disk.Shot s=nextReady();if(s!=null)return s;
+   Thread.sleep(100);
+  }
+  return null;
+ }
  void use(Album a){album=a;}
  int count(){return ready.size();}
  static boolean complete(Disk.Shot s){
@@ -56,6 +89,9 @@ final class ClipCache implements AutoCloseable {
   Disk.Shot shot=disk.find(null,last);
   return shot!=null?shot:disk.find(null,"");
  }
+ private static long area(Album.Item i){
+  return i.width>0&&i.height>0?(long)i.width*i.height:Long.MAX_VALUE;
+ }
  private void fill(){
   Album current=null;
   int errors=0;
@@ -64,21 +100,26 @@ final class ClipCache implements AutoCloseable {
     if(ready.remainingCapacity()==0||album==null){Thread.sleep(400);continue;}
     if(current!=album){current=album;bag.clear();}
     if(bag.isEmpty()){
-     bag.addAll(current.videos());Collections.shuffle(bag,random);
+     bag.addAll(current.videos());
+     if(produced<3)Collections.sort(bag,(a,b)->Long.compare(area(a),area(b)));
+     else Collections.shuffle(bag,random);
      if(bag.size()>1&&bag.get(0).id.equals(prior))Collections.swap(bag,0,1);
     }
     if(bag.isEmpty()){status=current.hasMore()?"":"No video";Thread.sleep(2000);continue;}
     Album.Item item=bag.remove(0);prior=item.id;
-    Disk.Shot clip=prepare(item);
+    Disk.Shot clip;
+    try{clip=prepare(item,produced<3&&deferred<3&&!bag.isEmpty());}
+    catch(Defer skip){bag.add(item);deferred++;continue;}
     if(closed){clip.clip.delete();return;}
     if(!ready.offer(clip))clip.clip.delete();
     if(closed&&ready.remove(clip))clip.clip.delete();
-    status="";errors=0;
+    if(++produced==3){bag.clear();}deferred=0;lastError="";status="";errors=0;
    }catch(InterruptedException e){return;}
    catch(IOException|RuntimeException e){
     if(closed)return;
     String msg=e.getMessage();
-    status=msg!=null&&msg.matches("HTTP [0-9]+|Storage|Range|Incomplete|Limit|Format|Size")?msg:"Retry";
+    lastError=msg!=null&&msg.matches("HTTP [0-9]+|Storage|Range|Incomplete|Limit|Format|Size|MP4|Host|Duration|Keyframe|Timeout")?msg:"Retry";
+    status="↻ "+(errors+1);
     try{Thread.sleep(Math.min(30000,2000L<<Math.min(4,errors++)));}catch(InterruptedException stop){return;}
    }
   }
@@ -86,13 +127,18 @@ final class ClipCache implements AutoCloseable {
  private long download(Album.Item item,int quality,File file,long previous)throws IOException{
   try(VideoStream data=new VideoStream(item.url,quality)){
    downloading=data;
-   return LocalClip.write(data,file,previous,random,quality);
+   return LocalClip.write(data,file,previous,random,quality,preferShort);
   }finally{downloading=null;}
  }
- synchronized Disk.Shot prepare(Album.Item item)throws IOException{
+ Disk.Shot prepare(Album.Item item)throws IOException{return prepare(item,false);}
+ private synchronized Disk.Shot prepare(Album.Item item,boolean prefer)throws IOException{
+  preferShort=prefer;
   Long old=last.get(item.id);
   IOException failed=new IOException("Format");
-  for(int quality:Highlights.formats(width,height,item.width,item.height)){
+  int[] options=Highlights.formats(width,height,item.width,item.height);
+  if(produced<3)options=options.length==3?new int[]{18,22,37}:options.length==2?new int[]{18,22}:options;
+  for(int quality:options){
+   status=quality==37?"1080p":quality==22?"720p":"360p";
    LocalClip.check();
    if(closed)throw new InterruptedIOException();
    if(dir.getUsableSpace()<LocalClip.RESERVE)throw new IOException("Storage");
@@ -105,8 +151,8 @@ final class ClipCache implements AutoCloseable {
     if(!tmp.renameTo(mp4))throw new IOException("Storage");
     last.put(item.id,start);
     Disk.Shot shot=new Disk.Shot(item,null,false);shot.clip=mp4;return shot;
-   }catch(IOException e){failed=e;if("Storage".equals(e.getMessage()))throw e;}
-   catch(RuntimeException e){failed=new IOException("Format");}
+   }catch(Defer skip){throw skip;}catch(IOException e){failed=e;lastError=e instanceof java.net.SocketTimeoutException?"Timeout":e.getMessage()!=null&&e.getMessage().matches("HTTP [0-9]+|Storage|Range|Incomplete|Limit|Format|Size|MP4|Host|Duration|Keyframe")?e.getMessage():e.getClass().getSimpleName();if("Storage".equals(e.getMessage()))throw e;}
+   catch(RuntimeException e){lastError=e.getClass().getSimpleName();failed=new IOException("Format");}
    finally{tmp.delete();}
   }
   throw failed;

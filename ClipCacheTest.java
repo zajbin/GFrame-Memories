@@ -17,7 +17,7 @@ class ClipCacheTest {
   AtomicInteger calls=new AtomicInteger();
   CountDownLatch started=new CountDownLatch(1),go=new CountDownLatch(1);
   ClipCache cache=new ClipCache(root,1280,720,(item,q,file,last)->{
-   ok(q==(calls.get()==1?18:22)&&item.video&&file.getName().endsWith(".part"));
+   ok(q==(calls.get()==1?22:18)&&item.video&&file.getName().endsWith(".part"));
    int count=calls.incrementAndGet();
    try(FileOutputStream out=new FileOutputStream(file)){
     out.write(1);started.countDown();
@@ -30,6 +30,7 @@ class ClipCacheTest {
   try{
    cache.use(a);
    ok(started.await(2,TimeUnit.SECONDS));ok(cache.poll()==null);
+   ok(cache.waitBriefly()==null);ok(cache.detail(true,"").contains("360p"));
    go.countDown();full(cache);Thread.sleep(450);ok(calls.get()==3);
    Disk.Shot now=cache.take();ok(now.clip.length()==2&&now.clip.getName().endsWith(".mp4"));
    full(cache);ok(calls.get()==4&&now.clip.exists());now.clip.delete();

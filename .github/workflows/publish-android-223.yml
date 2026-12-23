@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.23
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-223.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.23.apk
+          echo "70d399a5d1a27067b1a45de666ff7ff707791ec70374c3ab34a13d1502b9c6cf  dist/$apk" | sha256sum -c -
+          gh release create v2.23 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.23" --notes "Android · Three lightweight startup previews, download diagnostics and one reserved clip during buffering. Playback uses local files only. Device testing pending.
+
+          Android · Ưu tiên ba đoạn đầu ngắn và nhẹ, hiển thị tiến độ tải, giữ lại một đoạn dự trữ khi mạng chậm. Chỉ phát tệp cục bộ. Chưa thử trên thiết bị thật."
+          gh release download v2.23 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

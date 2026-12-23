@@ -6,14 +6,14 @@ import java.util.regex.*;
 
 // One open MP4. Only accept validated partial responses, never the original download.
 final class VideoStream implements Closeable {
- static final int BLOCK=256*1024;
+ static final int BLOCK=512*1024;
  static final Pattern RANGE=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)",Pattern.CASE_INSENSITIVE);
  interface Network { HttpURLConnection open(URL u)throws IOException; }
  final Network network;
  URL url;
  volatile HttpURLConnection active;
  volatile boolean closed;
- long length=-1,received;
+ long length=-1; volatile long received;
  final byte[][] buffers={new byte[BLOCK],new byte[BLOCK]};
  final long[] starts={-1,-1};
  final int[] sizes=new int[2];
@@ -82,6 +82,18 @@ final class VideoStream implements Closeable {
    finally{active=null;c.disconnect();}
   }
   throw new IOException("Redirects");
+ }
+ void copyTo(File file)throws IOException{
+  byte[] bytes=new byte[65536];
+  try(FileOutputStream out=new FileOutputStream(file)){
+   for(long pos=0;pos<length;){
+    if(owner.isInterrupted())throw new InterruptedIOException();
+    int n=read(pos,bytes,0,bytes.length);
+    if(n<=0)throw new EOFException();
+    out.write(bytes,0,n);pos+=n;
+   }
+  }
+  if(file.length()!=length)throw new IOException("Incomplete");
  }
  synchronized int read(long pos,byte[] dst,int offset,int size)throws IOException{
   if(closed||pos<0)throw new IOException("Stopped");

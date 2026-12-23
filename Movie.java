@@ -46,7 +46,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
  final Runnable end=this::endPart;
  void endPart(){
   if(stopped||done)return;
-  if(repeatUntil==null||repeatUntil.hasNext()){finish("");return;}
+  if(repeatUntil==null||repeatUntil.canAdvance()){finish("");return;}
   try{
    repeating=true;
    if(player.isPlaying()){player.pause();player.seekTo(0);}

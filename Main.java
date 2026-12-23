@@ -182,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.22","Phiên bản 2.22")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.23","Phiên bản 2.23")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -280,15 +280,15 @@ public class Main extends Activity{
    }
    long now=SystemClock.elapsedRealtime();
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
-   if(choice==2)return clips.take();
+   if(choice==2)return clips.waitBriefly();
    if(videoDue&&clips!=null){
-    Disk.Shot cached=clips.poll();
+    Disk.Shot cached=clips.nextReady();
     if(cached!=null){videoDue=false;return cached;}
    }
    Album.Item item=album.pick(last);
    if(item==null)throw new IOException();
    if(item.video){
-    Disk.Shot cached=clips.poll();
+    Disk.Shot cached=clips.nextReady();
     if(cached!=null){videoDue=false;return cached;}
     videoDue=true;
     Disk.Shot fallback=clips.fallback(disk,last);
@@ -329,7 +329,7 @@ public class Main extends Activity{
   if(replay){
    Album.Item old=history.get(target);
    if(old.video&&cmd==null&&choice==1){
-    shot=clips.poll();
+    shot=clips.nextReady();
     if(shot==null)shot=clips.fallback(disk,last);
     if(shot!=null)history.set(target,shot.item);
    }else if(old.video){
@@ -349,15 +349,15 @@ public class Main extends Activity{
    try{
     shot=pending.get(cmd!=null?1400:due==0?600:0,TimeUnit.MILLISECONDS);
     pending=null;
-   }catch(ExecutionException e){pending=null;}catch(TimeoutException ignored){}
+   }catch(ExecutionException e){pending=null;if(choice==2){clips.lastError="Album · "+e.getCause().getClass().getSimpleName();Thread.sleep(2000);}}catch(TimeoutException ignored){}
    if(choice!=2&&(shot==null||(!shot.item.video&&shot.item.url.equals(last)))){
     Disk.Shot backup=disk.find(null,last);
     if(backup!=null)shot=backup;
    }
   }
   if(shot==null){
-   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Preparing video… Hold for settings","Đang lưu video… Nhấn giữ để cài đặt")+"\n"+clips.count()+"/2  "+clips.status:tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
-   Integer retry=moves.poll(pending==null?4000:500,TimeUnit.MILLISECONDS);
+   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Preparing video… Hold for settings","Đang lưu video… Nhấn giữ để cài đặt")+"\n"+clips.detail(vi,progress):tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
+   Integer retry=moves.poll(choice==2?300:pending==null?4000:500,TimeUnit.MILLISECONDS);
    if(retry!=null)moves.offer(retry);
    due=0;continue;
   }
@@ -386,10 +386,10 @@ public class Main extends Activity{
 
    Integer skip=null;
    while(id==generation&&!clip.done){
-    if(clip.repeating&&repeatUntil!=null&&repeatUntil.hasNext())break;
+    if(clip.repeating&&repeatUntil!=null&&repeatUntil.canAdvance())break;
     skip=moves.poll(100,TimeUnit.MILLISECONDS);
     if(skip!=null){
-     if(skip>0&&repeatUntil!=null&&!repeatUntil.hasNext()){skip=null;continue;}
+     if(skip>0&&repeatUntil!=null&&!repeatUntil.canAdvance()){skip=null;continue;}
      break;
     }
    }

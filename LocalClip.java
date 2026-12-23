@@ -11,7 +11,8 @@ final class LocalClip {
  static void check()throws InterruptedIOException{
   if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
  }
- static long write(VideoStream stream,File file,long previous,Random rng,int quality)throws IOException{
+ static long write(VideoStream stream,File file,long previous,Random rng,int quality,boolean preferShort)throws IOException{
+  if(preferShort&&stream.length>8L*1024*1024)throw new ClipCache.Defer();
   MediaExtractor ex=new MediaExtractor();
   try{
    ex.setDataSource(new MediaDataSource(){
@@ -32,6 +33,22 @@ final class LocalClip {
    if(Math.max(w,h)>limit||Math.min(w,h)>limit*9/16)throw new IOException("Size");
    long duration=format.getLong(MediaFormat.KEY_DURATION);
    if(duration<=0)throw new IOException("Duration");
+   if(preferShort&&!ClipCache.lightweight(duration,stream.length))throw new ClipCache.Defer();
+   if(duration<=Highlights.MAX&&stream.length<=32L*1024*1024&&file.getParentFile().getUsableSpace()>RESERVE+stream.length){
+    stream.copyTo(file);
+    MediaExtractor local=new MediaExtractor();
+    try{
+     local.setDataSource(file.getAbsolutePath());
+     for(int i=0;i<local.getTrackCount();i++){
+      MediaFormat f=local.getTrackFormat(i);
+      if(f.getString(MediaFormat.KEY_MIME).startsWith("video/")&&f.getLong(MediaFormat.KEY_DURATION)==duration){
+       local.selectTrack(i);
+       if(local.getSampleTime()>=0)return 0;
+      }
+     }
+     throw new IOException("Incomplete");
+    }finally{local.release();}
+   }
    long target=Highlights.start(duration,previous,rng);
    ex.seekTo(target,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
    long first=ex.getSampleTime();

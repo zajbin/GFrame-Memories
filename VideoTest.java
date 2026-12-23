@@ -55,6 +55,12 @@ class VideoTest {
    try{new VideoStream(url,22,u->server);throw new AssertionError();}catch(IOException expected){check(!server.read);}
   }
   VideoStream v=new VideoStream(url,22,u->new Server(u,206));
+  File local=File.createTempFile("clip-test",".part");
+  try(VideoStream small=new VideoStream(url,22,u->new Server(u,206){public String getHeaderField(String key){return "bytes "+from+"-"+to+"/1100000";}})){
+   small.copyTo(local);check(local.length()==1100000);byte[] data=Files.readAllBytes(local.toPath());
+   for(int i=8;i<data.length;i++)check(data[i]==(byte)(i%251));
+  }finally{local.delete();}
+  System.out.println("PASS: complete local copy across partial reads");
   byte[] b=new byte[8192];
   for(long pos:new long[]{0,10000000,25000000,50000000,75000000,99999900}){
    int n=v.read(pos,b,0,b.length);check(n==Math.min(8192,100000000-pos));
