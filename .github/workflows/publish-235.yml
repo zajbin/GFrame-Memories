@@ -1,0 +1,27 @@
+name: Publish GFrame 2.35
+on:
+  push:
+    branches: [publish-gframe-235]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.35.apk
+          echo "3f50e7f12df28c1a9508ac97fb5ef6f7246e9c1b33abf461eb8d019a8fd55f22  $apk" | sha256sum -c -
+          gh release create v2.35 "$apk" --target f0408881863266b0ceeca7c64c6b075fbfb84cf0 --title "GFrame Memories v2.35" --notes "Fix Android ICU parsing of OpenFreeMap tile URLs. Allow retries after 10 seconds and distinguish map lookup errors in Help and cache.
+
+          Sửa lỗi đọc đường dẫn OpenFreeMap trên Android cho ảnh và video. Cho phép thử lại sau 10 giây. Mục Hướng dẫn và bộ nhớ đệm phân biệt lỗi tải và giải mã bản đồ.
+
+          OpenFreeMap © OpenMapTiles © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+          mkdir verify
+          gh release download v2.35 -p "$apk" -D verify
+          echo "3f50e7f12df28c1a9508ac97fb5ef6f7246e9c1b33abf461eb8d019a8fd55f22  verify/$apk" | sha256sum -c -
