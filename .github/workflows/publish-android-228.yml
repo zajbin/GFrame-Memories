@@ -1,0 +1,30 @@
+name: Publish GFrame Memories 2.28
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-228.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.28.apk
+          echo "3704ca1c217a11a6080c737f533b8f8ae69d783815bd3be6559ea77a992e8c81  dist/$apk" | sha256sum -c -
+          B="$ANDROID_HOME/build-tools/34.0.0"
+          "$B/apksigner" verify --print-certs "dist/$apk" | grep -F '63d945d97469b948908f970ecb7d678c7a0696dcae2b57936bfce7ea49f8d09f'
+          "$B/aapt" dump badging "dist/$apk" > "$RUNNER_TEMP/info"
+          grep -F "package: name='io.github.terry.gframe' versionCode='39' versionName='2.28'" "$RUNNER_TEMP/info"
+          gh release create v2.28 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.28" --notes "Android · Reads more MP4 and QuickTime GPS tags. Check Help and cache for the last video location status. Videos only cycles cached clips, switches to 360p after one replay cycle and restores normal quality after two fresh clips. Automated tests passed. Physical device testing pending.
+
+          Android · Bổ sung đọc GPS trong video và chẩn đoán tại Hướng dẫn và bộ nhớ đệm. Chế độ Chỉ video phát lại lần lượt các clip đã lưu, hạ xuống 360p sau một vòng chờ và phục hồi sau hai clip mới liên tiếp. Đã kiểm thử tự động, chưa thử trên thiết bị thật."
+          gh release download v2.28 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"
