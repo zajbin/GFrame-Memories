@@ -15,6 +15,20 @@ class VideoGpsTest {
    for(int i=1;i<8;i++)s.read(i*65536,new byte[1],0,1);
    try{s.read(524288,new byte[1],0,1);throw new AssertionError();}catch(IOException e){ok(s.received==524288);}
   }
+  for(int offset:new int[]{85000,460000,600000}){
+   byte[] data=GeoBoxTest.pack(GeoBoxTest.box("ftyp",GeoBoxTest.str("isom")),
+    GeoBoxTest.box("moov",GeoBoxTest.pack(GeoBoxTest.box("free",new byte[offset]),
+     GeoBoxTest.box("udta",GeoBoxTest.box("©xyz",GeoBoxTest.pack(0,GeoBoxTest.str("+10.2500+106.7500/")))))),
+    GeoBoxTest.box("mdat",new byte[150000]));
+   ByteArrayInputStream input=new ByteArrayInputStream(data);
+   try(VideoStream s=new VideoStream(url,0,u->new VideoTest.Server(u,200){
+    public String getHeaderField(String n){return null;}
+    public InputStream getInputStream(){return input;}
+   })){
+    ok(VideoGps.read(null,s,gps)==(offset<524288));
+    ok(data.length-input.available()<=524288);
+   }
+  }
   for(int i=-1;i<args.length;i++){
    byte[] bytes=i>=0?java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[i])):
     GeoBoxTest.pack(GeoBoxTest.box("ftyp",GeoBoxTest.str("isom")),
@@ -36,3 +50,4 @@ class VideoGpsTest {
   System.out.println("PASS: date, GPS, invalid or missing position, metadata cap, bounded metadata, full playback response rejected");
  }
 }
+

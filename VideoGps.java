@@ -18,6 +18,7 @@ final class VideoGps {
  static final class Atoms {
   final Source src;
   int remaining=256;
+  boolean sawMovie;
   Atoms(Source s){src=s;}
   byte[] bytes(long p,int n)throws IOException{
    byte[] b=new byte[n];
@@ -47,7 +48,9 @@ final class VideoGps {
     if(("root".equals(parent)&&type.equals("moov"))||
        (parent.equals("moov")&&type.equals("udta"))||
        (parent.equals("meta")&&type.equals("ilst"))){
+     if("moov".equals(type))sawMovie=true;
      if(scan(start,next,type,key,gps))return true;
+     if("moov".equals(type))return false;
     }else if((parent.equals("moov")||parent.equals("udta"))&&type.equals("meta")&&n>=8){
      long skip=text(start+4,4).equals("hdlr")?0:4;
      if(scan(start+skip,next,"meta",-1,gps))return true;
@@ -82,7 +85,11 @@ final class VideoGps {
  }
  static boolean atoms(File file,VideoStream stream,float[] gps){
   try{
-   if(stream!=null)return new Atoms(stream::read).scan(0,stream.length,"root",-1,gps);
+   if(stream!=null){
+    Atoms parser=new Atoms(stream::read);
+    try{return parser.scan(0,stream.length,"root",-1,gps);}
+    finally{stream.sawMovie=parser.sawMovie;}
+   }
    try(RandomAccessFile f=new RandomAccessFile(file,"r")){
     return new Atoms((p,b,o,n)->{f.seek(p);return f.read(b,o,n);}).scan(0,f.length(),"root",-1,gps);
    }

@@ -16,7 +16,31 @@ final class VideoStream implements Closeable {
  long length=-1; volatile long received;
  final byte[][] buffers;
  final boolean metadata;
- boolean prefixOnly;
+ boolean prefixOnly,sawMovie;
+ private InputStream sequential;
+ private boolean unknownLength;
+ private int advance(long pos)throws IOException{
+  if(pos>=524288)throw new IOException("Prefix");
+  while(received<=pos){
+   int i=victim;
+   int n=(int)Math.min(buffers[i].length,length-received),used=0;
+   starts[i]=-1;
+   while(used<n){
+    if(closed||owner.isInterrupted())throw new InterruptedIOException();
+    if(System.nanoTime()>=deadline)throw new IOException("Limit");
+    int k=sequential.read(buffers[i],used,n-used);
+    if(k<=0){
+     if(!unknownLength)throw new EOFException();
+     length=received+used;break;
+    }
+    used+=k;
+   }
+   starts[i]=received;sizes[i]=used;received+=used;victim=1-i;
+   if(pos>=length)throw new EOFException();
+   if(pos<received)return i;
+  }
+  throw new IOException("Prefix");
+ }
  final long deadline=System.nanoTime()+6000000000L;
  final long[] starts={-1,-1};
  final int[] sizes=new int[2];
@@ -57,7 +81,7 @@ final class VideoStream implements Closeable {
   }
  }
  int request(long start)throws IOException{
-  if(prefixOnly)throw new IOException("Prefix");
+  if(prefixOnly)return advance(start);
   long end=Math.min(start+buffers[0].length-1,length<0?Long.MAX_VALUE:length-1);
   for(int redirect=0;redirect<5;redirect++){
    if(metadata&&(received>=524288||System.nanoTime()-deadline>=0))throw new IOException("Limit");
@@ -81,18 +105,13 @@ final class VideoStream implements Closeable {
      long total=raw==null?Long.MAX_VALUE:Long.parseLong(raw);
      if(total<12)throw new IOException("MP4");
      byte[] b=buffers[0];
-     int limit=(int)Math.min(total,b.length),used=0;
-     try(InputStream in=c.getInputStream()){
-      while(used<limit){
-       if(closed||owner.isInterrupted())throw new InterruptedIOException();
-       if(System.nanoTime()>=deadline)throw new IOException("Limit");
-       int n=in.read(b,used,limit-used);
-       if(n<=0){if(raw!=null)throw new EOFException();total=used;break;}
-       used+=n;
-      }
-     }
-     if(used<12||b[4]!='f'||b[5]!='t'||b[6]!='y'||b[7]!='p')throw new IOException("MP4");
-     length=total;received=used;starts[0]=0;sizes[0]=used;return 0;
+     length=total;unknownLength=raw==null;
+     sequential=c.getInputStream();
+     try{
+      int slot=advance(0);
+      if(sizes[slot]<12||b[4]!='f'||b[5]!='t'||b[6]!='y'||b[7]!='p')throw new IOException("MP4");
+      return slot;
+     }catch(IOException|RuntimeException e){close();throw e;}
     }
     if(code!=206)throw new IOException("HTTP "+code);
     String h=c.getHeaderField("Content-Range");
@@ -107,7 +126,7 @@ final class VideoStream implements Closeable {
     if(start==0&&(size<12||buffers[i][4]!='f'||buffers[i][5]!='t'||buffers[i][6]!='y'||buffers[i][7]!='p'))throw new IOException("MP4");
     length=total;received+=size;starts[i]=start;sizes[i]=size;victim=1-i;return i;
    }catch(NumberFormatException bad){throw new IOException("Range");}
-   finally{active=null;c.disconnect();}
+   finally{if(sequential==null){active=null;c.disconnect();}}
   }
   throw new IOException("Redirects");
  }
@@ -144,5 +163,7 @@ final class VideoStream implements Closeable {
   int delta=(int)(pos-starts[i]),n=Math.min(size,sizes[i]-delta);
   System.arraycopy(buffers[i],delta,dst,offset,n);return n;
  }
- public void close(){closed=true;HttpURLConnection c=active;if(c!=null)c.disconnect();}
+ public void close(){closed=true;HttpURLConnection c=active;if(c!=null)c.disconnect();
+  if(sequential!=null)try{sequential.close();}catch(IOException ignored){}
+ }
 }

@@ -143,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.29",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.30",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -488,7 +488,7 @@ public class Main extends Activity{
  String videoError(Exception e){
  String m=e.getMessage();
  if(m!=null&&m.matches("HTTP [0-9]{3}"))return tr("Original video · ","Video gốc · ")+m;
- if("Prefix".equals(m))return tr("GPS unavailable in first 64 KiB","Chưa tìm thấy GPS trong 64 KiB đầu");
+ if("Prefix".equals(m))return tr("Metadata outside sequential read window","Máy chủ chỉ cho đọc tuần tự, dữ liệu cần đọc nằm ngoài giới hạn 512 KiB");
  if("MP4".equals(m))return tr("Unrecognized video header","Không nhận diện được đầu tệp video");
  if("Range".equals(m))return tr("Invalid byte range","Phạm vi dữ liệu không hợp lệ");
  if("Host".equals(m))return tr("Unsupported video host","Máy chủ video chưa được hỗ trợ");
@@ -579,7 +579,10 @@ public class Main extends Activity{
   if(generation!=id||target.index!=seq||!video.isFile())return;
   try(VideoStream metadata=new VideoStream(src,0)){
    if(!VideoGps.read(null,metadata,gps)){
-    if(generation==id&&target.index==seq)videoDiagnostic=metadata.failure==null?
+    if(generation==id&&target.index==seq)videoDiagnostic=metadata.prefixOnly&&!metadata.sawMovie&&
+     (metadata.failure==null||"Prefix".equals(metadata.failure.getMessage()))?
+     tr("Movie metadata not reached · sequential response","Chưa đọc tới thông tin video · máy chủ chỉ gửi tuần tự"):
+     metadata.failure==null?
      tr("No readable GPS tag","Không đọc được thẻ GPS"):videoError(metadata.failure);
     return;
    }
