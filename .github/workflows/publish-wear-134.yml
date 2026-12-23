@@ -1,0 +1,26 @@
+name: Publish GWatch Memories 1.34
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-wear-134.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify, release and re-download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GWatch-Memories-1.34.apk
+          echo "0d6dac5d29ede899c13bc16359a113461a80266fa1d8cd3bc511658c2cd9d353  dist/$apk" | sha256sum -c -
+          gh release create wear-v1.34 "dist/$apk" --target "$GITHUB_SHA" --latest=false --title "GWatch Memories v1.34" --notes "Six styles per mode, shuffle on wake or pick a fixed style. Tap the photo to advance. After OTA, open GWatch Memories and tap Update watch face.
+
+          Mỗi chế độ Analog và Digital có 6 kiểu. Chọn cố định hoặc ngẫu nhiên mỗi lần sáng màn hình. Chạm vào ảnh để đổi ngay. Sau OTA, mở GWatch Memories và nhấn Cập nhật mặt đồng hồ."
+          gh release download wear-v1.34 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

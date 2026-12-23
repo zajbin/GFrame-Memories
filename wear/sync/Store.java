@@ -1,6 +1,6 @@
 package io.github.terry.gframe;
 import java.io.*;
-final class Store {
+class Store {
  final File dir,state;
  long head=0; int count=0,left=100;
  Store(File dir){
@@ -19,8 +19,13 @@ final class Store {
  head=h;count=n;left=l;
  }
  File label(long n){return new File(dir,(n%110)+".caption");}
+ // Absolute indices, never ring positions. Restart rescans the directory.
+ private long checkedThrough=-1;
  long legacy(){
-  for(int i=1;i<count;i++)if(!label(head+i).exists())return head+i;
+  for(long n=Math.max(head+1,checkedThrough+1);n<head+count;n++){
+   if(!label(n).exists())return n;
+   checkedThrough=n;
+  }
   return -1;
  }
  boolean needsPhotos(){return left>0||legacy()>=0;}
@@ -51,7 +56,7 @@ final class Store {
  boolean next()throws IOException{
  if(count<=1)return false;
  File old=current();int n=count-1;
- label(head).delete();save(head+1,n,(n<=10&&left==0)?100:left);old.delete();return true;
+ File prior=label(head);save(head+1,n,(n<=10&&left==0)?100:left);prior.delete();old.delete();return true;
  }
  boolean identical(){
   File a=current(),b=at(head+1);
@@ -63,10 +68,11 @@ final class Store {
  }
  void discardNext()throws IOException{
   if(count<2)return;
+  checkedThrough=-1;
   if(count>2&&!at(head+count-1).renameTo(at(head+1)))throw new IOException();
   label(head+1).delete();
   if(count>2&&label(head+count-1).exists())label(head+count-1).renameTo(label(head+1));
   save(head,count-1,count<=11&&left==0?100:left);
  }
- void wipe(){File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();head=0;count=0;left=100;}
+ void wipe(){checkedThrough=-1;File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();head=0;count=0;left=100;}
 }

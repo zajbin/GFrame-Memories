@@ -30,7 +30,7 @@ static int delivered=0;
 
  Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
- Intent intent=new Intent(this,Next.class);
+
  // Blend the committed photo into the previous bitmap, never through black.
  if(staged&&f.blend!=null&&f.blend.isMutable()&&f.getSystemService(android.os.PowerManager.class).isInteractive()){
   long now=android.os.SystemClock.elapsedRealtime();
@@ -60,11 +60,19 @@ static int delivered=0;
   }
  }else if(staged){f.releaseFrames();f.showCaption();refresh(f);}
  if(!staged&&!caption.isEmpty()&&b.isMutable())Memory.draw(b,caption,f.captionUntil-android.os.SystemClock.elapsedRealtime());
- ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(android.app.PendingIntent.getBroadcast(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE)).build();
+ ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(tap(this)).build();
  m.updateComplicationData(id,data);
  delivered++;
  }
+ static Bitmap decodeFrame(String path){
+  BitmapFactory.Options options=new BitmapFactory.Options();
+  options.inPreferredConfig=Bitmap.Config.RGB_565;
+  return BitmapFactory.decodeFile(path,options);
+ }
+ static android.app.PendingIntent tap(Context c){
+  return android.app.PendingIntent.getBroadcast(c,0,new Intent(c,Next.class),android.app.PendingIntent.FLAG_IMMUTABLE);
+ }
  public static class Next extends BroadcastReceiver {
- public void onReceive(Context c,Intent i){Fetch.next();}
+ public void onReceive(Context c,Intent i){Fetch.next(c);}
  }
 }

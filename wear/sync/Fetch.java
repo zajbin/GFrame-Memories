@@ -20,7 +20,36 @@ public class Fetch extends Service {
  disk(c).wipe();Photos.prefs(c).edit().clear().commit();
  for(int s=0;s<2;s++)Photos.file(c,s,0).delete();Photos.refresh(c);
  }
- static void next(){if(active!=null){active.cancel();active.advance();}}
+ static long lastTap=-1000;
+ static void next(Context c){
+  Fetch f=active;
+  boolean analog=Analog.enabled(c);
+  long now=SystemClock.elapsedRealtime();
+  if(now-lastTap<300||!c.getSystemService(PowerManager.class).isInteractive()
+     ||!Analog.session.canTap(analog,now))return;
+  if(f==null)Recover.resume(c,false);
+  if(analog&&(f==null||!Analog.showingPhoto))return;
+  lastTap=now;
+  try{
+   synchronized(Fetch.class){
+    Store s=disk(c);
+    // Bound work per tap even if the cache contains corrupt or duplicate files.
+    for(int i=0;i<4&&s.count>1;i++){
+     Bitmap b=Photos.decodeFrame(s.at(s.head+1).getPath());
+     if(b==null||s.identical()){s.discardNext();continue;}
+     if(!s.next())return;
+     if(f!=null)f.cancel(false);
+     if(analog)Analog.showNext(f,b,s.caption());
+     else{
+      if(f!=null)f.showCaption();
+      Recover.send(c);
+     }
+     return;
+    }
+   }
+  }catch(IOException e){android.util.Log.w("GWatch","Next photo unavailable",e);}
+  finally{if(f!=null)f.fill();}
+ }
  final Handler main=new Handler(Looper.getMainLooper());
  final ExecutorService pool=Executors.newSingleThreadExecutor();
  volatile int generation;
@@ -81,12 +110,13 @@ public class Fetch extends Service {
    if(!dead&&ticket==token&&captionUntil>0)Photos.refresh(this);
   },4500+100*i);
  }
- void cancel(){
+ void cancel(){cancel(true);}
+ void cancel(boolean refreshOld){
   main.removeCallbacks(hideCaption);
   main.removeCallbacks(swap);gate.armed=false;
   boolean retry=prepared!=null||captionUntil>0;captionUntil=0;captionHead=-1;
   ++ticket;releaseFrames();
-  if(retry&&!dead)Recover.send(this);
+  if(refreshOld&&retry&&!dead)Recover.send(this);
  }
  final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
  long now=SystemClock.elapsedRealtime();
@@ -100,6 +130,7 @@ public class Fetch extends Service {
   if(analog&&Analog.session.sent<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
   return;
  }
+ Style.change(c,analog);
  boolean ready;
  synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
  if(analog){Analog.wake(Fetch.this,gate.wake(now,ready));if(!ready)fill();return;}
@@ -187,6 +218,7 @@ public class Fetch extends Service {
  int i=page.rng.nextInt(page.bag.size());if(page.bag.size()>1&&page.bag.get(i).url.equals(last))i=(i+1)%page.bag.size();
  Album.Item item=page.bag.remove(i);String src=item.url;byte[] data;
  try{data=download(src);failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
+ if(dead||gen!=generation)return;
  String caption=Memory.describe(this,item,data);
  last=src;picked++;
  synchronized(Fetch.class){

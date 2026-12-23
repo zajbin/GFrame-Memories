@@ -13,6 +13,9 @@ final class Neon {
    sent=now;
    return true;
   }
+  boolean canTap(boolean analog,long now){
+   return !analog || (sent>=0 && elapsed(now)>HOLD);
+  }
   long elapsed(long now){return sent<0?0:Math.max(0,now-sent);}
  }
  static final int MINUTE=195, HOUR=156;

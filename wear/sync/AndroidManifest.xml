@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="34" android:versionName="1.33">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="35" android:versionName="1.34">
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
 <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
@@ -19,5 +19,9 @@
 </service><receiver android:name="io.github.terry.gframe.Photos$Next" android:exported="false"/><service android:name="io.github.terry.gframe.Analog" android:label="GWatch Analog" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
 <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
 <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LARGE_IMAGE"/>
+<meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/>
+</service><service android:name="io.github.terry.gframe.Style" android:label="GWatch Style" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+<intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+<meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/>
 <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/>
 </service></application></manifest>
