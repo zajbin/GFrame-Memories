@@ -6,8 +6,8 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 
 | Device | App | Direct download |
 | --- | --- | --- |
-| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.19](https://github.com/zajbin/GFrame-Memories/releases/download/v2.19/GFrame-Memories-2.19.apk) |
-| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.32](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.32/GWatch-Memories-1.32.apk) |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.20](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) |
+| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.33](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.33/GWatch-Memories-1.33.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
 
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download Android APK v2.19](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.19-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.19/GFrame-Memories-2.19.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.20](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.20-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -50,10 +50,10 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
-- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. Keep the v1.31 face if installed. Otherwise tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
+- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.33, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
 - **When you check the time** · The same photo stays if the screen was off for 60 seconds or less. After a longer break, the watch shows the old photo for 2 seconds, then blends into the next one if available.
 
-[![Download Wear OS APK v1.32](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.32-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.32/GWatch-Memories-1.32.apk)
+[![Download Wear OS APK v1.33](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.33-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.33/GWatch-Memories-1.33.apk)
 
 ### Set up your watch
 
