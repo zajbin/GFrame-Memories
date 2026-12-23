@@ -1,0 +1,27 @@
+name: Publish GFrame 2.34
+on:
+  push:
+    branches: [publish-gframe-234]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.34.apk
+          echo "6ed60ebb481b8676da632b4c4941dcc5ecf03ac827bf544f6fecb829f19ba3f0  $apk" | sha256sum -c -
+          gh release create v2.34 "$apk" --target 9e921f69f7dd48349e411911a45235f19e817288 --title "GFrame Memories v2.34" --notes "Android address lookup now waits up to two seconds before using OpenFreeMap. Help and cache retains the last completed lookup status.
+
+          Giới hạn chờ dịch vụ tra địa chỉ Android ở 2 giây trước khi dùng OpenFreeMap. Mục Hướng dẫn và bộ nhớ đệm giữ lại trạng thái lần tra cứu đã hoàn tất gần nhất.
+
+          OpenFreeMap © OpenMapTiles © OpenStreetMap contributors https://www.openstreetmap.org/copyright"
+          mkdir verify
+          gh release download v2.34 -p "$apk" -D verify
+          echo "6ed60ebb481b8676da632b4c4941dcc5ecf03ac827bf544f6fecb829f19ba3f0  verify/$apk" | sha256sum -c -
