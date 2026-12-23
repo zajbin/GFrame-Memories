@@ -154,7 +154,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.35",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.36",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -398,12 +398,15 @@ public class Main extends Activity{
      displayed="";loading.setText(tr("Opening video…","Đang mở video…"));
      if(motion.current==null&&still.getVisibility()!=View.VISIBLE)loading.setVisibility(View.VISIBLE);
      Motion labels=new Motion(){
-      @Override protected void onDraw(Canvas c){caption(c,caption,1f);}
+      @Override protected void onDraw(Canvas c){caption(c,caption,1f,SystemClock.uptimeMillis()-start,layoutNow);}
      };
      labels.caption=day+(playingShot.videoPlace.isEmpty()?"":"\n"+playingShot.videoPlace);
      Movie clip=new Movie(frame,()->{
      if(id!=generation)return;
      loading.setVisibility(View.GONE);
+     labels.start=SystemClock.uptimeMillis();
+     labels.invalidate();
+     labels.postDelayed(labels.whiten,CaptionTone.HOLD);
      if(!playingShot.recycled)clips.sequence.shown(playingShot);
      if(playingShot.videoPlace.isEmpty()){
       videoDiagnostic=tr("Reading GPS","Đang đọc GPS");
@@ -412,7 +415,7 @@ public class Main extends Activity{
     });
     labels.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
      public void onViewAttachedToWindow(View v){}
-     public void onViewDetachedFromWindow(View v){labels.index++;}
+     public void onViewDetachedFromWindow(View v){labels.removeCallbacks(labels.whiten);labels.index++;}
     });
     movie=clip;clip.start(local,labels);
     }
@@ -599,6 +602,9 @@ public class Main extends Activity{
    return rows.size();
   }catch(Exception unavailable){return -1;}
  }
+ // Only accessed on the single places worker. Never cache failed lookups.
+ final LinkedHashMap<String,String> detailCache=new LinkedHashMap<>();
+ long detailExpiry;
  void locate(String src,float[] gps,Motion target,int id,int seq,String day,Disk.Shot shot){
  File video=shot==null?null:shot.clip;
  if(video==null&&Build.VERSION.SDK_INT<24)return;
@@ -623,6 +629,16 @@ public class Main extends Activity{
  }
  if(generation!=id||target.index!=seq)return;
  if(shot!=null)videoDiagnostic=tr("GPS found, waiting for address","Đã có GPS, đang tra địa chỉ");
+ long clock=SystemClock.elapsedRealtime();
+ if(clock>=detailExpiry){detailCache.clear();detailExpiry=clock+3600000L;}
+ String cacheKey=(vi?"vi":"en")+gps[0]+","+gps[1];
+ String saved=detailCache.get(cacheKey);
+ if(saved!=null){
+  if(shot!=null){shot.videoPlace=saved;videoDiagnostic=tr("Cached location","Địa điểm đã lưu");}
+  finishLookup(tr("Detailed location from cache","Địa chỉ chi tiết từ bộ nhớ đệm"));
+  h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+saved;target.invalidate();}});
+  return;
+ }
  String found="";
  if(gps[0]>7&&gps[0]<24&&gps[1]>101&&gps[1]<118){
   try{found=Vietnam.find(gps[0],gps[1]);}catch(IOException|RuntimeException unavailable){}
@@ -684,6 +700,10 @@ public class Main extends Activity{
  if(label.isEmpty())return;
  if(shot!=null&&generation==id&&target.index==seq){
   shot.videoPlace=label;videoDiagnostic=tr("Location available","Đã có địa điểm");
+ }
+ if(!detail.isEmpty()){
+  if(detailCache.size()>=64)detailCache.remove(detailCache.keySet().iterator().next());
+  detailCache.put(cacheKey,label);
  }
  String title=day+"\n"+label;
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
@@ -757,23 +777,60 @@ public class Main extends Activity{
    pin.cubicTo(7,2,2,7,0,10);
    pin.close();
    pin.addCircle(0,-3,2.9f,Path.Direction.CW);
-   marker.setColor(Color.WHITE);
   }
-  float captionRow(Canvas c,String value,float bottom,float size,boolean isDate,boolean drawPin,float opacity){
-   if(value.isEmpty())return bottom;
+  final Runnable whiten=this::invalidate;
+  final class Row {
+   String line="";
+   float font;
+   void fit(String value,float size,float available,boolean date){
+    text.setTypeface(date?dateFace:Typeface.DEFAULT);
+    text.setTextSize(size);
+    float width=text.measureText(value);
+    font=width>available?Math.max(dp(12),size*available/width):size;
+    text.setTextSize(font);
+    line=width>available?android.text.TextUtils.ellipsize(value,text,available,android.text.TextUtils.TruncateAt.END).toString():value;
+   }
+  }
+  final class CaptionLayout {
+   final Row date=new Row(),first=new Row(),second=new Row();
+   String value;
+   int width,height;
+   float locSize;
+   void prepare(String title){
+    if(value==title&&width==getWidth()&&height==getHeight())return;
+    value=title;width=getWidth();height=getHeight();
+    float size=Math.min(dp(24),Math.max(dp(17),Math.min(width,height)*.045f));
+    float step=getResources().getDisplayMetrics().scaledDensity;
+    locSize=Math.max(dp(12),Math.max(dp(14),size*.82f)-step);
+    float available=width-2*dp(21);
+    int split=title.indexOf('\n');
+    date.fit(split<0?title:title.substring(0,split),size+step,available,true);
+    first.line=second.line="";
+    if(split<0)return;
+    available-=locSize*1.08f;
+    String location=title.substring(split+1);
+    int boundary=location.indexOf('\n');
+    String single=boundary<0?location:location.replace("\n",", ");
+    text.setTypeface(Typeface.DEFAULT);text.setTextSize(locSize);
+    if(boundary>=0&&text.measureText(single)>available){
+     second.fit(location.substring(boundary+1),locSize,available,false);
+     single=location.substring(0,boundary);
+    }
+    first.fit(single,locSize,available,false);
+   }
+  }
+  final CaptionLayout layoutNow=new CaptionLayout(),layoutOld=new CaptionLayout();
+  float captionRow(Canvas c,Row row,float bottom,float size,boolean isDate,boolean drawPin,float opacity,int color){
+   if(row.line.isEmpty())return bottom;
    float left=dp(21),gap=isDate?0:size*1.08f;
-   float available=getWidth()-2*left-gap;
    text.setTypeface(isDate?dateFace:Typeface.DEFAULT);
-   text.setTextSize(size);
-   float measured=text.measureText(value);
-   if(measured>available)text.setTextSize(Math.max(dp(12),size*available/measured));
-   String line=android.text.TextUtils.ellipsize(value,text,available,android.text.TextUtils.TruncateAt.END).toString();
+   text.setTextSize(row.font);
    float base=bottom-text.descent(),top=base+text.ascent();
    int alpha=Math.round(255*opacity);
-   text.setColor(Color.WHITE);text.setAlpha(alpha);
+   text.setColor(color);text.setAlpha(alpha);
    text.setShadowLayer(dp(3),0,dp(1),Color.argb(Math.round(225*opacity),0,0,0));
    if(drawPin){
-    marker.setAlpha(alpha);
+    marker.setColor(color);marker.setAlpha(alpha);
     marker.setShadowLayer(3,0,1.2f,Color.argb(Math.round(225*opacity),0,0,0));
     c.save();
     c.translate(left+size*.36f,base-text.getTextSize()*.36f);
@@ -781,28 +838,20 @@ public class Main extends Activity{
     c.drawPath(pin,marker);
     c.restore();
    }
-   c.drawText(line,left+gap,base,text);
+   c.drawText(row.line,left+gap,base,text);
    return top;
   }
-  void caption(Canvas c,String title,float opacity){
+  void caption(Canvas c,String title,float opacity,long age,CaptionLayout layout){
    if(title.isEmpty()||opacity<=0||getWidth()<dp(80))return;
-   float size=Math.min(dp(24),Math.max(dp(17),Math.min(getWidth(),getHeight())*.045f));
+   layout.prepare(title);
    float bottom=getHeight()-dp(19);
-   int split=title.indexOf('\n');
-   if(split>=0){
-    float locSize=Math.max(dp(14),size*.82f);
-    String location=title.substring(split+1);
-    int boundary=location.indexOf('\n');
-    String single=boundary<0?location:location.replace("\n",", ");
-    text.setTypeface(Typeface.DEFAULT);text.setTextSize(locSize);
-    if(boundary>=0&&text.measureText(single)>getWidth()-2*dp(21)-locSize*1.08f){
-     bottom=captionRow(c,location.substring(boundary+1),bottom,locSize,false,false,opacity)-dp(2);
-     single=location.substring(0,boundary);
-    }
-    bottom=captionRow(c,single,bottom,locSize,false,true,opacity)-dp(3);
-    title=title.substring(0,split);
-   }
-   captionRow(c,title,bottom,size,true,false,opacity);
+   int location=CaptionTone.at(CYAN,age);
+   if(!layout.second.line.isEmpty())
+    bottom=captionRow(c,layout.second,bottom,layout.locSize,false,false,opacity,location)-dp(2);
+   if(!layout.first.line.isEmpty())
+    bottom=captionRow(c,layout.first,bottom,layout.locSize,false,true,opacity,location)-dp(3);
+   captionRow(c,layout.date,bottom,0,true,false,opacity,CaptionTone.at(0xff39ff14,age));
+   if(current==null&&age>=CaptionTone.HOLD&&age<CaptionTone.END)postInvalidateOnAnimation();
   }
   float[] focus,oldFocus;
   void show(Bitmap next,String title,float[] bounds){
@@ -834,10 +883,10 @@ public class Main extends Activity{
    if(previous!=null){
     layer(c,previous,now-oldStart,oldReverse,255);
     float a=(float)(0.5-0.5*Math.cos(Math.PI*age/Movie.FADE));
-    caption(c,oldCaption,captionAlpha);
+    caption(c,oldCaption,captionAlpha,now-oldStart,layoutOld);
     layer(c,current,age,reverse,Math.round(a*255));
-    caption(c,caption,a*captionAlpha);
-   }else {layer(c,current,age,reverse,255);caption(c,caption,captionAlpha);}
+    caption(c,caption,a*captionAlpha,age,layoutNow);
+   }else {layer(c,current,age,reverse,255);caption(c,caption,captionAlpha,age,layoutNow);}
    if(age<30000)postInvalidateOnAnimation();
   }
  }
@@ -854,4 +903,20 @@ final class BoundedLookup {
   finally{result.cancel(true);}
  }
  void close(){worker.shutdownNow();}
+}
+
+final class CaptionTone {
+ static final long HOLD=10000,END=10300;
+ static int at(int color,long age){
+  if(age<=HOLD)return color;
+  if(age>=END)return 0xffffffff;
+  float t=(age-HOLD)/(float)(END-HOLD);
+  t=t*t*(3-2*t);
+  int rgb=0xff000000;
+  for(int shift=0;shift<=16;shift+=8){
+   int channel=(color>>>shift)&255;
+   rgb|=Math.round(channel+(255-channel)*t)<<shift;
+  }
+  return rgb;
+ }
 }

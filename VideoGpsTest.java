@@ -5,7 +5,9 @@ class VideoGpsTest {
  static void ok(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
   float[] gps=new float[2];
-  ok(Album.date(0,0).equals("01/01/1970"));
+  ok(Album.date(0,0).equals("00:00 - 01/01/1970"));
+  ok(Album.date(0,25200000).equals("07:00 - 01/01/1970"));
+  ok(Album.date(0,-18000000).equals("19:00 - 31/12/1969"));
   ok(VideoGps.parse("+10.1234+106.8765/",gps)&&gps[0]==10.1234f&&gps[1]==106.8765f);
   ok(VideoGps.parse("-33.1000-070.1234+12.0/",gps)&&gps[1]==-70.1234f);
   for(String bad:new String[]{null,"","+00+000/","+91.2+106.5/","+10.0+181.1/","10,106"})ok(!VideoGps.parse(bad,gps));

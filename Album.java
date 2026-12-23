@@ -38,10 +38,14 @@ public class Album {
  throw new IOException();
  }
  static List<String> parse(String html){return parse(html,new HashMap<>());}
+ private static final ThreadLocal<java.text.SimpleDateFormat> clock=new ThreadLocal<>();
  static String date(long stamp,int offset){
  if(Math.abs((long)offset)>50400000L)return "";
- java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.US);
- f.setTimeZone(new SimpleTimeZone(offset,"Photo"));
+ java.text.SimpleDateFormat f=clock.get();
+ if(f==null){
+  f=new java.text.SimpleDateFormat("HH:mm - dd/MM/yyyy",Locale.US);
+  f.setTimeZone(new SimpleTimeZone(offset,"Photo"));clock.set(f);
+ }else if(f.getTimeZone().getRawOffset()!=offset)f.setTimeZone(new SimpleTimeZone(offset,"Photo"));
  return f.format(new Date(stamp));
  }
  static List<String> parse(String html,Map<String,String> dates){
@@ -122,15 +126,6 @@ public class Album {
  }
  synchronized String status(){
  return Integer.toString(all.size())+(total>0?" / "+total:"");
- }
- synchronized Item pickPhoto(String last){
-  for(int i=bag.size()-1;i>=0;i--){
-   Item it=bag.get(i);
-   if(!it.video&&!it.url.equals(last)){
-    Collections.swap(bag,i,bag.size()-1);bag.remove(bag.size()-1);played.add(it.id);return it;
-   }
-  }
-  return null;
  }
  synchronized Item pick(String last){
   if(bag.isEmpty()){

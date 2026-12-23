@@ -89,10 +89,6 @@ final class ClipCache implements AutoCloseable {
   for(Disk.Shot s:ready)if(limited||(!sequence.stale(s)&&sequence.allowed(s.item.id,0)))return true;
   return false;
  }
- boolean dueNow(){
-  for(Disk.Shot s:ready)if(sequence.due(s.item.id))return true;
-  return false;
- }
  Disk.Shot nextReady(){
   if(!canAdvance())return null;
   Disk.Shot best=null;
