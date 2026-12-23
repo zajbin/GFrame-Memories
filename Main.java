@@ -70,98 +70,110 @@ public class Main extends Activity{
   vi=getPreferences(0).getBoolean("vietnamese","vi".equals(Locale.getDefault().getLanguage()));
   Ota.auto(this,null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-  getWindow().setStatusBarColor(0xff0c1b1f);
-  getWindow().setNavigationBarColor(0xff0c1b1f);
+  getWindow().setStatusBarColor(Color.BLACK);
+  getWindow().setNavigationBarColor(Color.BLACK);
   link=getPreferences(0).getString("album_v2","");
   playing=!link.isEmpty();
   if(!playing)form("");
  }
  protected void onStart(){super.onStart();if(playing)play();}
- class Flag extends View {
-  boolean vn;
-  Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Path star=new Path();
-  Flag(boolean vietnamese){
-   super(Main.this);vn=vietnamese;
-   setContentDescription(vn?"Tiếng Việt":"English");
-   setSelected(vi==vn);setFocusable(true);
-   for(int i=0;i<10;i++){
-    double a=i*Math.PI/5-Math.PI/2,r=i%2==0?1:.382;
-    float x=(float)(r*Math.cos(a)),y=(float)(r*Math.sin(a));
-    if(i==0)star.moveTo(x,y);else star.lineTo(x,y);
-   }
-   star.close();
-  }
-  void symbol(Canvas c,float x,float y,float r){
-   c.save();c.translate(x,y);c.scale(r,r);c.drawPath(star,ink);c.restore();
-  }
-  protected void onDraw(Canvas c){
-   c.save();c.scale(getWidth()/48f,getHeight()/48f);
-   ink.setColor(isSelected()||isFocused()?0xff86e4c7:0xff24383d);
-   c.drawRoundRect(3,8,45,40,8,8,ink);
-   ink.setColor(0xff102529);c.drawRoundRect(5,10,43,38,6,6,ink);
-   ink.setColor(vn?0xffda251d:Color.WHITE);c.drawRect(9,14,39,34,ink);
-   if(vn){
-    ink.setColor(0xffffff00);symbol(c,24,24,6);
-   }else{
-    ink.setColor(0xffb22234);
-    for(int k=0;k<13;k+=2)c.drawRect(9,14+20f*k/13,39,14+20f*(k+1)/13,ink);
-    ink.setColor(0xff3c3b6e);c.drawRect(9,14,22,14+140f/13,ink);
-    ink.setColor(Color.WHITE);
-    for(int y=0;y<9;y++)for(int x=0;x<6-y%2;x++)symbol(c,10.1f+2.15f*x+1.075f*(y%2),14.8f+1.15f*y,.57f);
-   }
-   c.restore();
+ static final int CYAN=0xff00f4ff,LIME=0xffaeff62,MUTED=0xffabb5bd,PANEL=0xff101315;
+ EditText albumField;
+ public void onConfigurationChanged(android.content.res.Configuration config){
+  super.onConfigurationChanged(config);
+  if(!playing&&albumField!=null)form("",albumField.getText().toString());
+ }
+ TextView heading(String s,int size){
+  TextView t=label(s,size,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);return t;
+ }
+ Button action(String s,int color){
+  Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(color);
+  b.setTextSize(15);b.setBackgroundResource(android.R.drawable.list_selector_background);
+  b.setMinHeight(dp(52));return b;
+ }
+ void styleModes(RadioGroup group){
+  for(int j=0;j<group.getChildCount();j++){
+   RadioButton b=(RadioButton)group.getChildAt(j);boolean on=j==mode;
+   GradientDrawable d=box(on?0xff042024:PANEL);d.setStroke(dp(1),on?CYAN:0xff30363a);
+   b.setBackground(d);b.setButtonTintList(android.content.res.ColorStateList.valueOf(on?CYAN:MUTED));
   }
  }
- protected void onStop(){cancel();super.onStop();}
  void form(String error){form(error,link);}
  void form(String error,String draft){
  cancel();playing=false;screen=null;displayed="";
  getWindow().getDecorView().setSystemUiVisibility(0);
- ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setPadding(0,dp(56),0,0);scroll.setBackgroundColor(0xff0c1b1f);
+ int width=getResources().getDisplayMetrics().widthPixels;
+ boolean wide=width>=dp(740)&&width>getResources().getDisplayMetrics().heightPixels;
+ FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
+ ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
+ FrameLayout.LayoutParams area=new FrameLayout.LayoutParams(-1,-1);area.topMargin=dp(54);root.addView(scroll,area);
  LinearLayout col=new LinearLayout(this);col.setGravity(Gravity.CENTER);col.setOrientation(1);scroll.addView(col);
- LinearLayout v=new LinearLayout(this);v.setOrientation(1);v.setPadding(dp(24),dp(20),dp(24),dp(20));
- col.addView(v,Math.min(dp(510),getResources().getDisplayMetrics().widthPixels),-2);
-
- v.addView(label("GFrame Memories",30,Color.WHITE));
- v.addView(label(tr("Developed by Terry","Phát triển bởi Terry"),17,0xff86e4c7));
- if(!progress.isEmpty())v.addView(label(tr("Album items loaded · ","Đã đọc số mục trong album · ")+progress,15,0xff86e4c7));
- v.addView(label(tr("Paste a G Photo album sharing link. Anyone with the link can view the photos.","Dán đường liên kết chia sẻ của một G Photo album. Ai có liên kết đều có thể xem ảnh."),16,0xffc0d2d5));
- EditText input=new EditText(this);input.setSingleLine();input.setInputType(17);input.setHint("https://photos.app.goo.gl/…");input.setText(draft);input.setTextSize(16);input.setBackground(box(0xff213539));input.setPadding(dp(14),0,dp(14),0);v.addView(input,-1,dp(56));
- LinearLayout languages=new LinearLayout(this);
+ LinearLayout body=new LinearLayout(this);body.setOrientation(wide?0:1);body.setGravity(Gravity.CENTER);
+ int span=Math.min(width,dp(wide?1100:534));col.addView(body,span,-2);
+ LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setGravity(Gravity.CENTER);
+ body.addView(brand,wide?span*43/100:-1,-2);
+ ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("icon","drawable",getPackageName()));
+ int logo=dp(wide?236:108);brand.addView(mark,logo,logo);
+ brand.addView(heading("GFrame Memories",wide?30:26));
+ brand.addView(label(tr("Developed by Terry","Phát triển bởi Terry"),14,MUTED));
+ LinearLayout v=new LinearLayout(this);v.setOrientation(1);v.setPadding(dp(22),dp(14),dp(22),dp(12));
+ body.addView(v,wide?span-span*43/100:-1,-2);
+ if(!progress.isEmpty())v.addView(label(tr("Album items loaded · ","Đã đọc số mục trong album · ")+progress,14,CYAN));
+ v.addView(heading("Album Google Photos",17));
+ LinearLayout field=new LinearLayout(this);field.setGravity(Gravity.CENTER_VERTICAL);field.setBackground(box(PANEL));
+ EditText input=new EditText(this);albumField=input;input.setSingleLine();input.setInputType(17);
+ input.setHint("https://photos.app.goo.gl/…");input.setText(draft);input.setTextSize(15);input.setTextColor(Color.WHITE);
+ input.setHintTextColor(MUTED);input.setBackground(null);input.setPadding(dp(14),0,0,0);
+ field.addView(input,new LinearLayout.LayoutParams(0,dp(54),1));
+ Button paste=action(tr("Paste","Dán"),CYAN);
+ paste.setOnClickListener(x->{
+  android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+  android.content.ClipData data=cm.getPrimaryClip();
+  if(data!=null&&data.getItemCount()>0){input.setText(data.getItemAt(0).coerceToText(this));input.setSelection(input.length());}
+ });
+ field.addView(paste,dp(76),-2);v.addView(field,-1,-2);
+ v.addView(label(tr("Anyone with this link can view the album.","Ai có liên kết đều có thể xem album này."),13,MUTED));
+ LinearLayout languages=new LinearLayout(this);languages.setBackground(box(PANEL));
  for(int i=0;i<2;i++){
-  boolean vn=i==1,active=vn==vi;
-  Flag btn=new Flag(vn);
-  languages.addView(btn,dp(48),dp(48));
-  btn.setOnClickListener(x->{
-   vi=vn;getPreferences(0).edit().putBoolean("vietnamese",vi).apply();
-   if(!active)form("",input.getText().toString());
-  });
+  boolean vn=i==0,active=vn==vi;
+  Button btn=action(vn?"VI":"EN",active?Color.BLACK:MUTED);btn.setPadding(0,0,0,0);
+  if(active)btn.setBackground(box(CYAN));languages.addView(btn,dp(52),dp(42));
+  btn.setOnClickListener(x->{if(!active){vi=vn;getPreferences(0).edit().putBoolean("vietnamese",vi).apply();form("",input.getText().toString());}});
  }
- FrameLayout root=new FrameLayout(this);
- root.addView(scroll);
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
- corner.rightMargin=dp(12);corner.topMargin=dp(6);
- root.addView(languages,corner);
- TextView info=label(error,14,0xffffbe99);v.addView(info);
+ corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
+ TextView credit=label("GFrame · v2.27",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
+ v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
  String[] modes={tr("Photos only","Chỉ hình"),tr("Shuffle photos and videos","Hình và video ngẫu nhiên"),tr("Videos only","Chỉ video")};
  for(int i=0;i<modes.length;i++){
-  RadioButton option=new RadioButton(this);option.setText(modes[i]);option.setTextColor(Color.WHITE);
-  option.setId(View.generateViewId());option.setMinHeight(dp(46));choices.addView(option);
+  RadioButton option=new RadioButton(this);option.setText(modes[i]);option.setTextColor(Color.WHITE);option.setTextSize(15);
+  option.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);option.setTextDirection(View.TEXT_DIRECTION_LTR);
+  option.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);option.setPadding(dp(14),dp(4),dp(9),dp(4));
+  option.setCompoundDrawablesWithIntrinsicBounds(getResources().getIdentifier("mode"+i,"drawable",getPackageName()),0,0,0);
+  option.setCompoundDrawablePadding(dp(10));option.setId(View.generateViewId());option.setMinHeight(dp(54));
+  RadioGroup.LayoutParams row=new RadioGroup.LayoutParams(-1,-2);row.bottomMargin=dp(9);choices.addView(option,row);
  }
- choices.check(choices.getChildAt(mode).getId());
+ choices.check(choices.getChildAt(mode).getId());styleModes(choices);
  choices.setOnCheckedChangeListener((group,selected)->{
-  mode=group.indexOfChild(group.findViewById(selected));
-  getPreferences(0).edit().putInt("mediaMode",mode).apply();
+  int index=group.indexOfChild(group.findViewById(selected));if(index<0)return;
+  mode=index;styleModes(group);getPreferences(0).edit().putInt("mediaMode",mode).apply();
  });
  v.addView(choices,-1,-2);
- Button go=new Button(this);go.setAllCaps(false);go.setText(tr("Play","Bắt đầu phát"));go.setTextColor(0xff0c2523);go.setBackground(box(0xff86e4c7));v.addView(go,-1,dp(54));
- v.addView(label(tr("Photos 30s · Clips up to 40s, muted · Press and hold for settings","Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng · Nhấn giữ để cài đặt"),14,0xffa9bdbf));
- v.addView(label(tr("Tap or swipe left for the next photo. Double-tap or swipe right to go back.","Chạm hoặc vuốt sang trái để xem ảnh tiếp theo. Chạm đúp hoặc vuốt sang phải để xem ảnh trước."),14,0xffa9bdbf));
+ Button go=action("▶  "+tr("Play","Bắt đầu phát"),0xff041615);go.setTextSize(17);
+ GradientDrawable grad=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{LIME,CYAN});
+ grad.setCornerRadius(dp(16));go.setBackground(grad);v.addView(go,-1,dp(56));
+ TextView hint=label(tr("Photos 30s · Muted clips up to 40s","Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng"),13,MUTED);hint.setGravity(Gravity.CENTER);v.addView(hint);
+ LinearLayout foot=new LinearLayout(this);foot.setOrientation(wide?0:1);foot.setPadding(dp(14),0,dp(14),dp(10));col.addView(foot,span,-2);
+ Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
+ help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
+ "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips.",
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát.")).setPositiveButton("OK",null).show());
+ foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
- if(!Album.valid(s)){info.setText(tr("Please use an album sharing link from G Photo.","Hãy sao chép liên kết chia sẻ album từ G Photo."));return;}
+ if(!Album.valid(s)){info.setVisibility(View.VISIBLE);info.setText(tr("Please use an album sharing link from G Photo.","Hãy sao chép liên kết chia sẻ album từ G Photo."));return;}
  ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
  progress="";link=s;screen=null;displayed="";play();});
  if(!link.isEmpty()){
@@ -173,17 +185,14 @@ public class Main extends Activity{
    link="";progress="";form("");
   });
  }
- v.addView(label(tr("Cache: 10 photos and up to 3 upcoming video clips.","Bộ nhớ đệm: 10 ảnh và tối đa 3 đoạn video sắp phát."),14,0xffa9bdbf));
- Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
+ Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));update.setBackgroundColor(Color.TRANSPARENT);update.setTextColor(CYAN);foot.addView(update,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button support=new Button(this);support.setAllCaps(false);
  support.setText(tr("♡ Support Terry","♡ Ủng hộ Terry"));
  support.setOnClickListener(x->{
   String url="https://zajbin.github.io/GFrame-Memories/?lang="+(vi?"vi":"en")+"#donate";
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
- });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.26","Phiên bản 2.26")+"   ·   © 2026 Terry",14,0xffa9bdbf);
- credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
+ });support.setTextColor(LIME);support.setBackgroundColor(Color.TRANSPARENT);foot.addView(support,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  setContentView(root);
  }
  void controls(FrameLayout frame,int id,java.util.concurrent.BlockingQueue<Integer> moves){
@@ -392,12 +401,11 @@ public class Main extends Activity{
      clips.sequence.shown(playingShot);
      locate(src,new float[]{Float.NaN,Float.NaN},labels,id,labels.index,day,local);
     });
-    clip.layer.addView(labels,new FrameLayout.LayoutParams(-1,-1));
     labels.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
      public void onViewAttachedToWindow(View v){}
      public void onViewDetachedFromWindow(View v){labels.index++;}
     });
-    movie=clip;clip.start(local);
+    movie=clip;clip.start(local,labels);
     }
     launched.countDown();
    });

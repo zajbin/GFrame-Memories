@@ -60,12 +60,14 @@ final class Movie implements TextureView.SurfaceTextureListener {
   view=new TextureView(root.getContext());view.setSurfaceTextureListener(this);
  }
  File file;
- void start(File local){
+ void start(File local,View labels){
   file=local;
   root.addOnLayoutChangeListener(resized);
   root.addView(layer,new FrameLayout.LayoutParams(-1,-1));
   layer.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
   layer.addView(view,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+  // Draw captions above the black bars and the video, inside the same crossfade.
+  layer.addView(labels,new FrameLayout.LayoutParams(-1,-1));
  }
  void releasePlayer(){
 

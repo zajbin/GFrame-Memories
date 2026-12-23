@@ -5,7 +5,8 @@ sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
 B="${B:-$sdk/build-tools/34.0.0}"
 J="${J:-$sdk/platforms/android-34/android.jar}"
 mkdir -p build/classes build/res/drawable
-cp icon.xml build/res/drawable/
+rm -f build/res/drawable/icon.xml
+cp icon.png mode*.xml build/res/drawable/
 ECJ="${ECJ:-build/ecj.jar}"
 if [ ! -f "$ECJ" ]; then
  curl -fLsS https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar -o "$ECJ"
