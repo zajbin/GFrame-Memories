@@ -39,8 +39,8 @@ public class Sync extends Activity {
  Runnable tick=new Runnable(){public void run(){info.setText(Fetch.active==null?tr("Đã dừng","Stopped"):Fetch.active.progress());scroll.postDelayed(this,1000);}};
  protected void onResume(){super.onResume();if(!getSharedPreferences("service",0).contains("enabled")&&Album.valid(Photos.prefs(this).getString("url","")))Recover.enable(this,true);Recover.resume(this,false);install.setVisibility(Install.present(this)?View.GONE:View.VISIBLE);tick.run();}
  protected void onPause(){scroll.removeCallbacks(tick);super.onPause();}
- public void onCreate(Bundle b){
- super.onCreate(b);scroll=new ScrollView(this);scroll.setBackgroundColor(0xff000000);setContentView(scroll);
+ public void onCreate(Bundle state){
+ super.onCreate(state);scroll=new ScrollView(this);scroll.setBackgroundColor(0xff000000);setContentView(scroll);
  section(2,tr("Album ảnh","Photo album"));
  label(tr("Nhập liên kết hoặc mã album G Photo","Enter a G Photo album link or code"),12,0xffbfd6d6);
  input=new EditText(this);input.setSingleLine(true);input.setHint("Album");String old=Photos.prefs(this).getString("url","");input.setText(old);box.addView(input,-1,-2);

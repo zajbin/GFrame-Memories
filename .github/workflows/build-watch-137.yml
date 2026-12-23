@@ -39,7 +39,7 @@ jobs:
           88d7ce617748da16332e26879ade26d601ce67d2877a59b65232d2f734f3359c  sync/Store.java
           11d24d982e681284609a04d13b0c4d013d8738cab8fc55ddb03ad29ab6bb9a61  sync/Style.java
           c408a40aeaaf5637c37b44a56bc943bd2212405c7c0fcb8b10c492a5db02b2ae  sync/Styles.java
-          9892a99536c245f65d603f948dd8f3606e36049fe58dd372130907ef47299de2  sync/Sync.java
+          64e0006c1541fa1d52b6166f63bede9faaf0982f37921ce2863aa149de813a8f  sync/Sync.java
           eaebecb03ece9dbb4f3486f89cfe452e9d1dac995d1e05b17e07c9599287242f  sync/Vietnam.java
           fbef2aa14de61ad1d79fe66feba4110014bb535a130d8976a05601e8da8336f5  sync/WakeGate.java
           8b21c7297ba76082cd31ebe72fc4bd0e539aabbf568378e7072ad354dd101a00  sync/AndroidManifest.xml
