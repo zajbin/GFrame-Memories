@@ -1,0 +1,24 @@
+name: Publish GFrame 2.20 and GWatch 1.33
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-220-133.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and publish the two signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo 'f6d87f59d6903cccf6c8a60e7bfb6758fe860541dbd747fb734dd2bc5bb19596  dist/GFrame-Memories-2.20.apk' | sha256sum -c -
+          echo '3b9a212a11532c0921f563e74295b0dc90558f0b1a86ba053966621caac682de  dist/GWatch-Memories-1.33.apk' | sha256sum -c -
+          gh release create wear-v1.33 dist/GWatch-Memories-1.33.apk --target "$GITHUB_SHA" --latest=false --title "GWatch Memories v1.33" --notes "New Analog and Digital layouts. Optional support QR. After OTA, open GWatch Memories and select Update watch face. / Giao diện kim và số mới, thêm mã QR ủng hộ. Sau OTA hãy mở GWatch Memories và chọn Cập nhật mặt đồng hồ."
+          gh release create v2.20 dist/GFrame-Memories-2.20.apk --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.20" --notes "Optional Support Terry button in settings. / Thêm nút Ủng hộ Terry trong phần cài đặt."
