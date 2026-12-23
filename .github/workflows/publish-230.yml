@@ -1,0 +1,25 @@
+name: Publish GFrame 2.30
+on:
+  push:
+    branches: [publish-gframe-230]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.30.apk
+          echo "8b9a0e0fc8a664addf799e7d1bc2785d52ae00ff50e012701c26ab7ad0eeb615  $apk" | sha256sum -c -
+          gh release create v2.30 "$apk" --target 43d7843be4bfc2b6d202b9b6f31987fa26e4bc99 --title "GFrame Memories v2.30" --notes "Android · Read video GPS metadata progressively up to 512 KiB when the server ignores range requests. Stop early when GPS is found. Improved diagnostics for missing metadata.
+
+          Đọc tiếp thông tin vị trí video khi cần, tối đa 512 KiB nếu máy chủ chỉ gửi tuần tự. Dừng khi tìm thấy GPS. Địa điểm chỉ hiện khi có tọa độ và tra được địa chỉ."
+          mkdir verify
+          gh release download v2.30 -p "$apk" -D verify
+          echo "8b9a0e0fc8a664addf799e7d1bc2785d52ae00ff50e012701c26ab7ad0eeb615  verify/$apk" | sha256sum -c -
