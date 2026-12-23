@@ -14,7 +14,9 @@ final class VideoStream implements Closeable {
  volatile HttpURLConnection active;
  volatile boolean closed;
  long length=-1; volatile long received;
- final byte[][] buffers={new byte[BLOCK],new byte[BLOCK]};
+ final byte[][] buffers;
+ final boolean metadata;
+ final long deadline=System.nanoTime()+6000000000L;
  final long[] starts={-1,-1};
  final int[] sizes=new int[2];
  int victim;
@@ -22,9 +24,12 @@ final class VideoStream implements Closeable {
   this(base,format,u->(HttpURLConnection)u.openConnection());
  }
  VideoStream(String base,int format,Network network)throws IOException{
-  if(format!=37&&format!=22&&format!=18)throw new IOException();
+  metadata=format==0;
+  int size=metadata?65536:BLOCK;
+  buffers=new byte[2][size];
+  if(!metadata&&format!=37&&format!=22&&format!=18)throw new IOException();
   this.network=network;
-  url=new URL(base+"=m"+format);
+  url=new URL(base+(metadata?"=dv":"=m"+format));
   load(0);
  }
  static boolean allowed(URL u){
@@ -41,7 +46,7 @@ final class VideoStream implements Closeable {
    catch(IOException e){
     String msg=e.getMessage();
     if(!(e instanceof java.net.SocketTimeoutException||e instanceof java.net.SocketException||e instanceof EOFException||
-       e instanceof UnknownHostException||"HTTP 429".equals(msg)||msg!=null&&msg.startsWith("HTTP 5"))||attempt>=3){
+       e instanceof UnknownHostException||"HTTP 429".equals(msg)||msg!=null&&msg.startsWith("HTTP 5"))||metadata||attempt>=3){
      failure=e;throw e;
     }
     try{Thread.sleep(500L<<attempt);}catch(InterruptedException stop){
@@ -51,13 +56,14 @@ final class VideoStream implements Closeable {
   }
  }
  int request(long start)throws IOException{
-  long end=Math.min(start+BLOCK-1,length<0?Long.MAX_VALUE:length-1);
+  long end=Math.min(start+buffers[0].length-1,length<0?Long.MAX_VALUE:length-1);
   for(int redirect=0;redirect<5;redirect++){
+   if(metadata&&(received>=524288||System.nanoTime()-deadline>=0))throw new IOException("Limit");
    if(closed||!allowed(url))throw new IOException("Host");
    HttpURLConnection c=network.open(url);active=c;
    try{
     if(closed)throw new IOException("Stopped");
-    c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(7000);c.setReadTimeout(9000);
+    c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(metadata?2500:7000);c.setReadTimeout(metadata?2500:9000);
     c.setRequestProperty("Range","bytes="+start+"-"+end);
     c.setRequestProperty("Accept-Encoding","identity");
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36");
@@ -73,7 +79,7 @@ final class VideoStream implements Closeable {
     long first=Long.parseLong(m.group(1)),last=Long.parseLong(m.group(2)),total=Long.parseLong(m.group(3));
     if(first!=start||last<first||last>end||total<=last||(length!=-1&&length!=total))throw new IOException("Range");
     int size=(int)(last-first+1);
-    if(received+size>128L*1024*1024)throw new IOException("Limit");
+    if(received+size>(metadata?524288:128L*1024*1024))throw new IOException("Limit");
     int i=victim;starts[i]=-1;sizes[i]=0;
     try(DataInputStream in=new DataInputStream(c.getInputStream())){in.readFully(buffers[i],0,size);}
     if(start==0&&(size<12||buffers[i][4]!='f'||buffers[i][5]!='t'||buffers[i][6]!='y'||buffers[i][7]!='p'))throw new IOException("MP4");

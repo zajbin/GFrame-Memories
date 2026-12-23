@@ -108,6 +108,7 @@ final class ClipCache implements AutoCloseable {
  }
  private void fill(){
   Album current=null;
+  int scanned=0;
   int errors=0;
   while(!closed){
    try{
@@ -130,11 +131,25 @@ final class ClipCache implements AutoCloseable {
      }
      Thread.sleep(250);continue;
     }
-    if(current!=album){current=album;bag.clear();}
+    if(current!=album){current=album;bag.clear();scanned=0;limited=false;}
+    // Album pages append in place. Mix new videos into the unplayed pool immediately.
+    boolean changed=false;
+    synchronized(current){
+     for(;scanned<current.all.size();scanned++){
+      Album.Item incoming=current.all.get(scanned);
+      if(!incoming.video)continue;
+      bag.add(incoming);changed=true;
+      Collections.swap(bag,bag.size()-1,random.nextInt(bag.size()));
+     }
+    }
     if(bag.isEmpty()){
-     bag.addAll(current.videos());
+     synchronized(current){bag.addAll(current.videos());scanned=current.all.size();}
+     Collections.shuffle(bag,random);changed=true;
+    }
+    if(changed){
+     if(bag.size()>=Sequence.GAP)limited=false;
+     // Stable sort retains a random order for videos of the same resolution.
      if(produced<3)Collections.sort(bag,(a,b)->Long.compare(area(a),area(b)));
-     else Collections.shuffle(bag,random);
      if(bag.size()>1&&bag.get(0).id.equals(prior))Collections.swap(bag,0,1);
     }
     if(bag.isEmpty()){status=current.hasMore()?"":"No video";Thread.sleep(2000);continue;}

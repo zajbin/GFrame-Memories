@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.26
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-226.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.26.apk
+          echo "ac79116b909dc6b14032ac49b0c084b346af1507531a584268f976b44ffc2be0  dist/$apk" | sha256sum -c -
+          gh release create v2.26 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.26" --notes "Android · Videos from newly loaded album pages join the shuffle immediately. Video captions show the album date and location when available. Tested with simulated data. Device testing pending.
+
+          Android · Trộn video từ các trang mới đọc vào danh sách chọn ngay khi có dữ liệu. Video hiển thị ngày từ album và địa điểm nếu tra được từ GPS. Đã kiểm thử mô phỏng, chưa thử trên thiết bị thật."
+          gh release download v2.26 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

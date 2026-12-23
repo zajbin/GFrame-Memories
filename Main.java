@@ -182,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.25","Phiên bản 2.25")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.26","Phiên bản 2.26")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -382,11 +382,22 @@ public class Main extends Activity{
      if(!url.equals(getPreferences(0).getString("album_v2","")))getPreferences(0).edit().putString("album_v2",url).apply();
      displayed="";loading.setText(tr("Opening video…","Đang mở video…"));
      if(motion.current==null&&still.getVisibility()!=View.VISIBLE)loading.setVisibility(View.VISIBLE);
+     Motion labels=new Motion(){
+      @Override protected void onDraw(Canvas c){caption(c,caption,1f);}
+     };
+     labels.caption=day;
      Movie clip=new Movie(frame,repeatUntil,()->{
      if(id!=generation)return;
      loading.setVisibility(View.GONE);
      clips.sequence.shown(playingShot);
-    });movie=clip;clip.start(local);
+     locate(src,new float[]{Float.NaN,Float.NaN},labels,id,labels.index,day,local);
+    });
+    clip.layer.addView(labels,new FrameLayout.LayoutParams(-1,-1));
+    labels.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+     public void onViewAttachedToWindow(View v){}
+     public void onViewDetachedFromWindow(View v){labels.index++;}
+    });
+    movie=clip;clip.start(local);
     }
     launched.countDown();
    });
@@ -448,7 +459,7 @@ public class Main extends Activity{
     Movie.fade(still,0f,clearStill);
    }
    displayed=src;motion.show(bmp,day,bounds);
-   locate(src,gps,motion,id,motion.index,day);
+   locate(src,gps,motion,id,motion.index,day,null);
   });
   due=SystemClock.elapsedRealtime()+30000;
   disk.save(shot);
@@ -532,12 +543,19 @@ public class Main extends Activity{
    }
   }catch(Exception unavailable){}
  }
- void locate(String src,float[] gps,Motion target,int id,int seq,String day){
- if(Build.VERSION.SDK_INT<24)return;
+ void locate(String src,float[] gps,Motion target,int id,int seq,String day,File video){
+ if(video==null&&Build.VERSION.SDK_INT<24)return;
  places.execute(()->{
  try{
  if(generation!=id||target.index!=seq)return;
- if(Float.isNaN(gps[0])&&!originalGps(src,gps))return;
+ if(video==null){
+  if(Float.isNaN(gps[0])&&!originalGps(src,gps))return;
+ }else if(!VideoGps.read(video,null,gps)){
+  if(generation!=id||target.index!=seq||!video.isFile())return;
+  try(VideoStream metadata=new VideoStream(src,0)){
+   if(!VideoGps.read(null,metadata,gps))return;
+  }
+ }
  if(generation!=id||target.index!=seq)return;
  String found="";
  if(gps[0]>7&&gps[0]<24&&gps[1]>101&&gps[1]<118){
