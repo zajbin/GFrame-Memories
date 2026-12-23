@@ -1,0 +1,25 @@
+name: Publish GWatch 1.38
+on:
+  push:
+    branches: [publish-gwatch-138]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GWatch-Memories-1.38.apk
+          echo "baedbfdb8bdadcc5bd28cfcc6cbf4e9743450100301110878d87d3a36cb64cfc  $apk" | sha256sum -c -
+          gh release create wear-v1.38 "$apk" --latest=false --target 7138fb777dbfb91d5945347a6b7df89f8b084db7 --title "GWatch Memories v1.38" --notes "One-time reinstall required for the new signing key. Save your album link and settings, uninstall only the companion app, install this APK and keep the 1.36 dial. Local settings and cached photos are cleared. Neon green date and cyan embedded place name on one arc for five seconds, no map requests. Tested in CI only.
+
+          Đổi khóa ký. Lưu liên kết album và cài đặt, gỡ riêng ứng dụng GWatch rồi cài lại bằng APK này. Giữ mặt v1.36. Ảnh đệm và cài đặt sẽ bị xóa. Ngày xanh neon, địa danh cyan nếu ảnh có sẵn tên, một dòng trong 5 giây. Chưa thử trên đồng hồ thật."
+          mkdir verify
+          gh release download wear-v1.38 -p "$apk" -D verify
+          echo "baedbfdb8bdadcc5bd28cfcc6cbf4e9743450100301110878d87d3a36cb64cfc  verify/$apk" | sha256sum -c -
