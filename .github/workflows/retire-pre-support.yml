@@ -1,0 +1,33 @@
+name: Retire the 20 releases before Support Terry
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-pre-support.yml']
+permissions:
+  contents: write
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check retained versions, then remove only the listed releases without deleting tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: zajbin/GFrame-Memories
+        run: |
+          set -euo pipefail
+          for tag in v2.20 wear-v1.33 wear-v1.34; do
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -F '.apk'
+          done
+          failed=0
+          for item in 492270511:v2.19 492246584:v2.18 492234975:v2.17 492228026:v2.16 492210757:v2.15 492455537:wear-v1.32 492425284:wear-v1.31 492282626:wear-v1.30 492190828:wear-v1.29 492180712:wear-v1.28 492168308:wear-v1.27 492118206:wear-v1.26 492014329:v2.13 490969818:v2.12 490683447:v2.11 490655784:v2.10 492013510:wear-v1.25 490969368:wear-v1.24 490966031:wear-v1.23 488965077:v2.9; do
+            id=${item%:*}
+            tag=${item#*:}
+            endpoint="repos/$GH_REPO/releases/$id"
+            if [[ "$(gh api "$endpoint" --jq .tag_name)" == "$tag" ]]; then
+              gh api --method DELETE "$endpoint" || failed=1
+            else
+              echo "Skipping $id due to missing or mismatched release"
+              failed=1
+            fi
+          done
+          exit "$failed"
