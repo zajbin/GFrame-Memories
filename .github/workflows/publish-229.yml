@@ -1,0 +1,25 @@
+name: Publish GFrame 2.29
+on:
+  push:
+    branches: [publish-gframe-229]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.29.apk
+          echo "8264d6b245af655417cad6ed610be0c3fc277c641dd5d62403de612167a70798  $apk" | sha256sum -c -
+          gh release create v2.29 "$apk" --target 2c36c922cfc2091ea4a792d08d90ed590e7c5155 --title "GFrame Memories v2.29" --notes "Android · Fix GPS extraction when Google Photos ignores byte range requests. Only the first 64 KiB are inspected in this case. Video locations require available GPS and a successful address lookup.
+
+          Sửa lỗi đọc vị trí video khi Google Photos trả về HTTP 200. Ứng dụng chỉ đọc tối đa 64 KiB đầu trong trường hợp này. Nhấn giữ và mở Hướng dẫn và bộ nhớ đệm để xem trạng thái GPS."
+          mkdir verify
+          gh release download v2.29 -p "$apk" -D verify
+          echo "8264d6b245af655417cad6ed610be0c3fc277c641dd5d62403de612167a70798  verify/$apk" | sha256sum -c -
