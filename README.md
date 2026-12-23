@@ -4,7 +4,7 @@
 
 | Device | App and download |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.31](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.31-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.32](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.32-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.32/GFrame-Memories-2.32.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.36](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 
 
-[![Download Android APK v2.31](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.31-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.32](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.32-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.32/GFrame-Memories-2.32.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -30,6 +30,8 @@ Videos from newly loaded pages join the current shuffle immediately.
 **Playback modes** · Photos only (default), shuffle photos and videos, or videos only. The app caches up to three muted clips and plays completed downloads. Videos up to 40 seconds play in full, those up to a minute split into two parts, and longer videos supply 2–6 excerpts of about 30 seconds. A later part is scheduled six turns after the previous part, counting photos too. Small video-only albums may repeat earlier. All transitions use a 1,100 ms crossfade.
 
 **Slow connections** · Videos only cycles through local clips while the next download finishes. After a full replay cycle without a new clip, subsequent downloads switch to 360p. Two consecutive fresh clips restore normal quality selection. Mixed playback falls back to photos.
+
+**Photo and video captions** · When available, place and street names appear above the ward and province if the full address needs two lines. Short locations stay on one line.
 
 **Video location** · Press and hold, then open **Help and cache** to check the GPS status of the last video. Location requires readable coordinates and a successful address lookup.
 
@@ -61,7 +63,7 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
 - **Styles** · Each mode has six styles. Pick a fixed style, shuffle within one mode or choose **Shuffle · 12 styles** to mix Analog and Digital. Tap the photo to advance immediately.
-- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.36, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
+- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.36, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive photo or video coordinates rounded to four decimal places.
 - **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
 [![Download Wear OS APK v1.36](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.36-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk)

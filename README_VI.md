@@ -4,7 +4,7 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.31](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.31-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.32](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.32-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.32/GFrame-Memories-2.32.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.36](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v2.31](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.31-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.31/GFrame-Memories-2.31.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.32](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.32-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.32/GFrame-Memories-2.32.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -30,6 +30,8 @@ Video từ các trang album mới đọc được trộn ngay vào danh sách ph
 **Chế độ phát** · Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Ứng dụng tải trước tối đa ba đoạn, chỉ phát khi tải xong và tắt tiếng. Video đến 40 giây phát trọn vẹn, trên 40 đến 60 giây chia đôi, video dài hơn lấy 2–6 đoạn khoảng 30 giây. Phần tiếp theo cách sáu lượt, tính cả ảnh. Album ít video ở chế độ Chỉ video có thể lặp sớm hơn. Cả bốn kiểu chuyển cảnh đều mờ chồng trong 1.100 ms.
 
 **Khi mạng yếu** · Ở chế độ Chỉ video, app phát lần lượt những đoạn còn trong bộ nhớ đệm trong khi chờ tải. Nếu hết một vòng mà chưa có đoạn mới, lượt tải tiếp theo dùng 360p. Sau hai đoạn mới liên tiếp không phải phát lại, app trở về chất lượng theo màn hình và nguồn. Trong chế độ kết hợp, ảnh có sẵn được ưu tiên khi video chưa sẵn sàng.
+
+**Địa điểm trên ảnh và video** · Khi có dữ liệu, ứng dụng hiển thị địa danh và tên đường. Địa chỉ ngắn nằm trên một dòng. Địa chỉ dài tách phường hoặc xã và tỉnh xuống dòng dưới.
 
 **Địa điểm video** · Nhấn giữ rồi mở **Hướng dẫn và bộ nhớ đệm** để xem tình trạng GPS của video gần nhất. Cần có tọa độ đọc được và tra được địa chỉ để hiển thị địa điểm.
 
@@ -86,7 +88,7 @@ Hai ứng dụng kiểm tra cập nhật trên GitHub khi mở ứng dụng Andr
 
 Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi gửi ảnh chụp màn hình. Ứng dụng lưu liên kết trong cài đặt riêng và lưu tạm ảnh, URL cùng ngày chụp. Khi quên hoặc đổi album, bộ nhớ đệm của album cũ được xóa. Android cũng có thể tự dọn bộ nhớ đệm.
 
-Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Khi bản thu nhỏ thiếu GPS, ứng dụng đọc tối đa 64 KiB đầu ảnh gốc. Video hiển thị ngày từ album. Khi đoạn đã lưu thiếu GPS, ứng dụng đọc từng phần từ video gốc, tối đa 512 KiB để tìm tọa độ. Nếu ảnh hoặc video chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ đã làm tròn của ảnh đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
+Ứng dụng dùng Internet và có thể yêu cầu bạn cho phép cài bản cập nhật. Cách đọc trang chia sẻ Google Photos không chính thức và có thể thay đổi. Khi bản thu nhỏ thiếu GPS, ứng dụng đọc tối đa 64 KiB đầu ảnh gốc. Video hiển thị ngày từ album. Khi đoạn đã lưu thiếu GPS, ứng dụng đọc từng phần từ video gốc, tối đa 512 KiB để tìm tọa độ. Nếu ảnh hoặc video chứa GPS, dịch vụ tra cứu địa danh của Android có thể gửi tọa độ ảnh hoặc video đã làm tròn đến bốn chữ số thập phân đến nhà cung cấp. Ứng dụng không xin vị trí thiết bị. Dự án độc lập với Google.
 
 ## Biên dịch bản Android
 
