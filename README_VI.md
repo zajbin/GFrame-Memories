@@ -7,7 +7,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
 | Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.20](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) |
-| Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.34](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.34/GWatch-Memories-1.34.apk) |
+| Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.35](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.35/GWatch-Memories-1.35.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
 
@@ -50,11 +50,11 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 
 - **Thiết bị** · Đồng hồ Wear OS dùng Android API 33 trở lên và hỗ trợ cài APK.
 - **Khi ra ngoài** · Đồng hồ dùng ảnh đã lưu để đổi hình ngay cả khi không có Wi-Fi. Mỗi đợt tải gồm tối đa 100 ảnh. Khi còn 10 ảnh, ứng dụng bắt đầu tải đợt tiếp theo nếu có Wi-Fi.
-- **Kiểu đồng hồ** · Mỗi chế độ có sáu kiểu. Chọn cố định hoặc đổi ngẫu nhiên khi sáng màn hình. Chạm ảnh để xem ảnh kế tiếp ngay.
-- **Chú thích ảnh** · Ngày chụp và địa điểm nếu có hiện theo cung tròn phía trên trong 5 giây sau khi đổi ảnh. Sau khi cài v1.34, mở GWatch Memories và nhấn **Cập nhật mặt đồng hồ** và xác nhận. Bật album rồi chọn **Digital** (mặc định) hoặc **Analog**. Analog hiện kim neon 3 giây rồi ảnh sáng dần. Bật Wi-Fi để làm mới ảnh chờ. Dịch vụ bản đồ Android có thể nhận tọa độ ảnh đã làm tròn.
+- **Kiểu đồng hồ** · Mỗi chế độ có sáu kiểu. Chọn cố định, đổi ngẫu nhiên trong từng chế độ hoặc chọn **Ngẫu nhiên · 12 kiểu** để dùng cả Analog và Digital. Chạm ảnh để xem ảnh kế tiếp ngay.
+- **Chú thích ảnh** · Ngày chụp và địa điểm nếu có hiện theo cung tròn phía trên trong 5 giây sau khi đổi ảnh. Sau khi cài v1.35, mở GWatch Memories và nhấn **Cập nhật mặt đồng hồ** và xác nhận. Bật album rồi chọn **Digital** (mặc định) hoặc **Analog**. Analog hiện kim neon 3 giây rồi ảnh sáng dần. Bật Wi-Fi để làm mới ảnh chờ. Dịch vụ bản đồ Android có thể nhận tọa độ ảnh đã làm tròn.
 - **Khi xem giờ** · Nếu màn hình tắt tối đa 60 giây, bạn vẫn thấy ảnh cũ. Sau hơn 60 giây, khi bạn bật màn hình, ảnh cũ hiện thêm 2 giây rồi chuyển dần sang ảnh mới nếu có.
 
-[![Tải APK Wear OS v1.34](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.34-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.34/GWatch-Memories-1.34.apk)
+[![Tải APK Wear OS v1.35](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.35-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.35/GWatch-Memories-1.35.apk)
 
 ### Cài đặt trên đồng hồ
 
