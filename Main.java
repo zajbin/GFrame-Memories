@@ -23,7 +23,7 @@ public class Main extends Activity{
  volatile Movie movie;
  Motion screen;
  String displayed="";
- volatile String videoDiagnostic="";
+ volatile String videoDiagnostic="",addressDiagnostic="";
 
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  TextView label(String text,int size,int color){
@@ -143,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.32",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.33",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -170,7 +170,7 @@ public class Main extends Activity{
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
  "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -517,10 +517,10 @@ public class Main extends Activity{
    return s.matches("(?iu)^(?:trường học|trường tiểu học|trường trung học|trường đại học|bệnh viện|khu vui chơi|khu công nghiệp|trung tâm thương mại|sân vận động|khách sạn|nhà hàng|hồ|biển|bãi biển|bãi tắm|bãi|chùa|nhà thờ|khu du lịch|đảo|vịnh|công viên|thác|đỉnh|bảo tàng|sân bay|cầu|chợ|vườn quốc gia|quảng trường|nhà hát|khu nghỉ dưỡng|suối|đền|lăng|ga|núi) .+|(?iu).+ (?:resort|beach|park|museum|temple|island|lake|airport|pagoda|waterfall|mountain)$");
   }
   void part(String raw){
-   String n=clean(raw);
+   String n=clean(raw).replaceFirst("(?iu)^(?:số +)?[0-9]+[a-z]?(?:[/\\-][0-9]+[a-z]?)* +(?=(?:đường|đ[.]|phố|đại lộ|quốc lộ|tỉnh lộ) +)","");
    if(n.isEmpty()||n.length()>85)return;
-   if(rejected(n))return;
-   if(n.matches("(?iu)^(khu phố|ấp|thôn|xóm|khu dân cư|tổ dân phố|bản|khóm) .+")){
+   if(rejected(n)||n.equalsIgnoreCase("Unnamed Road")||n.equalsIgnoreCase("Đường không tên"))return;
+   if(n.matches("(?iu)^(khu phố|kp[.]?|tổ [0-9]+ khu phố|ấp|thôn|xóm|khu dân cư|tổ dân phố|bản|khóm) .+")){
     if(area==null)area=n;
    }else if(n.matches("(?iu)^(đường|đ[.]|phố|đại lộ|quốc lộ|tỉnh lộ|hương lộ) .+")){
     if(streetName==null)streetName=n;
@@ -533,6 +533,7 @@ public class Main extends Activity{
   }
   void add(String feature,String street,String sub,String local,String admin,String address,boolean vietnam){
    String road=clean(street);
+   if(vietnam)part(road);
    if(vietnam&&streetName==null&&!rejected(road)&&road.length()<=75&&
       road.matches(".*\\p{L}.*")&&!road.matches("(?iu)^(phường|xã|tỉnh|thành phố|TP[.]|unnamed road|đường không tên|việt nam|vietnam)( .*)?")&&
       !road.matches("(?iu)^[0-9]+[a-z]?(?:/.*)?$")&&!road.contains("+")&&!road.contains(","))streetName=road;
@@ -571,19 +572,21 @@ public class Main extends Activity{
    }
    return out.toString();
   }
-  boolean sparse(){return !label().contains(", ");}
+  boolean missingDetail(String local){return detail(local.isEmpty()?adminLabel():local).isEmpty();}
  }
- void lookup(Place place,double lat,double lon,Locale language){
+ int lookup(Place place,double lat,double lon,Locale language,boolean knownVN){
   try{
    android.location.Geocoder geo=new android.location.Geocoder(getApplicationContext(),language);
    List<android.location.Address> rows=geo.getFromLocation(lat,lon,8);
-   if(rows==null)return;
+   if(rows==null)return 0;
    for(android.location.Address a:rows){
     StringBuilder address=new StringBuilder();
     for(int i=0;i<=a.getMaxAddressLineIndex();i++)address.append(a.getAddressLine(i)).append(',');
-    place.add(a.getFeatureName(),a.getThoroughfare(),a.getSubLocality(),a.getLocality(),a.getAdminArea(),address.toString(),"VN".equalsIgnoreCase(a.getCountryCode()));
+    place.part(a.getPremises());
+    place.add(a.getFeatureName(),a.getThoroughfare(),a.getSubLocality(),a.getLocality(),a.getAdminArea(),address.toString(),knownVN||"VN".equalsIgnoreCase(a.getCountryCode()));
    }
-  }catch(Exception unavailable){}
+   return rows.size();
+  }catch(Exception unavailable){return -1;}
  }
  void locate(String src,float[] gps,Motion target,int id,int seq,String day,Disk.Shot shot){
  File video=shot==null?null:shot.clip;
@@ -618,17 +621,43 @@ public class Main extends Activity{
   videoDiagnostic=local.isEmpty()?tr("GPS found, no address returned","Đã có GPS, chưa có địa chỉ"):tr("Location available","Đã có địa điểm");
  }
  if(!local.isEmpty())h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+local;target.invalidate();}});
- if(!android.location.Geocoder.isPresent()||generation!=id||target.index!=seq)return;
+ if(generation!=id||target.index!=seq)return;
+ final String kind=shot==null?tr("Photo · ","Ảnh · "):tr("Video · ","Video · ");
+ boolean available=android.location.Geocoder.isPresent();
+ addressDiagnostic=kind+tr("Looking up details","Đang tra địa chỉ chi tiết");
  double lat=Math.round(gps[0]*10000d)/10000d,lon=Math.round(gps[1]*10000d)/10000d;
  Locale vn=new Locale("vi","VN");
  Place place=new Place();
- lookup(place,lat,lon,vi||!local.isEmpty()?vn:Locale.ENGLISH);
- if(local.isEmpty()&&place.sparse()&&generation==id&&target.index==seq){
-  Place retry=new Place();
-  lookup(retry,lat,lon,vi?Locale.ENGLISH:vn);
-  if(!retry.sparse()||place.label().isEmpty())place=retry;
+ boolean knownVN=!local.isEmpty();
+ Locale primary=vi||knownVN?vn:Locale.ENGLISH;
+ int hits=available?lookup(place,lat,lon,primary,knownVN):-1;
+ if(generation!=id||target.index!=seq)return;
+ if(available&&place.missingDetail(local)){
+  int other=lookup(place,lat,lon,primary==vn?Locale.ENGLISH:vn,knownVN);
+  if(other>0)hits=Math.max(0,hits)+other;
+  else if(other<0&&hits==0)hits=-1;
  }
- String detail=place.detail(local);
+ if(generation!=id||target.index!=seq)return;
+ String detail=place.detail(local.isEmpty()?place.adminLabel():local);
+ addressDiagnostic=kind+(hits<0?tr("Address service error","Lỗi dịch vụ tra địa chỉ"):
+  hits==0?tr("No addresses returned","Dịch vụ không trả về địa chỉ"):
+  hits+tr(" results · "," kết quả · ")+(detail.isEmpty()?tr("No usable details","Không lọc được đường hoặc địa danh"):tr("Details found","Đã có địa chỉ chi tiết")));
+ if(detail.isEmpty()){
+  addressDiagnostic=kind+tr("Checking OpenFreeMap","Đang tra OpenFreeMap");
+  try{
+   String nearby=Nearby.find(lat,lon);
+   if(generation!=id||target.index!=seq)return;
+   String admin=local.isEmpty()?place.adminLabel():local;
+   if(!Place.rejected(nearby)&&!Place.key(nearby).isEmpty()&&!Place.key(admin).contains(Place.key(nearby))){
+    place.poi=tr("Near ","Gần ")+nearby;
+    detail=place.detail(admin);
+   }
+   addressDiagnostic=kind+(detail.isEmpty()?tr("OpenFreeMap · No nearby name","OpenFreeMap · Không có tên đủ gần"):tr("OpenFreeMap · Nearby name found","OpenFreeMap · Đã tìm thấy tên gần đây"));
+  }catch(IOException|RuntimeException err){
+   if(generation!=id||target.index!=seq)return;
+   addressDiagnostic=kind+tr("OpenFreeMap unavailable","Không tải hoặc đọc được OpenFreeMap");
+  }
+ }
  if(!local.isEmpty()&&detail.isEmpty())return;
  String label=place.grouped(local.isEmpty()?place.adminLabel():local);
  if(label.isEmpty())return;

@@ -19,6 +19,12 @@ class PlaceTest {
   p.add(null,"Unnamed Road","Ấp 3",null,"Tỉnh A","Xã B",true);
   check(p,"Ấp 3, Xã B, Tỉnh A");
   if(!p.detail("Ấp 3, Xã B").isEmpty())throw new AssertionError();
+  p=new Main.Place();
+  p.part("Phường A");p.part("Tỉnh B");
+  if(!p.missingDetail("Phường A, Tỉnh B"))throw new AssertionError();
+  p.part("123/4 Đường Nguyễn Huệ");
+  check(p,"Đường Nguyễn Huệ, Phường A, Tỉnh B");
+  if(p.missingDetail("Phường A, Tỉnh B"))throw new AssertionError();
   System.out.println("PASS: POI, ward, province, historical districts, empty");
  }
 }
