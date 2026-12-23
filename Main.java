@@ -19,6 +19,8 @@ public class Main extends Activity{
 
  String link;
  boolean playing;
+ int mode;
+ volatile Movie movie;
  Motion screen;
  String displayed="";
 
@@ -30,7 +32,7 @@ public class Main extends Activity{
  final ThreadPoolExecutor places=new ThreadPoolExecutor(0,1,10,TimeUnit.SECONDS,
    new ArrayBlockingQueue<Runnable>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
  protected void onDestroy(){places.shutdownNow();super.onDestroy();}
- void cancel(){places.getQueue().clear();generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
+ void cancel(){if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
 
  float[] faces(Bitmap photo){
 
@@ -64,6 +66,7 @@ public class Main extends Activity{
  String tr(String en,String vn){return vi?vn:en;}
  protected void onCreate(Bundle b){
   super.onCreate(b);
+  mode=getPreferences(0).getInt("mediaMode",0);
   vi=getPreferences(0).getBoolean("vietnamese","vi".equals(Locale.getDefault().getLanguage()));
   Ota.auto(this,null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -141,8 +144,20 @@ public class Main extends Activity{
  corner.rightMargin=dp(12);corner.topMargin=dp(6);
  root.addView(languages,corner);
  TextView info=label(error,14,0xffffbe99);v.addView(info);
- Button go=new Button(this);go.setAllCaps(false);go.setText(tr("Shuffle photos","Phát ngẫu nhiên"));go.setTextColor(0xff0c2523);go.setBackground(box(0xff86e4c7));v.addView(go,-1,dp(54));
- v.addView(label(tr("30 seconds per photo · Press and hold to change albums","30 giây mỗi ảnh · Nhấn giữ ảnh để đổi album"),14,0xffa9bdbf));
+ RadioGroup choices=new RadioGroup(this);
+ String[] modes={tr("Photos only","Chỉ hình"),tr("Shuffle photos and videos","Hình và video ngẫu nhiên"),tr("Videos only","Chỉ video")};
+ for(int i=0;i<modes.length;i++){
+  RadioButton option=new RadioButton(this);option.setText(modes[i]);option.setTextColor(Color.WHITE);
+  option.setId(View.generateViewId());option.setMinHeight(dp(46));choices.addView(option);
+ }
+ choices.check(choices.getChildAt(mode).getId());
+ choices.setOnCheckedChangeListener((group,selected)->{
+  mode=group.indexOfChild(group.findViewById(selected));
+  getPreferences(0).edit().putInt("mediaMode",mode).apply();
+ });
+ v.addView(choices,-1,-2);
+ Button go=new Button(this);go.setAllCaps(false);go.setText(tr("Play","Bắt đầu phát"));go.setTextColor(0xff0c2523);go.setBackground(box(0xff86e4c7));v.addView(go,-1,dp(54));
+ v.addView(label(tr("Photos 30s · Videos up to 60s, muted · Press and hold for settings","Ảnh 30 giây · Video tối đa 60 giây, tắt tiếng · Nhấn giữ để cài đặt"),14,0xffa9bdbf));
  v.addView(label(tr("Tap or swipe left for the next photo. Double-tap or swipe right to go back.","Chạm hoặc vuốt sang trái để xem ảnh tiếp theo. Chạm đúp hoặc vuốt sang phải để xem ảnh trước."),14,0xffa9bdbf));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -167,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.20","Phiên bản 2.20")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.21","Phiên bản 2.21")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
@@ -175,7 +190,7 @@ public class Main extends Activity{
   class Touch extends GestureDetector.SimpleOnGestureListener {
    float startX,startY;
    boolean held,twice;
-   void move(int direction){if(id==generation && screen!=null && screen.current!=null)moves.offer(direction);}
+   void move(int direction){if(id==generation && screen!=null && (screen.current!=null||movie!=null))moves.offer(direction);}
    public boolean onDown(MotionEvent e){startX=e.getX();startY=e.getY();held=false;return true;}
    public boolean onSingleTapConfirmed(MotionEvent e){move(1);return true;}
    public boolean onDoubleTap(MotionEvent e){twice=true;return true;}
@@ -198,7 +213,7 @@ public class Main extends Activity{
   });
  }
  void play(){
- cancel();playing=true;int id=generation;String url=link;
+ cancel();final int choice=mode;playing=true;int id=generation;String url=link;
  getWindow().getDecorView().setSystemUiVisibility(5894);
  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);
  Motion motion=new Motion();
@@ -223,7 +238,7 @@ public class Main extends Activity{
    paging=true;
    Thread loader=new Thread(()->{
     try{
-     Album a=reload?Album.read(url):current;
+     Album a=reload?Album.read(url):current;if(reload)a.select(choice);
      int errors=0;
      while(id==generation&&a.hasMore()&&!Thread.currentThread().isInterrupted()){
       try{
@@ -246,7 +261,7 @@ public class Main extends Activity{
   Disk.Shot load(String last)throws Exception{
    if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
    if(album==null){
-    Album a=Album.read(url);
+    Album a=Album.read(url);a.select(choice);
     if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
     album=a;refresh=SystemClock.elapsedRealtime()+3600000;
     progress=a.status();
@@ -262,6 +277,7 @@ public class Main extends Activity{
    if(!paging&&replacement==null&&now>=retryAt&&(album.hasMore()||now>=refresh))startPager(album,true);
    Album.Item item=album.pick(last);
    if(item==null)throw new IOException();
+   if(item.video)return new Disk.Shot(item,null,false);
    try{
     Disk.Shot s=new Disk.Shot(item,fetch(item.url),true);
     album.fetched(item);failures=0;return s;
@@ -273,7 +289,7 @@ public class Main extends Activity{
  try{
  String last=initial;
  ArrayList<Album.Item> history=new ArrayList<>();
- int cursor=-1;
+ int cursor=-1,videoErrors=0;
  if(!initial.isEmpty()){history.add(new Album.Item("",initial,motion.caption.split("\n",-1)[0]));cursor=0;}
  long due=0;
  while(id==generation){
@@ -288,13 +304,13 @@ public class Main extends Activity{
   int target=cursor+(cmd==null?1:cmd);
   if(target<0){
    h.post(()->{if(id==generation)Toast.makeText(Main.this,tr("This is the first photo","Đây là ảnh đầu tiên"),Toast.LENGTH_SHORT).show();});
-   due=SystemClock.elapsedRealtime()+30000;continue;
+   if(due>0)due=SystemClock.elapsedRealtime()+30000;continue;
   }
   boolean replay=target<history.size();
   Disk.Shot shot=null;
   if(replay){
    Album.Item old=history.get(target);
-   shot=disk.find(old.url,last);
+   shot=old.video?new Disk.Shot(old,null,false):disk.find(old.url,last);
    if(shot==null&&cmd!=null){
     Future<Disk.Shot> request=net.submit(()->new Disk.Shot(old,fetch(old.url),true));
     try{shot=request.get(4,TimeUnit.SECONDS);}catch(ExecutionException|TimeoutException e){request.cancel(true);}
@@ -310,19 +326,65 @@ public class Main extends Activity{
     shot=pending.get(cmd!=null?1400:due==0?600:0,TimeUnit.MILLISECONDS);
     pending=null;
    }catch(ExecutionException e){pending=null;}catch(TimeoutException ignored){}
-   if(shot==null||shot.item.url.equals(last)){
+   if(choice!=2&&(shot==null||(!shot.item.video&&shot.item.url.equals(last)))){
     Disk.Shot backup=disk.find(null,last);
     if(backup!=null)shot=backup;
    }
   }
   if(shot==null){
-   if(last.isEmpty())h.post(()->{if(id==generation)loading.setText(tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));});
+   if(last.isEmpty()||choice==2)h.post(()->{if(id==generation){loading.setVisibility(View.VISIBLE);loading.setText(choice==2?tr("Looking for videos… Hold for settings","Đang tìm video… Nhấn giữ để cài đặt"):tr("Waiting for photos…\nPress and hold to change albums","Đang chờ ảnh…\nNhấn giữ để đổi album"));}});
    Integer retry=moves.poll(pending==null?4000:500,TimeUnit.MILLISECONDS);
    if(retry!=null)moves.offer(retry);
    due=0;continue;
   }
   Album.Item item=shot.item;
   String src=item.url,day=item.day;
+  if(item.video){
+   if(cmd==null&&due>0){
+    long wait=due-SystemClock.elapsedRealtime();if(wait>0)Thread.sleep(wait);
+   }
+   if(id!=generation)return;
+   CountDownLatch launched=new CountDownLatch(1);
+   h.post(()->{
+    if(id==generation){
+     if(!url.equals(getPreferences(0).getString("album_v2","")))getPreferences(0).edit().putString("album_v2",url).apply();
+     displayed="";loading.setText(tr("Opening video…","Đang mở video…"));
+     if(motion.current==null)loading.setVisibility(View.VISIBLE);
+     Movie clip=new Movie(frame,()->{if(id==generation)loading.setVisibility(View.GONE);});movie=clip;clip.start(src);
+    }
+    launched.countDown();
+   });
+   launched.await();
+   Movie clip=movie;if(clip==null||id!=generation)return;
+   long limit=SystemClock.elapsedRealtime()+105000;
+   Integer skip=null;
+   while(id==generation&&!clip.done&&SystemClock.elapsedRealtime()<limit){
+    skip=moves.poll(100,TimeUnit.MILLISECONDS);if(skip!=null)break;
+   }
+   if(id!=generation)return;
+   String reason=skip!=null?"":!clip.done?"Timeout":clip.error;
+   h.post(()->{
+    clip.stop();if(movie==clip)movie=null;
+    if(id!=generation)return;
+    if(!reason.isEmpty()&&choice==2){
+     loading.setText(tr("Cannot stream video","Chưa phát được video")+" ("+reason+")\n"+tr("Hold for settings","Nhấn giữ để cài đặt"));
+     loading.setVisibility(View.VISIBLE);
+    }else loading.setVisibility(View.GONE);
+   });
+   due=0;
+   if(reason.isEmpty()){
+    videoErrors=0;
+    if(!replay)history.add(item);
+    cursor=target;if(history.size()>500){history.remove(0);cursor--;}
+    last=src;
+   }else{
+    if(replay)history.remove(target);
+    if(target<=cursor)cursor--;
+    if(choice==2)Thread.sleep(++videoErrors>=3?30000:4000);
+   }
+   if(skip!=null)moves.offer(skip);
+   continue;
+  }
   float[] gps={Float.NaN,Float.NaN};
   Bitmap bmp;
   try{bmp=decode(shot.bytes,gps,motion);}catch(IOException|RuntimeException bad){Thread.sleep(300);continue;}

@@ -81,7 +81,9 @@ public class Album {
  }
  static class Item{
  final String id,url,day;
- Item(String id,String url,String day){this.id=id;this.url=url;this.day=day;}
+ final boolean video;
+ Item(String id,String url,String day){this(id,url,day,false);}
+ Item(String id,String url,String day,boolean video){this.id=id;this.url=url;this.day=day;this.video=video;}
  }
  final ArrayList<Item> all=new ArrayList<>(),bag=new ArrayList<>();
  final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),played=new HashSet<>(),cursors=new HashSet<>();
@@ -90,6 +92,12 @@ public class Album {
  String album,key;
  volatile String token;
  int total;
+ int mode;
+ boolean accepts(Item item){return mode==1||item.video==(mode==2);}
+ synchronized void select(int choice){
+  mode=choice;bag.clear();
+  for(Item item:all)if(accepts(item)&&!played.contains(item.id))bag.add(item);
+ }
  private static final Pattern PHOTO=Pattern.compile("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+");
  private static final Pattern DS=Pattern.compile("(?:['\"]?key['\"]?)\\s*:\\s*(['\"])ds:1\\1");
  private static final Pattern DATA=Pattern.compile("(?:['\"]?data['\"]?)\\s*:\\s*(?=\\[)");
@@ -109,7 +117,8 @@ public class Album {
  synchronized Item pick(String last){
   if(bag.isEmpty()){
    if(hasMore()||all.isEmpty())return null;
-   played.clear();fetchErrors.clear();bag.addAll(all);
+   played.clear();fetchErrors.clear();for(Item it:all)if(accepts(it))bag.add(it);
+   if(bag.isEmpty())return null;
   }
   int n=bag.size(),i=rng.nextInt(n);
   if(n>1&&bag.get(i).url.equals(last))i=(i+1+rng.nextInt(n-1))%n;
@@ -170,7 +179,12 @@ public class Album {
    String id=row.getString(0);if(id.isEmpty())continue;
    long ts=row.optLong(2);
    String day=row.isNull(2)?"":date(ts,row.optInt(4,TimeZone.getDefault().getOffset(ts)));
-   items.add(new Item(id,url,day));
+   boolean video=false;
+   for(int j=9;j<row.length();j++){
+    JSONObject fields=row.optJSONObject(j);
+    if(fields!=null&&fields.optJSONArray("76647426")!=null){video=true;break;}
+   }
+   items.add(new Item(id,url,day,video));
   }
   synchronized(this){
    if(next!=null&&cursors.contains(next))throw new IOException("Repeated continuation token");
@@ -183,7 +197,7 @@ public class Album {
    if(next==null&&total>0&&keys.size()+newKeys.size()<total)throw new IOException("Album ended before reported total");
    // Commit a page only after validation, so a failed page can be retried.
    keys.addAll(newKeys);urls.addAll(newUrls);
-   for(Item item:added){all.add(item);if(!played.contains(item.id))bag.add(item);}
+   for(Item item:added){all.add(item);if(accepts(item)&&!played.contains(item.id))bag.add(item);}
    if(next!=null)cursors.add(next);
    token=next;
   }

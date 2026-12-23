@@ -1,0 +1,79 @@
+package io.github.terry.gframe;
+
+import java.io.*;
+import java.net.*;
+import java.util.regex.*;
+
+// One open MP4. Only accept validated partial responses, never the original download.
+final class VideoStream implements Closeable {
+ static final int BLOCK=256*1024;
+ static final Pattern RANGE=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)",Pattern.CASE_INSENSITIVE);
+ interface Network { HttpURLConnection open(URL u)throws IOException; }
+ final Network network;
+ URL url;
+ volatile HttpURLConnection active;
+ volatile boolean closed;
+ long length=-1,received;
+ final byte[][] buffers={new byte[BLOCK],new byte[BLOCK]};
+ final long[] starts={-1,-1};
+ final int[] sizes=new int[2];
+ int victim;
+ VideoStream(String base,int format)throws IOException{
+  this(base,format,u->(HttpURLConnection)u.openConnection());
+ }
+ VideoStream(String base,int format,Network network)throws IOException{
+  if(format!=22&&format!=18)throw new IOException();
+  this.network=network;
+  url=new URL(base+"=m"+format);
+  load(0);
+ }
+ static boolean allowed(URL u){
+  String host=u.getHost().toLowerCase(java.util.Locale.US);
+  return "https".equals(u.getProtocol())&&u.getUserInfo()==null&&u.getPort()==-1&&
+   (host.matches("lh[0-9]+[.]googleusercontent[.]com")||host.endsWith(".googlevideo.com")||host.equals("video-downloads.googleusercontent.com"));
+ }
+ int load(long start)throws IOException{
+  long end=Math.min(start+BLOCK-1,length<0?Long.MAX_VALUE:length-1);
+  for(int redirect=0;redirect<5;redirect++){
+   if(closed||!allowed(url))throw new IOException("Host");
+   HttpURLConnection c=network.open(url);active=c;
+   try{
+    if(closed)throw new IOException("Stopped");
+    c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(7000);c.setReadTimeout(9000);
+    c.setRequestProperty("Range","bytes="+start+"-"+end);
+    c.setRequestProperty("Accept-Encoding","identity");
+    c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36");
+    int code=c.getResponseCode();
+    if(code==301||code==302||code==303||code==307||code==308){
+     String to=c.getHeaderField("Location");if(to==null)throw new IOException("Redirect");
+     url=new URL(url,to);continue;
+    }
+    if(code!=206)throw new IOException("HTTP "+code);
+    String h=c.getHeaderField("Content-Range");
+    Matcher m=RANGE.matcher(h==null?"":h);
+    if(!m.matches())throw new IOException("Range");
+    long first=Long.parseLong(m.group(1)),last=Long.parseLong(m.group(2)),total=Long.parseLong(m.group(3));
+    if(first!=start||last<first||last>end||total<=last||(length!=-1&&length!=total))throw new IOException("Range");
+    int size=(int)(last-first+1);
+    if(received+size>48L*1024*1024)throw new IOException("Limit");
+    int i=victim;starts[i]=-1;sizes[i]=0;
+    try(DataInputStream in=new DataInputStream(c.getInputStream())){in.readFully(buffers[i],0,size);}
+    if(start==0&&(size<12||buffers[i][4]!='f'||buffers[i][5]!='t'||buffers[i][6]!='y'||buffers[i][7]!='p'))throw new IOException("MP4");
+    length=total;received+=size;starts[i]=start;sizes[i]=size;victim=1-i;return i;
+   }catch(NumberFormatException bad){throw new IOException("Range");}
+   finally{active=null;c.disconnect();}
+  }
+  throw new IOException("Redirects");
+ }
+ synchronized int read(long pos,byte[] dst,int offset,int size)throws IOException{
+  if(closed||pos<0)throw new IOException("Stopped");
+  if(size==0)return 0;
+  if(pos>=length)return -1;
+  int i=0;
+  while(i<2&&(starts[i]<0||pos<starts[i]||pos>=starts[i]+sizes[i]))i++;
+  if(i==2)i=load(pos);
+  int delta=(int)(pos-starts[i]),n=Math.min(size,sizes[i]-delta);
+  System.arraycopy(buffers[i],delta,dst,offset,n);return n;
+ }
+ public void close(){closed=true;HttpURLConnection c=active;if(c!=null)c.disconnect();}
+}

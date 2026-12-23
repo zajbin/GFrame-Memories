@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.21
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-221.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.21.apk
+          echo "dc951702821a588c1a3bedf7abaa0464121465c884c4636c31252427b365ffe8  dist/$apk" | sha256sum -c -
+          gh release create v2.21 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.21" --notes "Android · Long press to choose photos only (default), mixed shuffle, or videos only. Experimental muted previews of up to 60 seconds. Requires partial video access from Google Photos. Live playback remains unverified on Android. HTTP 403 occurred during desktop testing.
+
+          Android · Nhấn giữ để chọn Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Video thử nghiệm tắt tiếng, tối đa 60 giây. Cần máy chủ cho phép đọc từng phần. Chưa xác minh phát trực tiếp trên Android. Môi trường kiểm thử gặp HTTP 403."
+          gh release download v2.21 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"
