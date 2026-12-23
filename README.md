@@ -5,7 +5,7 @@
 | Device | App and download |
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.37](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.36](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.37](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.37-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.37/GWatch-Memories-1.37.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -65,18 +65,18 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
 - **Styles** · Each mode has six styles. Pick a fixed style, shuffle within one mode or choose **Shuffle · 12 styles** to mix Analog and Digital. Tap the photo to advance immediately.
-- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.36, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive photo or video coordinates rounded to four decimal places.
+- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. GWatch 1.37 brings a new icon and separate Watch face, Photo album and Settings screens. Keep your 1.36 watch face. For a first install, open **Settings → Update watch face**. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive photo or video coordinates rounded to four decimal places.
 - **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
-[![Download Wear OS APK v1.36](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.36-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk)
+[![Download Wear OS APK v1.37](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.37-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.37/GWatch-Memories-1.37.apk)
 
 ### Set up your watch
 
 1. Install the **GWatch Memories** APK on the watch and connect the watch to Wi-Fi.
 2. Open the app, install the bundled watch face and select **GWatch Memories** as your watch face.
-3. Enter your shared Google Photos album link or code and tap **Start / Next**.
+3. Open **Photo album**, enter the Google Photos album link or code and tap **Start album**.
 
-**OTA updates** · Open GWatch Memories → **Check for updates**. After installation, if **Update watch face** appears, tap it and confirm to apply the new face.
+**OTA updates** · Open GWatch Memories → **Settings → Check for updates**. After installation, if **Update watch face** appears, tap it and confirm to apply the new face.
 
 [Wear OS guide](wear/README.md)
 
