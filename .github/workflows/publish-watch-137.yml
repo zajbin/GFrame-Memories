@@ -1,0 +1,25 @@
+name: Publish GWatch 1.37
+on:
+  push:
+    branches: [publish-gwatch-137]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GWatch-Memories-1.37.apk
+          echo "6e331f16fd6c5376356cef539e3b73bc21ce02fc432424d244f96311391e3095  $apk" | sha256sum -c -
+          gh release create wear-v1.37 "$apk" --latest=false --target 45f1c3d2a69d0a188ff7c50bdc08e2b006aed798 --title "GWatch Memories v1.37" --notes "Wear OS · Memories 04 icon and neon controls. Separate Watch face, Photo album and Settings screens. Keep your existing 1.36 dial. Photos only. Device testing pending.
+
+          Wear OS · Biểu tượng mới và giao diện 04. Tách Mặt đồng hồ, Album ảnh và Cài đặt. Giữ nguyên mặt v1.36 và 12 kiểu hiển thị. Chỉ hỗ trợ ảnh. Chưa kiểm thử trên đồng hồ thật."
+          mkdir verify
+          gh release download wear-v1.37 -p "$apk" -D verify
+          echo "6e331f16fd6c5376356cef539e3b73bc21ce02fc432424d244f96311391e3095  verify/$apk" | sha256sum -c -
