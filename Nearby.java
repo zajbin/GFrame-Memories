@@ -15,7 +15,7 @@ final class Nearby {
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(4000);c.setReadTimeout(5000);c.setInstanceFollowRedirects(false);
   c.setRequestProperty("Accept-Encoding","gzip");
-  c.setRequestProperty("User-Agent","GFrameMemories/2.33 (github.com/zajbin/GFrame-Memories)");
+  c.setRequestProperty("User-Agent","GFrameMemories/2.34 (github.com/zajbin/GFrame-Memories)");
   try{
    if(c.getResponseCode()!=200)throw new IOException();
    try(InputStream raw=c.getInputStream();InputStream in="gzip".equalsIgnoreCase(c.getContentEncoding())?new GZIPInputStream(raw):raw){

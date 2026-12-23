@@ -32,8 +32,19 @@ public class Main extends Activity{
  GradientDrawable box(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(16));return d;}
  final ThreadPoolExecutor places=new ThreadPoolExecutor(0,1,10,TimeUnit.SECONDS,
    new ArrayBlockingQueue<Runnable>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
- protected void onDestroy(){places.shutdownNow();super.onDestroy();}
- void cancel(){if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();generation++;if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
+ final BoundedLookup geocoder=new BoundedLookup();
+ volatile String lastLookup="";
+ volatile boolean resolving;
+ void finishLookup(String msg){
+  lastLookup=msg;addressDiagnostic=msg;resolving=false;
+ }
+ protected void onDestroy(){geocoder.close();places.shutdownNow();super.onDestroy();}
+ void cancel(){if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();generation++;
+ if(resolving){
+  resolving=false;
+  addressDiagnostic=tr("Lookup stopped when leaving playback","Đã dừng tra cứu khi rời trình chiếu");
+ }
+ if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
 
  float[] faces(Bitmap photo){
 
@@ -143,7 +154,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.33",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.34",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -170,7 +181,7 @@ public class Main extends Activity{
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
  "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  go.setOnClickListener(x->{
  String s=input.getText().toString().trim();
@@ -591,6 +602,7 @@ public class Main extends Activity{
  void locate(String src,float[] gps,Motion target,int id,int seq,String day,Disk.Shot shot){
  File video=shot==null?null:shot.clip;
  if(video==null&&Build.VERSION.SDK_INT<24)return;
+ if(resolving){resolving=false;addressDiagnostic=tr("Media changed during lookup","Đã đổi nội dung khi đang tra cứu");}
  places.execute(()->{
  try{
  if(generation!=id||target.index!=seq)return;
@@ -623,27 +635,34 @@ public class Main extends Activity{
  if(!local.isEmpty())h.post(()->{if(generation==id&&target.index==seq){target.caption=day+"\n"+local;target.invalidate();}});
  if(generation!=id||target.index!=seq)return;
  final String kind=shot==null?tr("Photo · ","Ảnh · "):tr("Video · ","Video · ");
- boolean available=android.location.Geocoder.isPresent();
+ resolving=true;
  addressDiagnostic=kind+tr("Looking up details","Đang tra địa chỉ chi tiết");
  double lat=Math.round(gps[0]*10000d)/10000d,lon=Math.round(gps[1]*10000d)/10000d;
  Locale vn=new Locale("vi","VN");
- Place place=new Place();
+ final Place candidate=new Place();
  boolean knownVN=!local.isEmpty();
  Locale primary=vi||knownVN?vn:Locale.ENGLISH;
- int hits=available?lookup(place,lat,lon,primary,knownVN):-1;
+ Integer count=geocoder.run(()->{
+  if(!android.location.Geocoder.isPresent())return -1;
+  int first=lookup(candidate,lat,lon,primary,knownVN);
+  if(!Thread.currentThread().isInterrupted()&&generation==id&&target.index==seq&&candidate.missingDetail(local)){
+   int other=lookup(candidate,lat,lon,primary==vn?Locale.ENGLISH:vn,knownVN);
+   if(other>0)return Math.max(0,first)+other;
+   if(other<0&&first==0)return -1;
+  }
+  return first;
+ },2000);
  if(generation!=id||target.index!=seq)return;
- if(available&&place.missingDetail(local)){
-  int other=lookup(place,lat,lon,primary==vn?Locale.ENGLISH:vn,knownVN);
-  if(other>0)hits=Math.max(0,hits)+other;
-  else if(other<0&&hits==0)hits=-1;
- }
- if(generation!=id||target.index!=seq)return;
+ // A late worker can only mutate its own discarded candidate.
+ Place place=count==null?new Place():candidate;
+ int hits=count==null?-1:count;
+ String source=kind+(count==null?tr("Android busy or timed out · ","Android bận hoặc quá 2 giây · "):"");
  String detail=place.detail(local.isEmpty()?place.adminLabel():local);
- addressDiagnostic=kind+(hits<0?tr("Address service error","Lỗi dịch vụ tra địa chỉ"):
+ String outcome=source+(hits<0?tr("Address service error","Lỗi dịch vụ tra địa chỉ"):
   hits==0?tr("No addresses returned","Dịch vụ không trả về địa chỉ"):
   hits+tr(" results · "," kết quả · ")+(detail.isEmpty()?tr("No usable details","Không lọc được đường hoặc địa danh"):tr("Details found","Đã có địa chỉ chi tiết")));
  if(detail.isEmpty()){
-  addressDiagnostic=kind+tr("Checking OpenFreeMap","Đang tra OpenFreeMap");
+  addressDiagnostic=source+tr("Checking OpenFreeMap","Đang tra OpenFreeMap");
   try{
    String nearby=Nearby.find(lat,lon);
    if(generation!=id||target.index!=seq)return;
@@ -652,12 +671,14 @@ public class Main extends Activity{
     place.poi=tr("Near ","Gần ")+nearby;
     detail=place.detail(admin);
    }
-   addressDiagnostic=kind+(detail.isEmpty()?tr("OpenFreeMap · No nearby name","OpenFreeMap · Không có tên đủ gần"):tr("OpenFreeMap · Nearby name found","OpenFreeMap · Đã tìm thấy tên gần đây"));
+   outcome=source+(detail.isEmpty()?tr("OpenFreeMap · No nearby name","OpenFreeMap · Không có tên đủ gần"):tr("OpenFreeMap · Nearby name found","OpenFreeMap · Đã tìm thấy tên gần đây"));
   }catch(IOException|RuntimeException err){
    if(generation!=id||target.index!=seq)return;
-   addressDiagnostic=kind+tr("OpenFreeMap unavailable","Không tải hoặc đọc được OpenFreeMap");
+   outcome=source+tr("OpenFreeMap unavailable","Không tải hoặc đọc được OpenFreeMap");
   }
  }
+ if(generation!=id||target.index!=seq)return;
+ finishLookup(outcome);
  if(!local.isEmpty()&&detail.isEmpty())return;
  String label=place.grouped(local.isEmpty()?place.adminLabel():local);
  if(label.isEmpty())return;
@@ -667,6 +688,7 @@ public class Main extends Activity{
  String title=day+"\n"+label;
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
  }catch(Exception ignored){
+  if(resolving&&generation==id&&target.index==seq)finishLookup(tr("Detail lookup failed","Tra địa chỉ chi tiết thất bại"));
   if(shot!=null&&generation==id&&target.index==seq&&shot.videoPlace.isEmpty())
    videoDiagnostic=Float.isNaN(gps[0])?videoError(ignored):tr("Address lookup failed","Tra địa chỉ thất bại");
  }
@@ -819,4 +841,17 @@ public class Main extends Activity{
    if(age<30000)postInvalidateOnAnimation();
   }
  }
+}
+
+final class BoundedLookup {
+ private final ThreadPoolExecutor worker=new ThreadPoolExecutor(0,1,10,TimeUnit.SECONDS,
+   new SynchronousQueue<Runnable>(),new ThreadPoolExecutor.AbortPolicy());
+ <T> T run(Callable<T> job,long millis)throws InterruptedException{
+  Future<T> result;
+  try{result=worker.submit(job);}catch(RejectedExecutionException busy){return null;}
+  try{return result.get(millis,TimeUnit.MILLISECONDS);}
+  catch(TimeoutException|ExecutionException unavailable){return null;}
+  finally{result.cancel(true);}
+ }
+ void close(){worker.shutdownNow();}
 }
