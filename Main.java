@@ -154,7 +154,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.34",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.35",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -674,7 +674,7 @@ public class Main extends Activity{
    outcome=source+(detail.isEmpty()?tr("OpenFreeMap · No nearby name","OpenFreeMap · Không có tên đủ gần"):tr("OpenFreeMap · Nearby name found","OpenFreeMap · Đã tìm thấy tên gần đây"));
   }catch(IOException|RuntimeException err){
    if(generation!=id||target.index!=seq)return;
-   outcome=source+tr("OpenFreeMap unavailable","Không tải hoặc đọc được OpenFreeMap");
+   outcome=source+"OpenFreeMap · "+(err instanceof IOException?err.getMessage():Nearby.reason(err));
   }
  }
  if(generation!=id||target.index!=seq)return;

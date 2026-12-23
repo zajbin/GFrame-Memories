@@ -15,14 +15,14 @@ final class Nearby {
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(4000);c.setReadTimeout(5000);c.setInstanceFollowRedirects(false);
   c.setRequestProperty("Accept-Encoding","gzip");
-  c.setRequestProperty("User-Agent","GFrameMemories/2.34 (github.com/zajbin/GFrame-Memories)");
+  c.setRequestProperty("User-Agent","GFrameMemories/2.35 (github.com/zajbin/GFrame-Memories)");
   try{
-   if(c.getResponseCode()!=200)throw new IOException();
+   int status=c.getResponseCode();if(status!=200)throw new IOException("HTTP "+status);
    try(InputStream raw=c.getInputStream();InputStream in="gzip".equalsIgnoreCase(c.getContentEncoding())?new GZIPInputStream(raw):raw){
     ByteArrayOutputStream out=new ByteArrayOutputStream();
     byte[] b=new byte[8192];int n;
     while((n=in.read(b))!=-1){
-     if(Thread.currentThread().isInterrupted()||out.size()+n>cap)throw new IOException();
+     if(Thread.currentThread().isInterrupted()||out.size()+n>cap)throw new IOException("Size");
      out.write(b,0,n);
     }
     return out.toByteArray();
@@ -30,9 +30,21 @@ final class Nearby {
   }finally{c.disconnect();}
  }
  static String template(String json)throws IOException{
-  Matcher m=Pattern.compile(Pattern.quote(ROOT)+"/[A-Za-z0-9_-]+/\\{z}/\\{x}/\\{y}\\.pbf").matcher(json);
-  if(!m.find())throw new IOException();
+  // Quote every placeholder literally. ICU rejects unescaped closing braces.
+  Matcher m=Pattern.compile(Pattern.quote(ROOT+"/")+"[A-Za-z0-9_-]+"+Pattern.quote("/{z}/{x}/{y}.pbf")).matcher(json);
+  if(!m.find())throw new IOException("Template");
   return m.group();
+ }
+ static String stage=""; 
+ static String lastError="";
+ static String reason(Exception e){
+  if(e instanceof java.net.SocketTimeoutException)return "Timeout";
+  if(e instanceof java.net.UnknownHostException)return "DNS";
+  if(e instanceof javax.net.ssl.SSLException)return "TLS";
+  if(e instanceof java.util.zip.ZipException)return "GZIP";
+  String m=e.getMessage();
+  if(m!=null&&m.matches("HTTP [0-9]+|Template|Size"))return m;
+  return e.getClass().getSimpleName();
  }
  final double x,y,scale;
  String road="",poi="";
@@ -47,18 +59,29 @@ final class Nearby {
   if(Math.abs(lat)>85||Math.abs(lon)>=180)return "";
   Nearby map=new Nearby(lat,lon);
   long now=System.currentTimeMillis();
-  if(now<retry)throw new IOException();
+  if(now<retry)throw new IOException(lastError);
   try{
    if(now>=expires){
+    stage="TileJSON";
     template=template(new String(get(ROOT,262144),"UTF-8"));
     expires=now+86400000L;
    }
    String key=template.replace("{z}","14").replace("{x}",""+(int)map.x).replace("{y}",""+(int)map.y);
    if(!key.equals(cached)){
-    tile=get(key,2097152);cached=key;
+    stage="PBF";
+    byte[] fresh=get(key,2097152);
+    stage="Decode";
+    String result=map.read(fresh);
+    tile=fresh;cached=key;return result;
    }
-   return map.read(tile);
-  }catch(IOException bad){retry=now+60000;expires=0;throw bad;}
+   stage="Decode";return map.read(tile);
+  }catch(IOException|RuntimeException bad){
+   lastError=stage+" · "+reason(bad);
+   retry=System.currentTimeMillis()+10000;
+   if("TileJSON".equals(stage)||"HTTP 404".equals(reason(bad)))expires=0;
+   if("Decode".equals(stage)){cached="";tile=null;}
+   throw new IOException(lastError,bad);
+  }
  }
  // Bounded protobuf reader for the two relevant vector layers.
  static final class Buf {
