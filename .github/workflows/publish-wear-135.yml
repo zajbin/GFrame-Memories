@@ -1,0 +1,26 @@
+name: Publish GWatch Memories 1.35
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-wear-135.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check APK, release and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GWatch-Memories-1.35.apk
+          echo "328ff391cc015a623f95889f2bd2d26633f8968bc1098d074a9f804d298eea0c  dist/$apk" | sha256sum -c -
+          gh release create wear-v1.35 "dist/$apk" --target "$GITHUB_SHA" --latest=false --title "GWatch Memories v1.35" --notes "Shuffle all 12 styles or stay in one mode. New styles are prepared while hidden. Adjusted Analog time, smaller Digital digits and aligned date and battery. After OTA open GWatch Memories and tap Update watch face.
+
+          Chọn Ngẫu nhiên · 12 kiểu để dùng cả Analog và Digital. Chuẩn bị mẫu mới khi mặt cũ đã ẩn. Hạ giờ Analog, thu nhỏ số Digital và căn đều ngày, pin. Sau OTA mở GWatch Memories và nhấn Cập nhật mặt đồng hồ."
+          gh release download wear-v1.35 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

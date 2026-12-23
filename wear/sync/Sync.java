@@ -29,22 +29,24 @@ public class Sync extends Activity {
  public void onCreate(Bundle b){
  super.onCreate(b);ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xff00171c);box=new LinearLayout(this);box.setOrientation(1);
  box.setPadding(dp(23),dp(30),dp(23),dp(40));scroll.addView(box);setContentView(scroll);
- label("GWatch Memories 1.34",16,0xff65efcc);
+ label("GWatch Memories 1.35",16,0xff65efcc);
  button(tr("Cập nhật mặt đồng hồ","Update watch face"),()->startActivity(new Intent(this,Install.class)),0xff65efcc);install=(Button)box.getChildAt(box.getChildCount()-1);
  RadioGroup modes=new RadioGroup(this);
  RadioButton digital=new RadioButton(this),analog=new RadioButton(this);
  digital.setId(View.generateViewId());analog.setId(View.generateViewId());
  digital.setText("Digital");analog.setText("Analog");
- for(RadioButton choice:new RadioButton[]{digital,analog}){
+ RadioButton mix=new RadioButton(this);
+ mix.setId(View.generateViewId());mix.setText(tr("Ngẫu nhiên · 12 kiểu","Shuffle · 12 styles"));
+ for(RadioButton choice:new RadioButton[]{digital,analog,mix}){
   choice.setTextColor(0xffffffff);choice.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff65efcc));
   modes.addView(choice);
  }
  box.addView(modes);
- modes.check(Analog.enabled(this)?analog.getId():digital.getId());
+ modes.check(Style.mixed(this)?mix.getId():Analog.enabled(this)?analog.getId():digital.getId());
  String[] names={tr("Ngẫu nhiên","Random"),"01 Neon","02 Cyber","03 Dot Cyan","04 Dot Green","05 Outline","06 Minimal"};
  button("",()->{},0xff164248);
  Button style=(Button)box.getChildAt(box.getChildCount()-1);
- Runnable title=()->style.setText(tr("Kiểu · ","Style · ")+names[Style.setting(this,Analog.enabled(this))]);
+ Runnable title=()->{style.setVisibility(Style.mixed(this)?View.GONE:View.VISIBLE);style.setText(tr("Kiểu · ","Style · ")+names[Style.setting(this,Analog.enabled(this))]);};
  title.run();
  style.setOnClickListener(v->{
   boolean a=Analog.enabled(this);
@@ -54,12 +56,13 @@ public class Sync extends Activity {
   }).show();
  });
  modes.setOnCheckedChangeListener((group,id)->{
-  boolean on=id==analog.getId();
-  if(on&&(!Install.present(this)||Fetch.active==null)){
+  boolean shuffle=id==mix.getId();
+  boolean on=id==analog.getId()||(shuffle&&new java.util.Random().nextBoolean());
+  if((shuffle||on)&&(!Install.present(this)||Fetch.active==null)){
    group.check(digital.getId());
    Toast.makeText(this,tr("Cập nhật mặt và bật album trước","Update face and start album first"),Toast.LENGTH_LONG).show();return;
   }
-  getSharedPreferences("dial_style",0).edit().putBoolean("analog",on).apply();
+  getSharedPreferences("dial_style",0).edit().putBoolean("analog",on).putBoolean("mixed",shuffle).apply();
   title.run();Style.change(this,on);Analog.reset();
   if(Fetch.active!=null)Fetch.active.cancel();
   Analog.refresh(this);Recover.send(this);

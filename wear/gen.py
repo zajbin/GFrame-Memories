@@ -1,13 +1,13 @@
 from pathlib import Path
 p=Path('face/res/raw/watchface.xml')
-s=Path('face/base.xml').read_text().replace('ff91dca0','ffffffff')
+s=Path('face/base.xml').read_text().replace('ff91dca0','ffffffff').replace('x="254" y="409"','x="254" y="404"')
 a=s.index('<Group name="time"');b=s.index('<Group name="ambientTime"')
 fonts=[]
 def part(k,side,x,w,source):
  f='cy'+str(k)+side
- return f'<PartText x="{x}" y="313" width="{w}" height="96"><Text align="CENTER"><BitmapFont family="{f}" size="96"><Template>%s<Parameter expression="[{source}]"/></Template></BitmapFont></Text></PartText>'
+ return f'<PartText x="{x}" y="313" width="{w}" height="96"><Text align="CENTER"><BitmapFont family="{f}" size="77"><Template>%s<Parameter expression="[{source}]"/></Template></BitmapFont></Text></PartText>'
 def dial(k):
- return part(k,'h',74,136,'HOUR_0_23_Z')+f'<PartImage x="210" y="313" width="30" height="96"><Image resource="cy{k}h10"/></PartImage>'+part(k,'h' if k in (3,4) else 'm',240,136,'MINUTE_Z')
+ return part(k,'h',98,121,'HOUR_0_23_Z')+f'<PartImage x="213" y="323" width="24" height="77"><Image resource="cy{k}h10"/></PartImage>'+part(k,'h' if k in (3,4) else 'm',231,121,'MINUTE_Z')
 for k in range(1,7):
  for side in ('h' if k in (3,4) else 'hm'):
   f='cy'+str(k)+side

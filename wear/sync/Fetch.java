@@ -123,14 +123,15 @@ public class Fetch extends Service {
  boolean analog=Analog.enabled(c);
  if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){
   cancel();gate.off(now);
-  if(analog){Analog.reset();Analog.refresh(c);}
+  Style.hide(c);
+  if(analog||Analog.enabled(c)){Analog.reset();Analog.refresh(c);}
   return;
  }
  if(!Intent.ACTION_SCREEN_ON.equals(i.getAction())){
   if(analog&&Analog.session.sent<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
   return;
  }
- Style.change(c,analog);
+ Style.rotation.wake();
  boolean ready;
  synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
  if(analog){Analog.wake(Fetch.this,gate.wake(now,ready));if(!ready)fill();return;}

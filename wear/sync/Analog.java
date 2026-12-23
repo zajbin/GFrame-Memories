@@ -152,7 +152,11 @@ public class Analog extends ComplicationProviderService {
   p.setTypeface(Typeface.DEFAULT_BOLD);
   String time=String.format(Locale.US,"%02d:%02d",now.get(Calendar.HOUR_OF_DAY),minute);
   int level=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+  // 2px requested drop plus a fixed rim allowance per atlas, so digits never jump between minutes.
+  int rim=k==1?0:(k==3||k==4)?1:k==5?3:2;
+  c.save();c.translate(0,2+rim);
   if(k==1)edge(c,p,time,106,32,0);else digits(c,time,p);
+  c.restore();
   edge(c,p,String.format(Locale.US,"%1$td/%1$tm",now),74,25,-1);
   if(level>=0&&level<=100)edge(c,p,level+"%",54,21,1);
   c.restore();
@@ -207,6 +211,7 @@ public class Analog extends ComplicationProviderService {
   ComplicationData.Builder data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b));
   if(showingPhoto)data.setTapAction(Photos.tap(this));
   m.updateComplicationData(id,data.build());
+  if(showingPhoto&&session.sent>=0)Style.photo(this);
   // Start once after submitting the clock, never on SCREEN_ON or repeated refresh.
   Fetch f=Fetch.active;
   if(f!=null&&session.pending()&&getSystemService(PowerManager.class).isInteractive()
