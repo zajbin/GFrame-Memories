@@ -4,7 +4,7 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.28](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.28-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.28/GFrame-Memories-2.28.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.29](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.29-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.29/GFrame-Memories-2.29.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.36](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v2.28](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.28-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.28/GFrame-Memories-2.28.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.29](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.29-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.29/GFrame-Memories-2.29.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
