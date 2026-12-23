@@ -1,0 +1,30 @@
+name: Publish GFrame Memories 2.27
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-227.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.27.apk
+          echo "5077cc5fe057496a91087e2e25f0a52d823d2e1bc042471ace630200ee696c7e  dist/$apk" | sha256sum -c -
+          B="$ANDROID_HOME/build-tools/34.0.0"
+          "$B/apksigner" verify --print-certs "dist/$apk" | grep -F '63d945d97469b948908f970ecb7d678c7a0696dcae2b57936bfce7ea49f8d09f'
+          "$B/aapt" dump badging "dist/$apk" > "$RUNNER_TEMP/info"
+          grep -F "package: name='io.github.terry.gframe' versionCode='38' versionName='2.27'" "$RUNNER_TEMP/info"
+          gh release create v2.27 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.27" --notes "Android · New 04 branding and responsive phone/tablet controls. Date and available location are drawn above video. GPS and address availability depend on the original media and lookup service. Automated tests passed. Physical device testing pending.
+
+          Android · Logo 04, giao diện mới cho điện thoại và máy tính bảng. Sửa lớp ngày và địa điểm bị video che khuất. Địa điểm phụ thuộc dữ liệu GPS và kết quả tra cứu. Đã kiểm thử tự động, chưa thử trên thiết bị thật."
+          gh release download v2.27 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"
