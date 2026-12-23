@@ -4,7 +4,7 @@ import java.io.*;
 import java.net.*;
 import java.util.regex.*;
 
-// One open MP4. Only accept validated partial responses, never the original download.
+// One open MP4. Playback requires partial responses. Metadata may inspect a bounded prefix.
 final class VideoStream implements Closeable {
  static final int BLOCK=512*1024;
  static final Pattern RANGE=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)",Pattern.CASE_INSENSITIVE);
@@ -16,6 +16,7 @@ final class VideoStream implements Closeable {
  long length=-1; volatile long received;
  final byte[][] buffers;
  final boolean metadata;
+ boolean prefixOnly;
  final long deadline=System.nanoTime()+6000000000L;
  final long[] starts={-1,-1};
  final int[] sizes=new int[2];
@@ -56,6 +57,7 @@ final class VideoStream implements Closeable {
   }
  }
  int request(long start)throws IOException{
+  if(prefixOnly)throw new IOException("Prefix");
   long end=Math.min(start+buffers[0].length-1,length<0?Long.MAX_VALUE:length-1);
   for(int redirect=0;redirect<5;redirect++){
    if(metadata&&(received>=524288||System.nanoTime()-deadline>=0))throw new IOException("Limit");
@@ -71,6 +73,26 @@ final class VideoStream implements Closeable {
     if(code==301||code==302||code==303||code==307||code==308){
      String to=c.getHeaderField("Location");if(to==null)throw new IOException("Redirect");
      url=new URL(url,to);continue;
+    }
+    if(metadata&&code==200&&start==0){
+     // Some Google originals ignore Range. Never seek or reopen this response.
+     prefixOnly=true;
+     String raw=c.getHeaderField("Content-Length");
+     long total=raw==null?Long.MAX_VALUE:Long.parseLong(raw);
+     if(total<12)throw new IOException("MP4");
+     byte[] b=buffers[0];
+     int limit=(int)Math.min(total,b.length),used=0;
+     try(InputStream in=c.getInputStream()){
+      while(used<limit){
+       if(closed||owner.isInterrupted())throw new InterruptedIOException();
+       if(System.nanoTime()>=deadline)throw new IOException("Limit");
+       int n=in.read(b,used,limit-used);
+       if(n<=0){if(raw!=null)throw new EOFException();total=used;break;}
+       used+=n;
+      }
+     }
+     if(used<12||b[4]!='f'||b[5]!='t'||b[6]!='y'||b[7]!='p')throw new IOException("MP4");
+     length=total;received=used;starts[0]=0;sizes[0]=used;return 0;
     }
     if(code!=206)throw new IOException("HTTP "+code);
     String h=c.getHeaderField("Content-Range");

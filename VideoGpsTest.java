@@ -15,7 +15,21 @@ class VideoGpsTest {
    for(int i=1;i<8;i++)s.read(i*65536,new byte[1],0,1);
    try{s.read(524288,new byte[1],0,1);throw new AssertionError();}catch(IOException e){ok(s.received==524288);}
   }
-  try{new VideoStream(url,0,u->new VideoTest.Server(u,200));throw new AssertionError();}catch(IOException expected){}
-  System.out.println("PASS: date, GPS, invalid or missing position, metadata cap, full response rejected");
+  for(String file:args){
+   byte[] bytes=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(file));
+   for(boolean known:new boolean[]{true,false}){
+    ByteArrayInputStream in=new ByteArrayInputStream(bytes);
+    try(VideoStream s=new VideoStream(url,0,u->new VideoTest.Server(u,200){
+     public String getHeaderField(String n){return known?String.valueOf(bytes.length):null;}
+     public InputStream getInputStream(){return in;}
+    })){
+     ok(VideoGps.read(null,s,gps));
+     ok(bytes.length-in.available()==Math.min(bytes.length,65536));
+     ok(s.received<=65536);
+    }
+   }
+  }
+  try{new VideoStream(url,18,u->new VideoTest.Server(u,200));throw new AssertionError();}catch(IOException expected){}
+  System.out.println("PASS: date, GPS, invalid or missing position, metadata cap, bounded metadata, full playback response rejected");
  }
 }

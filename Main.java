@@ -143,7 +143,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.28",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.29",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -485,6 +485,16 @@ public class Main extends Activity{
  });worker.start();
  }
  // The resized JPEG can lack GPS. Read only a bounded prefix of the original.
+ String videoError(Exception e){
+ String m=e.getMessage();
+ if(m!=null&&m.matches("HTTP [0-9]{3}"))return tr("Original video · ","Video gốc · ")+m;
+ if("Prefix".equals(m))return tr("GPS unavailable in first 64 KiB","Chưa tìm thấy GPS trong 64 KiB đầu");
+ if("MP4".equals(m))return tr("Unrecognized video header","Không nhận diện được đầu tệp video");
+ if("Range".equals(m))return tr("Invalid byte range","Phạm vi dữ liệu không hợp lệ");
+ if("Host".equals(m))return tr("Unsupported video host","Máy chủ video chưa được hỗ trợ");
+ if("Limit".equals(m)||e instanceof java.net.SocketTimeoutException)return tr("Metadata time or size limit","Quá thời gian hoặc giới hạn đọc dữ liệu");
+ return tr("Cannot read video metadata","Không đọc được dữ liệu video");
+ }
  static boolean originalGps(String src,float[] gps)throws IOException{
  if(!src.matches("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+"))return false;
  HttpURLConnection c=Album.open(src+"=d",true,true);
@@ -570,7 +580,7 @@ public class Main extends Activity{
   try(VideoStream metadata=new VideoStream(src,0)){
    if(!VideoGps.read(null,metadata,gps)){
     if(generation==id&&target.index==seq)videoDiagnostic=metadata.failure==null?
-     tr("No readable GPS tag","Không đọc được thẻ GPS"):tr("Original metadata unavailable","Không tải được dữ liệu gốc");
+     tr("No readable GPS tag","Không đọc được thẻ GPS"):videoError(metadata.failure);
     return;
    }
   }
@@ -607,7 +617,7 @@ public class Main extends Activity{
  h.post(()->{if(generation==id&&target.index==seq){target.caption=title;target.invalidate();}});
  }catch(Exception ignored){
   if(shot!=null&&generation==id&&target.index==seq&&shot.videoPlace.isEmpty())
-   videoDiagnostic=Float.isNaN(gps[0])?tr("Cannot access original metadata","Không truy cập được dữ liệu gốc"):tr("Address lookup failed","Tra địa chỉ thất bại");
+   videoDiagnostic=Float.isNaN(gps[0])?videoError(ignored):tr("Address lookup failed","Tra địa chỉ thất bại");
  }
  });
  }

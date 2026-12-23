@@ -90,6 +90,7 @@ final class VideoGps {
  }
  static boolean read(File file,VideoStream remote,float[] gps){
   if(remote!=null&&atoms(null,remote,gps))return true;
+  if(remote!=null&&remote.prefixOnly)return false;
   MediaMetadataRetriever r=new MediaMetadataRetriever();
   try{
    if(remote==null)r.setDataSource(file.getAbsolutePath());
