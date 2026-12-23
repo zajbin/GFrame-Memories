@@ -1,0 +1,25 @@
+name: Publish GFrame 2.31
+on:
+  push:
+    branches: [publish-gframe-231]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.31.apk
+          echo "6f00051e50c8a32b49216a71679d039b03047f782b8aaaffd01b8e5d6e4b1cf7  $apk" | sha256sum -c -
+          gh release create v2.31 "$apk" --target 970ad601068328c4a214fcfd80837d6feed9e241 --title "GFrame Memories v2.31" --notes "Mixed mode shows at least 10 photos before each video. Photos keep playing until a clip is ready. Background downloads prioritize photos.
+
+          Chế độ Hình và video ngẫu nhiên chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa sẵn sàng, ứng dụng tiếp tục chiếu ảnh. Tải nền song song, ưu tiên ảnh."
+          mkdir verify
+          gh release download v2.31 -p "$apk" -D verify
+          echo "6f00051e50c8a32b49216a71679d039b03047f782b8aaaffd01b8e5d6e4b1cf7  verify/$apk" | sha256sum -c -
