@@ -7,7 +7,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 | Device | App | Direct download |
 | --- | --- | --- |
 | Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.20](https://github.com/zajbin/GFrame-Memories/releases/download/v2.20/GFrame-Memories-2.20.apk) |
-| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.35](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.35/GWatch-Memories-1.35.apk) |
+| Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.36](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
 
@@ -51,10 +51,10 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 - **Compatibility** · A Wear OS watch running Android API 33 or later that allows APK installation.
 - **Away from Wi-Fi** · The watch rotates through saved photos. It downloads up to 100 photos per batch and starts the next batch over Wi-Fi when 10 remain.
 - **Styles** · Each mode has six styles. Pick a fixed style, shuffle within one mode or choose **Shuffle · 12 styles** to mix Analog and Digital. Tap the photo to advance immediately.
-- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.35, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
-- **When you check the time** · The same photo stays if the screen was off for 60 seconds or less. After a longer break, the watch shows the old photo for 2 seconds, then blends into the next one if available.
+- **Photo captions** · The date and available location follow the top curve for five seconds after a photo change. After installing v1.36, open GWatch Memories and tap **Update watch face** and confirm. Start the album and choose **Digital** (default) or **Analog**. Analog shows neon hands for three seconds before the photo fades in. Connect to Wi-Fi to refresh queued photos. Android geocoding may receive rounded photo coordinates.
+- **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
-[![Download Wear OS APK v1.35](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.35-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.35/GWatch-Memories-1.35.apk)
+[![Download Wear OS APK v1.36](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.36-FFAE59?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk)
 
 ### Set up your watch
 
