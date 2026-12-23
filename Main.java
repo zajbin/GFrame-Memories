@@ -182,7 +182,7 @@ public class Main extends Activity{
   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });v.addView(support,-1,dp(50));
- TextView credit=label(tr("Version 2.23","Phiên bản 2.23")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ TextView credit=label(tr("Version 2.24","Phiên bản 2.24")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }

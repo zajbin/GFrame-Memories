@@ -9,6 +9,17 @@ import java.io.*;
 final class Movie implements TextureView.SurfaceTextureListener {
  final FrameLayout root;
  final TextureView view;
+ final View backdrop;
+ int videoWidth,videoHeight;
+ final View.OnLayoutChangeListener resized=(v,l,t,r,b,ol,ot,or,ob)->{
+  if(r-l!=or-ol||b-t!=ob-ot)layoutVideo();
+ };
+ void layoutVideo(){
+  if(stopped||videoWidth<=0||videoHeight<=0||root.getWidth()==0||root.getHeight()==0)return;
+  VideoLayout fit=new VideoLayout(root.getWidth(),root.getHeight(),videoWidth,videoHeight);
+  backdrop.setVisibility(fit.bars?View.VISIBLE:View.GONE);
+  view.setLayoutParams(new FrameLayout.LayoutParams(fit.width,fit.height,Gravity.CENTER));
+ }
  final Handler ui=new Handler(Looper.getMainLooper());
  final HandlerThread thread=new HandlerThread("Preview");
  final Handler bg;
@@ -26,11 +37,16 @@ final class Movie implements TextureView.SurfaceTextureListener {
   this.ready=ready;
   this.root=root;
   thread.start();bg=new Handler(thread.getLooper());
+  backdrop=new View(root.getContext());
+  backdrop.setBackgroundColor(0xff000000);
+  backdrop.setVisibility(View.GONE);
   view=new TextureView(root.getContext());view.setSurfaceTextureListener(this);
  }
  File file;
  void start(File local){
   file=local;
+  root.addOnLayoutChangeListener(resized);
+  root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
   view.setAlpha(0.01f);root.addView(view,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
  }
  void releasePlayer(){
@@ -77,8 +93,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
      ui.post(()->{
       if(stopped)return;
       ready.run();view.setAlpha(1f);
-      double ratio=Math.min(1.0,Math.min(root.getWidth()/(double)w,root.getHeight()/(double)h));
-      view.setLayoutParams(new FrameLayout.LayoutParams((int)(w*ratio),(int)(h*ratio),Gravity.CENTER));
+      videoWidth=w;videoHeight=h;layoutVideo();
      });
      q.start();started=true;
      armEnd();
@@ -95,7 +110,9 @@ final class Movie implements TextureView.SurfaceTextureListener {
   stopped=true;done=true;
   bg.removeCallbacksAndMessages(null);
   bg.post(()->{releasePlayer();if(surface!=null)surface.release();thread.quitSafely();});
+  root.removeOnLayoutChangeListener(resized);
   root.removeView(view);
+  root.removeView(backdrop);
  }
  public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){
   if(stopped)return;

@@ -1,0 +1,26 @@
+name: Publish GFrame Memories 2.24
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-224.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.24.apk
+          echo "6763ca1d527b99953f7f03242127b863b9465e89850521bd5e5fc90e4f3f5fc5  dist/$apk" | sha256sum -c -
+          gh release create v2.24 "dist/$apk" --target "$GITHUB_SHA" --latest --title "GFrame Memories v2.24" --notes "Android · Videos, including 360p clips, now scale to fit the screen without cropping or stretching. Unused space stays black. Smart Loading is unchanged. Six layout cases tested, physical device testing pending.
+
+          Android · Phóng to video kể cả 360p đến mức tối đa, giữ đúng tỷ lệ và toàn bộ khung hình. Phần dư giữ màu đen. Giữ nguyên Smart Loading. Đã kiểm tra sáu trường hợp bố cục, chưa thử trên thiết bị thật."
+          gh release download v2.24 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"
