@@ -77,3 +77,30 @@ jobs:
           path: |
             wear/aligned.apk
             wear/apksigner.jar
+      - name: Sign only with the existing GWatch certificate
+        working-directory: wear
+        env:
+          STORE: ${{ secrets.GWATCH_KEYSTORE_BASE64 || secrets.GFRAME_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.GWATCH_KEYSTORE_PASSWORD || secrets.GFRAME_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$STORE" ] || [ -z "$STORE_PASS" ]; then
+            echo "::notice::Missing release keystore or store password. Unsigned build only."
+            exit 0
+          fi
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$key"
+          unset STORE
+          expected=63d945d97469b948908f970ecb7d678c7a0696dcae2b57936bfce7ea49f8d09f
+          keytool -list -v -keystore "$key" -storepass:env STORE_PASS | tr -d ':' | grep -qi "$expected"
+          apk=GWatch-Memories-1.38.apk
+          java -jar apksigner.jar sign --ks "$key" --ks-pass env:STORE_PASS --key-pass env:STORE_PASS --out "$apk" aligned.apk
+          java -jar apksigner.jar verify --print-certs "$apk" | grep -F "certificate SHA-256 digest: $expected"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('wear/GWatch-Memories-1.38.apk') != ''
+        with:
+          name: signed-watch
+          path: wear/GWatch-Memories-1.38.apk
