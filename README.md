@@ -6,7 +6,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 
 | Device | App | Direct download |
 | --- | --- | --- |
-| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.25](https://github.com/zajbin/GFrame-Memories/releases/download/v2.25/GFrame-Memories-2.25.apk) |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.26](https://github.com/zajbin/GFrame-Memories/releases/download/v2.26/GFrame-Memories-2.26.apk) |
 | Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.36](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
@@ -15,13 +15,15 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download Android APK v2.25](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.25-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.25/GFrame-Memories-2.25.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.26](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.26-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.26/GFrame-Memories-2.26.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
 1. Download the APK above and install it on your Android device.
 2. Open your Google Photos album, tap **Share**, then create or copy its link.
 3. Paste your album link, choose a mode and tap **Play**. Press and hold to change settings.
+
+Videos from newly loaded pages join the current shuffle immediately.
 
 **Playback modes** · Photos only (default), shuffle photos and videos, or videos only. The app caches up to three muted clips and plays completed downloads. Videos up to 40 seconds play in full, those up to a minute split into two parts, and longer videos supply 2–6 excerpts of about 30 seconds. A later part is scheduled six turns after the previous part, counting photos too. Small video-only albums may repeat earlier. All transitions use a 1,100 ms crossfade.
 
@@ -78,7 +80,7 @@ The apps check GitHub for updates at Android startup or during watch Wi-Fi refil
 
 Anyone with a sharing link may be able to view the album. Keep it out of public issues and screenshots. The link is stored in private app preferences. The private cache includes image bytes, URLs and dates. Forgetting or changing the album clears its cache. Android can evict it earlier.
 
-The app uses the Internet and may request permission to install updates. It contacts Google Photos using an unofficial web interface that may change. When the resized copy lacks GPS, the app reads up to 64 KiB from the original. If a photo contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
+The app uses the Internet and may request permission to install updates. It contacts Google Photos using an unofficial web interface that may change. When the resized copy lacks GPS, the app reads up to 64 KiB from the original. Video captions use the album date. When the cached clip lacks GPS, the app requests up to 512 KiB of metadata ranges from the original video. If a photo or video contains GPS metadata, Android's geocoder may send rounded photo coordinates to a location provider. No device location permission is requested. This independent project is unaffiliated with Google.
 
 ## Build and test the Android app
 
