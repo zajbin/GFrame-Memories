@@ -1,0 +1,26 @@
+name: Publish GWatch Memories 1.36
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-wear-136.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, release and compare download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GWatch-Memories-1.36.apk
+          echo "0312c0e59136b774476db62f1f72138c95a9c20b841453b9af060156b3b21f55  dist/$apk" | sha256sum -c -
+          gh release create wear-v1.36 "dist/$apk" --target "$GITHUB_SHA" --latest=false --title "GWatch Memories v1.36" --notes "No WakeLock. Automatic photo and style changes require at least 60 seconds of continuous screen-off time. Manual taps still advance photos. Analog uses nine fade frames over 900 ms and reuses image memory. After OTA, open GWatch Memories and tap Update watch face.
+
+          Bỏ WakeLock. Chỉ tự đổi ảnh và kiểu mặt sau khi màn hình tắt liên tục ít nhất 60 giây. Vẫn có thể chạm để đổi ảnh. Analog dùng 9 khung trong 900 ms và tái sử dụng bộ nhớ ảnh. Sau OTA, mở GWatch Memories và nhấn Cập nhật mặt đồng hồ."
+          gh release download wear-v1.36 -p "$apk" -D "$RUNNER_TEMP"
+          cmp "dist/$apk" "$RUNNER_TEMP/$apk"

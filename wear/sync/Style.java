@@ -19,7 +19,8 @@ public class Style extends ComplicationProviderService {
   boolean a=next>6;
   int value=a?next-6:next;
   (a?analog:digital).value=value;
-  prefs(c).edit().putBoolean("analog",a).putInt("last_"+key(a),value).apply();
+  // Random selections are transient. Persist only a mode change.
+  if((old>6)!=a)prefs(c).edit().putBoolean("analog",a).apply();
   if(!a)Photos.refresh(c,Style.class);
  }
  static String key(boolean a){return a?"hands":"digits";}

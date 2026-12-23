@@ -65,6 +65,20 @@ public class Fetch extends Service {
  }
  long retryAt;
  final WakeGate gate=new WakeGate();
+ boolean screenOff,seenWake;
+ boolean stalePhoto;
+ // Handler never wakes a sleeping CPU. Recheck elapsed time on resume.
+ void rotateIfDue(long now){
+  if(dead||!gate.rotate(now))return;
+  int old=Style.active(this);
+  Style.hide(this);
+  int next=Style.active(this);
+  if(old!=next&&(old>6||next>6)&&(screenOff||next<=6))Analog.refresh(this);
+ }
+ final Runnable hiddenStyle=()->{
+  if(screenOff&&!getSystemService(PowerManager.class).isInteractive())
+   rotateIfDue(SystemClock.elapsedRealtime());
+ };
 
  Bitmap prepared;
  long preparedHead;
@@ -122,16 +136,30 @@ public class Fetch extends Service {
  long now=SystemClock.elapsedRealtime();
  boolean analog=Analog.enabled(c);
  if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){
-  cancel();gate.off(now);
-  Style.hide(c);
-  if(analog||Analog.enabled(c)){Analog.reset();Analog.refresh(c);}
+  if(!gate.off(now))return;
+  screenOff=true;Recover.cancelRetry();
+  stalePhoto=prepared!=null||captionUntil>0;
+  cancel(false);
+  if(analog){
+   boolean restoreClock=Analog.showingPhoto;
+   Analog.reset();
+   if(restoreClock)Analog.refresh(c);
+  }
+  main.postDelayed(hiddenStyle,WakeGate.MIN_OFF);
   return;
  }
  if(!Intent.ACTION_SCREEN_ON.equals(i.getAction())){
   if(analog&&Analog.session.sent<0&&getSystemService(PowerManager.class).isInteractive())Analog.refresh(c);
   return;
  }
+ if(!screenOff&&seenWake)return;
+ seenWake=true;screenOff=false;
+ main.removeCallbacks(hiddenStyle);
+ rotateIfDue(now);
+ analog=Analog.enabled(c);
  Style.rotation.wake();
+ if(stalePhoto&&!analog)Recover.send(c);
+ stalePhoto=false;
  boolean ready;
  synchronized(Fetch.class){ready=link!=null&&disk(Fetch.this).count>1;}
  if(analog){Analog.wake(Fetch.this,gate.wake(now,ready));if(!ready)fill();return;}
@@ -142,7 +170,7 @@ public class Fetch extends Service {
  final BroadcastReceiver dialUpdate=new BroadcastReceiver(){public void onReceive(Context c,Intent intent){if(intent.getData()!=null&&Install.FACE.equals(intent.getData().getSchemeSpecificPart()))Recover.send(c);}};
  public IBinder onBind(Intent i){return null;}
  public void onCreate(){
- super.onCreate();active=this;
+ super.onCreate();active=this;Style.rotation.clear();Style.rotation.wake();
  NotificationManager nm=getSystemService(NotificationManager.class);
  nm.createNotificationChannel(new NotificationChannel("frame","GWatch Memories",NotificationManager.IMPORTANCE_LOW));
  startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GWatch Memories").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
@@ -164,7 +192,7 @@ public class Fetch extends Service {
  if(manual)advance();else{if(disk(this).count>0)Recover.send(this);fill();}
  return START_STICKY;
  }
- public void onDestroy(){Analog.reset();Analog.refresh(this);synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
+ public void onDestroy(){main.removeCallbacks(hiddenStyle);Analog.reset();Analog.refresh(this);synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
  void advance(){
  if(link==null||dead)return;
  try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}

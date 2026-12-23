@@ -4,12 +4,16 @@ import android.os.*;
 public class Recover extends BroadcastReceiver {
  static final Handler UI=new Handler(Looper.getMainLooper());
  static Runnable retry;
+ static void cancelRetry(){
+  if(retry!=null)UI.removeCallbacks(retry);
+  retry=null;
+ }
  static void send(Context ctx){
  Context c=ctx.getApplicationContext();
  if(retry!=null)UI.removeCallbacks(retry);
  int seq=Photos.delivered;
  retry=new Runnable(){int n=0;public void run(){
- if(Photos.delivered!=seq)return;
+ if(Photos.delivered!=seq||(n>0&&!c.getSystemService(PowerManager.class).isInteractive()))return;
  Photos.refresh(c);
  if(n<3)UI.postDelayed(this,new long[]{1200,3500,8000}[n++]);
  }};

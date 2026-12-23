@@ -18,7 +18,8 @@ public class NeonTest {
    s.reset();
    if(s.firstFrame(submit+5000)||s.pending()||s.advance)throw new AssertionError();
   }
-  if(Neon.KEEP!=8000)throw new AssertionError();
+  if(Neon.FRAMES!=9||Neon.frameDelay(0)!=0||Neon.frameDelay(8)!=900)throw new AssertionError();
+  for(int i=1;i<9;i++)if(Neon.frameDelay(i)<=Neon.frameDelay(i-1))throw new AssertionError();
   System.out.println("Neon OK");
  }
 }

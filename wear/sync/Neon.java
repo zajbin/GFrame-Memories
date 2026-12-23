@@ -1,7 +1,8 @@
 package io.github.terry.gframe;
 
 final class Neon {
- static final long KEEP=8000;
+ static final int FRAMES=9;
+ static long frameDelay(int i){return Math.round(FADE*i/(double)(FRAMES-1));}
  static final class Session {
   long wake=-1, sent=-1;
   boolean advance;
