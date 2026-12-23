@@ -15,8 +15,11 @@ class VideoGpsTest {
    for(int i=1;i<8;i++)s.read(i*65536,new byte[1],0,1);
    try{s.read(524288,new byte[1],0,1);throw new AssertionError();}catch(IOException e){ok(s.received==524288);}
   }
-  for(String file:args){
-   byte[] bytes=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(file));
+  for(int i=-1;i<args.length;i++){
+   byte[] bytes=i>=0?java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[i])):
+    GeoBoxTest.pack(GeoBoxTest.box("ftyp",GeoBoxTest.str("isom")),
+     GeoBoxTest.box("moov",GeoBoxTest.box("udta",GeoBoxTest.box("©xyz",GeoBoxTest.pack(0,GeoBoxTest.str("+10.2500+106.7500/"))))),
+     GeoBoxTest.box("mdat",new byte[100000]));
    for(boolean known:new boolean[]{true,false}){
     ByteArrayInputStream in=new ByteArrayInputStream(bytes);
     try(VideoStream s=new VideoStream(url,0,u->new VideoTest.Server(u,200){
