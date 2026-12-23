@@ -246,9 +246,9 @@ public class Fetch extends Service {
  if(page.bag.isEmpty())page.bag.addAll(page.all);
  int i=page.rng.nextInt(page.bag.size());if(page.bag.size()>1&&page.bag.get(i).url.equals(last))i=(i+1)%page.bag.size();
  Album.Item item=page.bag.remove(i);String src=item.url;byte[] data;
- try{data=download(src);failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
+ String caption;try{Downloaded result=download(src,item.day);data=result.data;caption=result.caption;failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
  if(dead||gen!=generation)return;
- String caption=Memory.describe(this,item,data);
+
  last=src;picked++;
  synchronized(Fetch.class){
  if(gen!=generation||dead)return;
@@ -258,19 +258,23 @@ public class Fetch extends Service {
  }
  }finally{Album.network.remove();cm.unregisterNetworkCallback(cb);}
  }
- byte[] download(String src)throws Exception{
+ static final class Downloaded {
+  final byte[] data;final String caption;
+  Downloaded(byte[] data,String caption){this.data=data;this.caption=caption;}
+ }
+ Downloaded download(String src,String day)throws Exception{
  HttpURLConnection h=Album.open(src+"=w360-h360-c",true);
  try(InputStream in=h.getInputStream()){
  ByteArrayOutputStream raw=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
  while((n=in.read(buf))!=-1){if(raw.size()+n>750000)throw new IOException();raw.write(buf,0,n);}
- byte[] bytes=raw.toByteArray();BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+ byte[] bytes=raw.toByteArray();String caption=Caption.from(day,bytes);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
  BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(o.outWidth<=0||o.outHeight<=0||o.outWidth>1024||o.outHeight>1024)throw new IOException();
  if(o.outWidth!=360||o.outHeight!=360||bytes.length>100000||!"image/jpeg".equals(o.outMimeType)){
  o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;Bitmap b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(b==null)throw new IOException();
  Bitmap dst=Bitmap.createBitmap(360,360,Bitmap.Config.RGB_565);int w=b.getWidth(),h0=b.getHeight(),d=Math.min(w,h0);new Canvas(dst).drawBitmap(b,new Rect((w-d)/2,(h0-d)/2,(w+d)/2,(h0+d)/2),new Rect(0,0,360,360),new Paint(2));b.recycle();raw.reset();if(!dst.compress(Bitmap.CompressFormat.JPEG,78,raw))throw new IOException();dst.recycle();bytes=raw.toByteArray();
  }
 
- return bytes;
+ return new Downloaded(bytes,caption);
  }finally{h.disconnect();}
  }
 }
