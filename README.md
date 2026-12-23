@@ -6,7 +6,7 @@ Choose how you want to enjoy photos from your shared Google Photos album.
 
 | Device | App | Direct download |
 | --- | --- | --- |
-| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.22](https://github.com/zajbin/GFrame-Memories/releases/download/v2.22/GFrame-Memories-2.22.apk) |
+| Android phones and tablets | **GFrame Memories** · Digital photo frame | [Download Android APK · v2.23](https://github.com/zajbin/GFrame-Memories/releases/download/v2.23/GFrame-Memories-2.23.apk) |
 | Wear OS smartwatches | **GWatch Memories** · Photo watch face | [Download Wear OS APK · v1.36](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 ## 📱 GFrame Memories · Android phones and tablets
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 [![GFrame Memories — Turn a spare tablet into a family photo frame.](assets/en.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
-[![Download Android APK v2.22](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.22-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.22/GFrame-Memories-2.22.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.23](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.23-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.23/GFrame-Memories-2.23.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -23,7 +23,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 2. Open your Google Photos album, tap **Share**, then create or copy its link.
 3. Paste your album link, choose a mode and tap **Play**. Press and hold to change settings.
 
-**Playback modes** · Photos only (default), Shuffle photos and videos, or Videos only. Muted video previews are experimental. The app prepares two clips ahead and plays only completed local files. Each preview is a continuous random segment of up to 60 seconds. While waiting, mixed mode shows a cached photo and video-only mode repeats the last clip. If the server denies partial access, the app skips the video instead of downloading the original.
+**Playback modes** · Photos only (default), Shuffle photos and videos, or Videos only. Muted video previews are experimental. The first three clips favor 360p previews under a minute and up to 8 MiB. After starting, playback waits for two ready clips before advancing to keep one in reserve. The app prepares two clips ahead and plays only completed local files. Each preview is a continuous random segment of up to 60 seconds. While waiting, mixed mode shows a cached photo and video-only mode repeats the last clip. If the server denies partial access, the app skips the video instead of downloading the original.
 
 > The video uses AI-generated illustrations and shortened transitions. In the app, each photo plays for about 30 seconds.
 

@@ -6,7 +6,7 @@ Chọn một trong hai ứng dụng để xem lại ảnh từ album Google Phot
 
 | Thiết bị | Ứng dụng | Tải trực tiếp |
 | --- | --- | --- |
-| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.22](https://github.com/zajbin/GFrame-Memories/releases/download/v2.22/GFrame-Memories-2.22.apk) |
+| Điện thoại và máy tính bảng Android | **GFrame Memories** · Khung ảnh điện tử | [Tải APK Android · v2.23](https://github.com/zajbin/GFrame-Memories/releases/download/v2.23/GFrame-Memories-2.23.apk) |
 | Đồng hồ thông minh Wear OS | **GWatch Memories** · Mặt đồng hồ ảnh kỷ niệm | [Tải APK Wear OS · v1.36](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 [![GFrame Memories — Máy tính bảng cũ. Kỷ niệm còn đây.](assets/vi.jpg)](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
-[![Tải APK Android v2.22](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.22-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.22/GFrame-Memories-2.22.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.23](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.23-60EACF?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.23/GFrame-Memories-2.23.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -23,7 +23,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 2. Mở album trong Google Photos, chọn **Chia sẻ** rồi tạo hoặc sao chép liên kết.
 3. Dán liên kết album, chọn chế độ rồi nhấn **Bắt đầu phát**. Nhấn giữ màn hình để đổi cài đặt.
 
-**Chế độ phát** · Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Video đang thử nghiệm và được tắt tiếng. Ứng dụng tải trước hai đoạn ngẫu nhiên, mỗi đoạn dài tối đa 60 giây liên tục và chỉ phát khi đã tải xong. Trong lúc chờ, chế độ hỗn hợp ưu tiên ảnh có sẵn, còn chế độ Chỉ video phát lại đoạn vừa xem. Nếu máy chủ từ chối cho đọc từng phần, ứng dụng bỏ qua video để tránh tải cả tệp gốc.
+**Chế độ phát** · Chỉ hình (mặc định), Hình và video ngẫu nhiên hoặc Chỉ video. Video đang thử nghiệm và được tắt tiếng. Ba video đầu ưu tiên bản 360p dưới 60 giây và tối đa 8 MiB. Sau lần phát đầu, ứng dụng chờ đủ hai đoạn trước khi chuyển video để luôn giữ lại một đoạn dự trữ. Ứng dụng tải trước hai đoạn, mỗi đoạn dài tối đa 60 giây liên tục và chỉ phát khi đã tải xong. Trong lúc chờ, chế độ hỗn hợp ưu tiên ảnh có sẵn, còn chế độ Chỉ video phát lại đoạn vừa xem. Nếu máy chủ từ chối cho đọc từng phần, ứng dụng bỏ qua video để tránh tải cả tệp gốc.
 
 > Video dùng ảnh minh họa do AI tạo và rút ngắn thời gian trình chiếu. Mỗi ảnh trong ứng dụng được chiếu khoảng 30 giây.
 
