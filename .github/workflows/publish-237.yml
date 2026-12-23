@@ -1,0 +1,25 @@
+name: Publish GFrame 2.37
+on:
+  push:
+    branches: [publish-gframe-237]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.37.apk
+          echo "b36450784496f78e8a8fb9ca8e88b21863b4e09f78793758e3f553e5223832af  $apk" | sha256sum -c -
+          gh release create v2.37 "$apk" --target b6b0a7f59f3fd8edbf207750adb0cc1ba47aa74e --title "GFrame Memories v2.37" --notes "Android performance update. Reuse face detection and video sample buffers, stop playback when hidden, and reduce idle redraws and queue polling. No intended changes to slideshow timing or visual effects. A 24-hour device test is still pending.
+
+          Tối ưu bộ nhớ tạm cho ảnh và video, dừng trình chiếu khi màn hình ứng dụng bị ẩn, giảm số lần vẽ lại và kiểm tra hàng chờ. Giữ giao diện và hiệu ứng hiện tại. Chưa kiểm thử 24 giờ trên thiết bị thật."
+          mkdir verify
+          gh release download v2.37 -p "$apk" -D verify
+          echo "b36450784496f78e8a8fb9ca8e88b21863b4e09f78793758e3f553e5223832af  verify/$apk" | sha256sum -c -
