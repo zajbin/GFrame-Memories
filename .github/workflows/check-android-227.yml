@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Build and test
@@ -19,7 +19,7 @@ jobs:
           if [[ ! -f "$J" || ! -x "$B/d8" ]]; then sdkmanager "platforms;android-34" "build-tools;34.0.0"; fi
           bash build.sh
           curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o build/json.jar
-          java -jar build/ecj.jar -8 -nowarn -encoding UTF-8 -cp "build/classes:$J" -d build/tests *Test.java
+          java -jar build/ecj.jar -8 -nowarn -encoding UTF-8 -cp "build/classes:build/tests:$J" -d build/tests *Test.java
           for t in ShuffleTest VideoGpsTest SequenceTest LayoutTest FallbackTest ReserveTest VideoTest ClipCacheTest; do
             java -cp "build/classes:build/tests:build/json.jar:$J" io.github.terry.gframe.$t
           done
