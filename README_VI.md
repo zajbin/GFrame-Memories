@@ -4,7 +4,7 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.35](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.35-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.35/GFrame-Memories-2.35.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.36](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.36-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.36/GFrame-Memories-2.36.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.36](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
@@ -15,7 +15,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v2.35](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.35-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.35/GFrame-Memories-2.35.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.36](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.36-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.36/GFrame-Memories-2.36.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -33,7 +33,7 @@ Video từ các trang album mới đọc được trộn ngay vào danh sách ph
 
 **Địa danh lân cận** · Ứng dụng chờ dịch vụ tra địa chỉ Android tối đa 2 giây. Mục Hướng dẫn và bộ nhớ đệm giữ lại trạng thái lần tra cứu đã hoàn tất gần nhất. Khi Android thiếu chi tiết, GFrame tải ô bản đồ ở mức thu phóng 14. Nhà cung cấp biết khu vực gần đúng. Ứng dụng tính khoảng cách trên thiết bị và ghi “Gần” cho điểm dưới 20 m hoặc đường dưới 35 m. [OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright).
 
-**Địa điểm trên ảnh và video** · Khi có dữ liệu, ứng dụng hiển thị địa danh và tên đường. Địa chỉ ngắn nằm trên một dòng. Địa chỉ dài tách phường hoặc xã và tỉnh xuống dòng dưới.
+**Thời gian và địa điểm trên ảnh và video** · Giờ và ngày chụp hiện màu xanh lá neon, địa điểm màu cyan. Cả hai chuyển dần sang trắng sau 10 giây. Khi có dữ liệu, ứng dụng hiển thị địa danh và tên đường. Địa chỉ ngắn nằm trên một dòng. Địa chỉ dài tách phường hoặc xã và tỉnh xuống dòng dưới.
 
 **Địa điểm video** · Nhấn giữ rồi mở **Hướng dẫn và bộ nhớ đệm** để xem tình trạng GPS của video gần nhất. Cần có tọa độ đọc được và tra được địa chỉ để hiển thị địa điểm.
 

@@ -4,7 +4,7 @@
 
 | Device | App and download |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.35](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.35-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.35/GFrame-Memories-2.35.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.36](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.36-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.36/GFrame-Memories-2.36.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.36](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.36-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.36/GWatch-Memories-1.36.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
@@ -15,7 +15,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 
 
-[![Download Android APK v2.35](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.35-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.35/GFrame-Memories-2.35.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v2.36](https://img.shields.io/badge/DOWNLOAD_Android_APK-v2.36-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.36/GFrame-Memories-2.36.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -33,7 +33,7 @@ Videos from newly loaded pages join the current shuffle immediately.
 
 **Nearby places** · Android address lookup has a two-second time limit. Help and cache retains the last completed lookup status. If Android cannot supply details, GFrame requests a zoom 14 map tile for the area. This reveals the approximate area to the tile provider. The app compares distances locally and labels nearby points under 20 m or roads under 35 m as “Near”. The result is approximate. [OpenFreeMap](https://openfreemap.org/) © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors (ODbL)](https://www.openstreetmap.org/copyright).
 
-**Photo and video captions** · When available, place and street names appear above the ward and province if the full address needs two lines. Short locations stay on one line.
+**Photo and video captions** · Capture time and date appear in neon green and the location in cyan. Both fade to white after ten seconds. When available, place and street names appear above the ward and province if the full address needs two lines. Short locations stay on one line.
 
 **Video location** · Press and hold, then open **Help and cache** to check the GPS status of the last video. Location requires readable coordinates and a successful address lookup.
 
