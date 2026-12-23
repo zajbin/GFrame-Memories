@@ -17,7 +17,7 @@ public class ShuffleTest{
    c.use(album);ClipCacheTest.full(c);add(album,30,300);
    for(int i=0;i<12;i++){
     Disk.Shot shot=c.nextReady();if(shot==null)throw new AssertionError();
-    c.sequence.shown(shot);shot.clip.delete();ClipCacheTest.full(c);
+    c.shown(shot);shot.clip.delete();ClipCacheTest.full(c);
    }
    int later=0;for(String s:trace)if(Integer.parseInt(s.substring(1))>=30)later++;
    System.out.println(trace+" later pages: "+later+"/12");

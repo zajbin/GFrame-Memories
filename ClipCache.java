@@ -98,7 +98,7 @@ final class ClipCache implements AutoCloseable {
    if(best==null&&(limited||sequence.allowed(s.item.id,0)))best=s;
   }
   if(best==null||!ready.remove(best))return null;
-  started=true;return best;
+  started=true;wake();return best;
  }
  String detail(boolean vi,String progress){
   VideoStream data=downloading;
@@ -115,7 +115,11 @@ final class ClipCache implements AutoCloseable {
   }
   return null;
  }
- void use(Album a){if(a.mode==1)producer.setPriority(Thread.MIN_PRIORITY);album=a;}
+ // Keep one pending notification even if another blocking operation parks the producer.
+ private final Semaphore changedQueue=new Semaphore(0);
+ private void wake(){if(changedQueue.availablePermits()==0)changedQueue.release();}
+ void shown(Disk.Shot s){sequence.shown(s);wake();}
+ void use(Album a){if(a.mode==1)producer.setPriority(Thread.MIN_PRIORITY);album=a;wake();}
  int count(){return ready.size();}
  static boolean complete(Disk.Shot s){
   return s!=null&&s.clip!=null&&s.clip.isFile()&&s.clip.length()>0&&s.clip.getName().endsWith(".mp4");
@@ -129,12 +133,12 @@ final class ClipCache implements AutoCloseable {
   return false;
  }
  Disk.Shot take()throws InterruptedException{
-  while(!closed){Disk.Shot s=ready.take();if(complete(s))return s;}
+  while(!closed){Disk.Shot s=ready.take();if(complete(s)){wake();return s;}}
   throw new InterruptedException();
  }
  Disk.Shot poll(){
   Disk.Shot s;
-  while((s=ready.poll())!=null)if(complete(s))return s;
+  while((s=ready.poll())!=null)if(complete(s)){wake();return s;}
   return null;
  }
  Disk.Shot fallback(Disk disk,String last){
@@ -150,7 +154,8 @@ final class ClipCache implements AutoCloseable {
   int errors=0;
   while(!closed){
    try{
-    if(album==null){Thread.sleep(150);continue;}
+    if(album==null){changedQueue.acquire();continue;}
+    if(current!=album){current=album;bag.clear();scanned=0;limited=false;}
     if(album.mode==1&&!limited){
      for(Disk.Shot s:ready)if(sequence.stale(s)&&ready.remove(s))s.clip.delete();
     }
@@ -167,9 +172,10 @@ final class ClipCache implements AutoCloseable {
        continue;
       }
      }
-     Thread.sleep(250);continue;
+     // Wake on consumption, album replacement or sequence advance.
+     changedQueue.tryAcquire(30,TimeUnit.SECONDS);
+     continue;
     }
-    if(current!=album){current=album;bag.clear();scanned=0;limited=false;}
     // Album pages append in place. Mix new videos into the unplayed pool immediately.
     boolean changed=false;
     synchronized(current){
@@ -212,7 +218,7 @@ final class ClipCache implements AutoCloseable {
         if(due!=null)item=due.item;
        }
       }
-      if(item==null){Thread.sleep(150);continue;}
+      if(item==null){changedQueue.tryAcquire(2,TimeUnit.SECONDS);continue;}
      }
     }
     bag.remove(item);prior=item.id;

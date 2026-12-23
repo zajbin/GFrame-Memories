@@ -25,12 +25,12 @@ class MixedTest {
      check(c.mixedReady()==null);
      Album.Item photo=a.pick(last);
      check(!photo.video&&!photo.url.equals(last));last=photo.url;
-     c.sequence.shown(null);
+     c.shown(null);
     }
     if(count==13){check(c.mixedReady()==null);permits.release();}
     for(int j=0;j<200&&c.count()==0;j++)Thread.sleep(20);
     Disk.Shot s=c.mixedReady();check(s!=null&&s.item.video);
-    c.sequence.shown(s);s.clip.delete();check(!c.sequence.videoDue());
+    c.shown(s);s.clip.delete();check(!c.sequence.videoDue());
    }
   }finally{c.close();}
   System.out.println("PASS: parallel loading, late clip after 13 photos, then 10 and 10, single ready clip");

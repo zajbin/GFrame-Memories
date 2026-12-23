@@ -38,27 +38,42 @@ public class Main extends Activity{
  void finishLookup(String msg){
   lastLookup=msg;addressDiagnostic=msg;resolving=false;
  }
- protected void onDestroy(){geocoder.close();places.shutdownNow();super.onDestroy();}
- void cancel(){if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();generation++;
+ protected void onStop(){
+  if(playing){cancel();if(screen!=null&&displayed.isEmpty())screen.current=null;}
+  super.onStop();
+ }
+ protected void onDestroy(){if(worker!=null)cancel();geocoder.close();places.shutdownNow();super.onDestroy();}
+ void cancel(){generation++;if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();
  if(resolving){
   resolving=false;
   addressDiagnostic=tr("Lookup stopped when leaving playback","Đã dừng tra cứu khi rời trình chiếu");
  }
- if(screen!=null)screen.previous=null;if(pager!=null)pager.interrupt();if(worker!=null)worker.interrupt();h.removeCallbacksAndMessages(null);}
+ if(screen!=null){screen.previous=null;screen.active=false;screen.index++;}
+ Thread page=pager;pager=null;if(page!=null)page.interrupt();
+ Thread run=worker;worker=null;if(run!=null)run.interrupt();h.removeCallbacksAndMessages(null);}
 
- float[] faces(Bitmap photo){
+ // Private to a playback worker. Only this scratch bitmap may be recycled.
+ static final class FaceScratch {
+  Bitmap copy;
+  final Rect rect=new Rect();
+  final Paint filter=new Paint(Paint.FILTER_BITMAP_FLAG);
+  final PointF mid=new PointF();
+  void clear(){if(copy!=null){copy.recycle();copy=null;}}
+  float[] faces(Bitmap photo){
 
   int w=photo.getWidth(),h=photo.getHeight();
   float scale=Math.min(1f,640f/Math.max(w,h));
   int x=Math.round(w*scale)&~1,y=Math.round(h*scale);
   if(x<32||y<32)return null;
-  Bitmap copy=null;
   try{
-   copy=Bitmap.createBitmap(x,y,Bitmap.Config.RGB_565);
-   new Canvas(copy).drawBitmap(photo,null,new Rect(0,0,x,y),new Paint(Paint.FILTER_BITMAP_FLAG));
+   if(copy==null||copy.getWidth()!=x||copy.getHeight()!=y){
+    clear();copy=Bitmap.createBitmap(x,y,Bitmap.Config.RGB_565);
+   }else if(photo.hasAlpha())copy.eraseColor(Color.BLACK);
+   rect.set(0,0,x,y);
+   new Canvas(copy).drawBitmap(photo,null,rect,filter);
    android.media.FaceDetector.Face[] found=new android.media.FaceDetector.Face[16];
    int count=new android.media.FaceDetector(x,y,found.length).findFaces(copy,found);
-   PointF mid=new PointF();
+
    float l=x,r=0,t=y,b=0;int accepted=0;
    for(int i=0;i<count;i++){
     android.media.FaceDetector.Face f=found[i];
@@ -72,7 +87,8 @@ public class Main extends Activity{
    if(r<=l||b<=t)return null;
    return new float[]{Math.max(0,l)*w/x,Math.max(0,t)*h/y,Math.min(x,r)*w/x,Math.min(y,b)*h/y,accepted};
   }catch(RuntimeException|LinkageError unavailable){return null;}
-  finally{if(copy!=null)copy.recycle();}
+  catch(OutOfMemoryError low){clear();return null;}
+  }
  }
  volatile boolean vi;
  String tr(String en,String vn){return vi?vn:en;}
@@ -154,7 +170,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.36",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.37",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -211,7 +227,9 @@ public class Main extends Activity{
   class Touch extends GestureDetector.SimpleOnGestureListener {
    float startX,startY;
    boolean held,twice;
-   void move(int direction){if(id==generation && screen!=null && (screen.current!=null||movie!=null))moves.offer(direction);}
+   void move(int direction){if(id==generation && screen!=null && (screen.current!=null||movie!=null)){
+    if(moves.offer(direction)){Thread run=worker;if(run!=null)java.util.concurrent.locks.LockSupport.unpark(run);}
+   }}
    public boolean onDown(MotionEvent e){startX=e.getX();startY=e.getY();held=false;return true;}
    public boolean onSingleTapConfirmed(MotionEvent e){move(1);return true;}
    public boolean onDoubleTap(MotionEvent e){twice=true;return true;}
@@ -234,7 +252,7 @@ public class Main extends Activity{
   });
  }
  void play(){
- cancel();final int choice=mode;playing=true;int id=generation;String url=link;
+ cancel();albumField=null;final int choice=mode;playing=true;int id=generation;String url=link;
  getWindow().getDecorView().setSystemUiVisibility(5894);
  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);
  Motion motion=new Motion();
@@ -254,6 +272,7 @@ public class Main extends Activity{
  getWindowManager().getDefaultDisplay().getRealSize(pixels);
  final int width=Math.max(1,pixels.x),height=Math.max(1,pixels.y);
  worker=new Thread(()->{
+ final FaceScratch scratch=new FaceScratch();
  final ClipCache clips=choice==0?null:new ClipCache(getCacheDir(),width,height);
  ExecutorService net=Executors.newSingleThreadExecutor();
  class Source {
@@ -286,7 +305,11 @@ public class Main extends Activity{
     }catch(InterruptedException stop){Thread.currentThread().interrupt();}
     finally{retryAt=SystemClock.elapsedRealtime()+60000; paging=false;}
    });
-   if(pager!=null)pager.interrupt();pager=loader;loader.start();
+   h.post(()->{
+    if(id!=generation)return;
+    if(pager!=null)pager.interrupt();
+    pager=loader;loader.start();
+   });
   }
   Disk.Shot load(String last)throws Exception{
    if(choice==1)clips.photoBusy=true;
@@ -401,13 +424,13 @@ public class Main extends Activity{
       @Override protected void onDraw(Canvas c){caption(c,caption,1f,SystemClock.uptimeMillis()-start,layoutNow);}
      };
      labels.caption=day+(playingShot.videoPlace.isEmpty()?"":"\n"+playingShot.videoPlace);
-     Movie clip=new Movie(frame,()->{
+     Movie clip=new Movie(frame,worker,()->{
      if(id!=generation)return;
      loading.setVisibility(View.GONE);
      labels.start=SystemClock.uptimeMillis();
      labels.invalidate();
      labels.postDelayed(labels.whiten,CaptionTone.HOLD);
-     if(!playingShot.recycled)clips.sequence.shown(playingShot);
+     if(!playingShot.recycled)clips.shown(playingShot);
      if(playingShot.videoPlace.isEmpty()){
       videoDiagnostic=tr("Reading GPS","Đang đọc GPS");
       locate(src,new float[]{Float.NaN,Float.NaN},labels,id,labels.index,day,playingShot);
@@ -426,15 +449,18 @@ public class Main extends Activity{
 
    Integer skip=null;
    while(id==generation&&!clip.done){
-    skip=moves.poll(100,TimeUnit.MILLISECONDS);
-    if(skip!=null){
-     break;
-    }
+    skip=moves.poll();
+    if(skip!=null)break;
+    java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(5));
+    if(Thread.interrupted())throw new InterruptedException();
    }
    if(id!=generation)return;
    String reason=skip!=null?"":clip.error;
    h.post(()->{
-    if(id==generation)clip.freeze(still);
+    if(id==generation&&clip.freeze(still)){
+     motion.current=null;motion.previous=null;motion.focus=null;motion.oldFocus=null;
+     motion.index++;motion.invalidate();
+    }
     clip.stop();if(movie==clip)movie=null;
     if(id!=generation)return;
     if(!reason.isEmpty()&&choice==2){
@@ -464,7 +490,7 @@ public class Main extends Activity{
   float[] gps={Float.NaN,Float.NaN};
   Bitmap bmp;
   try{bmp=decode(shot.bytes,gps,motion);}catch(IOException|RuntimeException bad){Thread.sleep(300);continue;}
-  float[] bounds=faces(bmp);
+  float[] bounds=scratch.faces(bmp);
   if(cmd==null&&due>0){
    long remaining=due-SystemClock.elapsedRealtime();
    if(remaining>0)Thread.sleep(remaining);
@@ -475,7 +501,7 @@ public class Main extends Activity{
    if(id!=generation)return;
    if(first)getPreferences(0).edit().putString("album_v2",url).apply();
    loading.setVisibility(View.GONE);
-   if(clips!=null)clips.sequence.shown(null);
+   if(clips!=null)clips.shown(null);
    if(still.getVisibility()==View.VISIBLE){
     motion.current=null;
     Movie.fade(still,0f,clearStill);
@@ -489,7 +515,7 @@ public class Main extends Activity{
   cursor=target;if(history.size()>500){history.remove(0);cursor--;}
   last=src;
  }
- }catch(InterruptedException stopped){return;}finally{net.shutdownNow();if(clips!=null)clips.close();}
+ }catch(InterruptedException stopped){return;}finally{scratch.clear();net.shutdownNow();if(clips!=null)clips.close();}
  });worker.start();
  }
  // The resized JPEG can lack GPS. Read only a bounded prefix of the original.
@@ -739,6 +765,10 @@ public class Main extends Activity{
    if(!exif.getLatLong(gps)||(gps[0]==0&&gps[1]==0))gps[0]=Float.NaN;
   }catch(Exception ignored){gps[0]=Float.NaN;}
   int sw=view.vw,sh=view.vh;
+  if(sw<1||sh<1){
+   android.util.DisplayMetrics metrics=getResources().getDisplayMetrics();
+   sw=metrics.widthPixels;sh=metrics.heightPixels;
+  }
   if(Build.VERSION.SDK_INT>=28)try{return Modern.decode(file,sw,sh);}catch(IOException ignored){}
   BitmapFactory.Options opt=new BitmapFactory.Options();
   opt.inJustDecodeBounds=true;
@@ -752,6 +782,7 @@ public class Main extends Activity{
   return b;
  }
  class Motion extends View {
+  boolean active=true;
   volatile int vw,vh;
   protected void onSizeChanged(int w,int h,int oldW,int oldH){vw=w;vh=h;}
   Bitmap current,previous;
@@ -877,7 +908,7 @@ public class Main extends Activity{
    c.drawBitmap(photo,matrix,paint);
   }
   protected void onDraw(Canvas c){
-   if(current==null)return;
+   if(!active||current==null)return;
    long now=SystemClock.uptimeMillis(),age=now-start;
    if(age>=Movie.FADE)previous=null;
    if(previous!=null){
@@ -887,7 +918,10 @@ public class Main extends Activity{
     layer(c,current,age,reverse,Math.round(a*255));
     caption(c,caption,a*captionAlpha,age,layoutNow);
    }else {layer(c,current,age,reverse,255);caption(c,caption,captionAlpha,age,layoutNow);}
-   if(age<30000)postInvalidateOnAnimation();
+   // No movement before pan starts, or after it and the last caption change finish.
+   if(previous==null&&age<1500){postInvalidateDelayed(1500-age);return;}
+   if(age< (pan.canZoom(current.getWidth(),current.getHeight(),getWidth(),getHeight(),focus)?28000:29000))
+    postInvalidateOnAnimation();
   }
  }
 }

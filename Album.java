@@ -37,7 +37,6 @@ public class Album {
  }
  throw new IOException();
  }
- static List<String> parse(String html){return parse(html,new HashMap<>());}
  private static final ThreadLocal<java.text.SimpleDateFormat> clock=new ThreadLocal<>();
  static String date(long stamp,int offset){
  if(Math.abs((long)offset)>50400000L)return "";
@@ -48,38 +47,10 @@ public class Album {
  }else if(f.getTimeZone().getRawOffset()!=offset)f.setTimeZone(new SimpleTimeZone(offset,"Photo"));
  return f.format(new Date(stamp));
  }
- static List<String> parse(String html,Map<String,String> dates){
- html=html.replace("\\/","/");
-
- Matcher m=Pattern.compile("\\[\"([a-zA-Z0-9_-]+)\",\\[\"(https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+)\",[0-9]+,[0-9]+").matcher(html.replace("\\/","/"));
- Map<String,String> photos=new LinkedHashMap<>();
- while(m.find()){
- photos.put(m.group(1),m.group(2));
- int depth=1;boolean quoted=false;
- for(int i=m.end();i<Math.min(html.length(),m.end()+4096);i++){
- char c=html.charAt(i);
- if(quoted&&c=='\\'){i++;continue;}
- if(c=='"')quoted=!quoted;
- if(quoted)continue;
- if(c=='[')depth++;
- if(c==']'&&--depth==0){
- String tail=html.substring(i+1,Math.min(i+256,html.length()));
- Matcher t=Pattern.compile("^,(-?[0-9]{1,13}),(?:null|\"[^\"]*\"),(-?[0-9]{1,8}|null),").matcher(tail);
- if(t.find()){
- long ts=Long.parseLong(t.group(1));
- int offset=t.group(2).equals("null")?TimeZone.getDefault().getOffset(ts):Integer.parseInt(t.group(2));
- dates.put(m.group(2),date(ts,offset));
- }
- break;
- }
- }
- }
- return new ArrayList<>(new LinkedHashSet<>(photos.values()));
- }
  static String body(HttpURLConnection c)throws IOException{
  try(Reader r=new InputStreamReader(c.getInputStream(),"UTF-8")){
  StringBuilder b=new StringBuilder();char[] buf=new char[8192];int n;
- while((n=r.read(buf))!=-1){b.append(buf,0,n);if(b.length()>12000000)throw new IOException();}
+ while((n=r.read(buf))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();b.append(buf,0,n);if(b.length()>12000000)throw new IOException();}
  return b.toString();
  }finally{c.disconnect();}
  }
@@ -242,8 +213,5 @@ public class Album {
  }
  static Album read(String url)throws IOException{
  Album a=new Album();a.first(body(open(url,false)));return a;
- }
- static void shuffle(List<String> a,String last){
- Collections.shuffle(a);if(a.size()>1&&a.get(0).equals(last))Collections.swap(a,0,1);
  }
 }

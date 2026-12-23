@@ -14,15 +14,16 @@ final class Movie implements TextureView.SurfaceTextureListener {
  static void fade(View v,float alpha,Runnable after){
   v.animate().alpha(alpha).setDuration(FADE).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(after).start();
  }
- void freeze(ImageView still){
-  if(!revealed||!view.isAvailable())return;
+ boolean freeze(ImageView still){
+  if(!revealed||!view.isAvailable())return false;
   try{
    double scale=Math.min(1,960.0/Math.max(view.getWidth(),view.getHeight()));
    android.graphics.Bitmap b=view.getBitmap(Math.max(1,(int)(view.getWidth()*scale)),Math.max(1,(int)(view.getHeight()*scale)));
    if(b!=null){
-    still.animate().cancel();still.setImageBitmap(b);still.setAlpha(1f);still.setVisibility(View.VISIBLE);
+    still.animate().cancel();still.setImageBitmap(b);still.setAlpha(1f);still.setVisibility(View.VISIBLE);return true;
    }
   }catch(RuntimeException|OutOfMemoryError unavailable){ /* Allow playback to continue on low-memory devices. */ }
+  return false;
  }
  final TextureView view;
  final View backdrop;
@@ -48,7 +49,9 @@ final class Movie implements TextureView.SurfaceTextureListener {
  Surface surface;
 
  final Runnable ready;
- Movie(FrameLayout root,Runnable ready){
+ final Thread playback;
+ Movie(FrameLayout root,Thread playback,Runnable ready){
+  this.playback=playback;
 
   this.ready=ready;
   this.root=root;
@@ -76,7 +79,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
  }
  void finish(String why){
   if(stopped||done)return;
-  error=why;done=true;
+  error=why;done=true;java.util.concurrent.locks.LockSupport.unpark(playback);
  }
  final Runnable end=()->finish("");
  void armEnd(){
@@ -116,9 +119,15 @@ final class Movie implements TextureView.SurfaceTextureListener {
  }
  void stop(){
   if(stopped)return;
-  stopped=true;done=true;
+  stopped=true;done=true;java.util.concurrent.locks.LockSupport.unpark(playback);
   bg.removeCallbacksAndMessages(null);
-  bg.post(()->{try{releasePlayer();if(surface!=null)surface.release();}finally{released.countDown();thread.quitSafely();}});
+  bg.post(()->{
+   try{releasePlayer();}catch(RuntimeException ignored){}
+   finally{
+    try{if(surface!=null)surface.release();}
+    finally{surface=null;released.countDown();thread.quitSafely();}
+   }
+  });
   root.removeOnLayoutChangeListener(resized);
   layer.animate().cancel();root.removeView(layer);
  }

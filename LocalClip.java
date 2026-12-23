@@ -7,6 +7,14 @@ import java.util.Random;
 
 // Copy compressed video samples only. Never decode or re-encode on the download thread.
 final class LocalClip {
+ // Reuse only the normal 1 MiB sample buffer. Larger outliers must not stay pinned.
+ private static final ThreadLocal<ByteBuffer> samples=new ThreadLocal<>();
+ private static ByteBuffer sampleBuffer(int capacity){
+  if(capacity>1048576)return ByteBuffer.allocateDirect(Math.min(4194304,capacity));
+  ByteBuffer b=samples.get();
+  if(b==null){b=ByteBuffer.allocateDirect(1048576);samples.set(b);}
+  b.clear();return b;
+ }
  static final long RESERVE=64L*1024*1024;
  static void check()throws InterruptedIOException{
   if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
@@ -67,7 +75,7 @@ final class LocalClip {
     ex.seekTo(first,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
    }
    int capacity=format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)?format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE):0;
-   ByteBuffer block=ByteBuffer.allocateDirect(Math.min(4194304,Math.max(1048576,capacity)));
+   ByteBuffer block=sampleBuffer(capacity);
    MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
    MediaMuxer mux=new MediaMuxer(file.getAbsolutePath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
    long latest=-1;

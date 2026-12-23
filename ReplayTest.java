@@ -13,7 +13,7 @@ class ReplayTest {
   Disk.Shot s=c.videoTurn();
   check(s!=null&&ClipCache.complete(s)&&s.recycled==repeat);
   if(id!=null)check(id.equals(s.item.id));
-  if(!repeat)c.sequence.shown(s);
+  if(!repeat)c.shown(s);
   c.finished(s,true,true);
   return s;
  }

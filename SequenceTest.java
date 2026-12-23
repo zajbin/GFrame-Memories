@@ -30,13 +30,13 @@ class SequenceTest {
     ClipCacheTest.full(c);
     Disk.Shot first=c.nextReady();
     first.continuation=Sequence.plan(90000000L,rng).next;
-    c.sequence.shown(first);first.clip.delete();
+    c.shown(first);first.clip.delete();
     for(int i=0;i<5;i++){
      ClipCacheTest.full(c);
-     if(mixed){c.sequence.shown(null);Thread.sleep(320);}
+     if(mixed){c.shown(null);Thread.sleep(320);}
      else{
       Disk.Shot s=c.nextReady();check(s!=null&&!s.item.id.equals(first.item.id));
-      c.sequence.shown(s);s.clip.delete();
+      c.shown(s);s.clip.delete();
      }
     }
     ClipCacheTest.full(c);
