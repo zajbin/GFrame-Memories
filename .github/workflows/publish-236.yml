@@ -1,0 +1,25 @@
+name: Publish GFrame 2.36
+on:
+  push:
+    branches: [publish-gframe-236]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.36.apk
+          echo "19d85a72e78f8c6b81c745d2647cdc26ef4be6e9035a1b2eaf4cf635480fc45d  $apk" | sha256sum -c -
+          gh release create v2.36 "$apk" --target 8905e155e129c8e02b767aa48d20da1e5fb26914 --title "GFrame Memories v2.36" --notes "Photo and video captions show capture time and date. Neon green time and cyan location fade to white after ten seconds. Reuses caption layouts and recent address results.
+
+          Ảnh và video hiển thị giờ chụp và ngày theo dạng HH:mm - dd/MM/yyyy. Sau 10 giây, thời gian xanh lá neon và địa điểm cyan chuyển dần sang trắng trong 300 ms. Tối ưu bố cục chữ và lưu tạm địa chỉ chi tiết." 
+          mkdir verify
+          gh release download v2.36 -p "$apk" -D verify
+          echo "19d85a72e78f8c6b81c745d2647cdc26ef4be6e9035a1b2eaf4cf635480fc45d  verify/$apk" | sha256sum -c -
