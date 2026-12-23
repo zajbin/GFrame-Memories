@@ -1,0 +1,25 @@
+name: Publish GFrame 2.32
+on:
+  push:
+    branches: [publish-gframe-232]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=GFrame-Memories-2.32.apk
+          echo "354c94e70af75ea74b6619e696c9874844cd3d94c6135b7cc63b4893d75628eb  $apk" | sha256sum -c -
+          gh release create v2.32 "$apk" --target e7d2d93df06d473ca67085c1b47fd163c5e91d89 --title "GFrame Memories v2.32" --notes "Photo and video captions now include place and street names when available. Long addresses wrap before the ward and province. Android geocoder queries use coordinates rounded to four decimal places.
+
+          Ảnh và video hiển thị địa danh, tên đường hoặc khu phố khi có dữ liệu. Địa chỉ dài xuống dòng trước phường, xã và tỉnh. Tọa độ gửi đến dịch vụ tra cứu Android được làm tròn đến bốn chữ số thập phân."
+          mkdir verify
+          gh release download v2.32 -p "$apk" -D verify
+          echo "354c94e70af75ea74b6619e696c9874844cd3d94c6135b7cc63b4893d75628eb  verify/$apk" | sha256sum -c -
