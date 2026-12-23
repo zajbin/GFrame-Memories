@@ -15,7 +15,7 @@ final class Neon {
   }
   long elapsed(long now){return sent<0?0:Math.max(0,now-sent);}
  }
- static final int MINUTE=180, HOUR=144;
+ static final int MINUTE=195, HOUR=156;
  static final long HOLD=3000, FADE=900, CAPTION=5000;
  static double glow(double t){return Math.max(0,Math.min(1-t,(.9-t)/.6));}
  static int alpha(long time){

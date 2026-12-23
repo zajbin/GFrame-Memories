@@ -79,8 +79,8 @@ public class Analog extends ComplicationProviderService {
   Bitmap b=Bitmap.createBitmap(w,len+1,Bitmap.Config.ARGB_8888);
   b.setPixels(pixels,0,w,0,0,w,len+1);
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);
-  Path path=new Path();path.moveTo(40.5f,0);path.lineTo(42,len*.22f);path.lineTo(42,len);
-  path.lineTo(39,len);path.lineTo(39,len*.22f);path.close();
+  Path path=new Path();path.moveTo(40.5f,0);path.lineTo(45.5f,len);
+  path.lineTo(35.5f,len);path.close();
   new Canvas(b).drawPath(path,p);
   return b;
  }
@@ -88,28 +88,43 @@ public class Analog extends ComplicationProviderService {
   c.save();c.rotate(angle,225,225);c.drawBitmap(b,184.5f,226-b.getHeight(),p);c.restore();
  }
  void clock(Canvas c){
+  c.save();c.scale(450f/466,450f/466);c.translate(8,8);
   Calendar now=Calendar.getInstance();
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setColor(Color.WHITE);
   for(int i=1;i<=11;i++){
    c.save();c.rotate(i*30,225,225);
-   if(i%3==0)c.drawRoundRect(222,21,228,48,3,3,p);
-   else c.drawCircle(225,34,5,p);
+   if(i==6)c.drawRoundRect(222,-8,228,18,3,3,p);
+   else if(i%3!=0)c.drawCircle(225,-5,3,p);
    c.restore();
   }
   if(green==null){green=hand(Neon.HOUR,0xffa5ff00);cyan=hand(Neon.MINUTE,0xff00faff);}
   int minute=now.get(Calendar.MINUTE);
   needle(c,green,now.get(Calendar.HOUR)*30+minute*.5f,p);
   needle(c,cyan,minute*6,p);
-  p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.DEFAULT_BOLD);
-  p.setTextSize(31);
+  p.setColor(Color.BLACK);c.drawCircle(225,225,9,p);
+  p.setTypeface(Typeface.DEFAULT_BOLD);
   String time=String.format(Locale.US,"%02d:%02d",now.get(Calendar.HOUR_OF_DAY),minute);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(6);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(Color.BLACK);
-  c.drawText(time,225,236,p);
-  p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);c.drawText(time,225,236,p);
-  p.setTextSize(27);c.drawText(String.format(Locale.US,"%1$td/%1$tm",now),225,53,p);
   int level=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-  p.setTextSize(17);if(level>=0&&level<=100)c.drawText(level+"%",225,77,p);
+  edge(c,p,time,106,32,0);
+  edge(c,p,String.format(Locale.US,"%1$td/%1$tm",now),74,25,-1);
+  if(level>=0&&level<=100)edge(c,p,level+"%",54,21,1);
+  c.restore();
+ }
+ // Fit each ink box inside a 1px inset circle on the 466px reference dial.
+ static void edge(Canvas c,Paint p,String text,float w,float h,int side){
+  p.setTextSize(40);Rect r=new Rect();p.getTextBounds(text,0,text.length(),r);
+  float d=(float)Math.sqrt(232*232-(side==0?w*w:h*h)/4);
+  c.save();c.translate(225+side*(d-w/2),side==0?225-d+h/2:225);
+  c.scale(w/r.width(),h/r.height());c.translate(-r.exactCenterX(),-r.exactCenterY());
+  p.setColor(Color.WHITE);
+  if(side!=0)c.drawText(text,0,0,p);
+  else{
+   p.setColor(0xffa5ff00);c.drawText(text,0,2,0,0,p);
+   p.setColor(Color.WHITE);c.drawText(":",p.measureText(text,0,2),0,p);
+   p.setColor(0xff00faff);c.drawText(text,3,5,p.measureText(text,0,3),0,p);
+  }
+  c.restore();
  }
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
   if(!enabled(this)||Fetch.active==null||type!=ComplicationData.TYPE_LARGE_IMAGE){

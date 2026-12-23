@@ -160,7 +160,14 @@ public class Main extends Activity{
  }
  v.addView(label(tr("Up to 10 photos are cached on this device for offline playback.","Ứng dụng lưu tạm tối đa 10 ảnh trên máy để phát khi mất mạng."),14,0xffa9bdbf));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));v.addView(update,-1,dp(50));
- TextView credit=label(tr("Version 2.19","Phiên bản 2.19")+"   ·   © 2026 Terry",14,0xffa9bdbf);
+ Button support=new Button(this);support.setAllCaps(false);
+ support.setText(tr("♡ Support Terry","♡ Ủng hộ Terry"));
+ support.setOnClickListener(x->{
+  String url="https://zajbin.github.io/GFrame-Memories/?lang="+(vi?"vi":"en")+"#donate";
+  try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
+  catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
+ });v.addView(support,-1,dp(50));
+ TextView credit=label(tr("Version 2.20","Phiên bản 2.20")+"   ·   © 2026 Terry",14,0xffa9bdbf);
  credit.setGravity(Gravity.CENTER);credit.setPadding(0,dp(18),0,dp(4));v.addView(credit);
  setContentView(root);
  }
