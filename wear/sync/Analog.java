@@ -13,17 +13,17 @@ public class Analog extends ComplicationProviderService {
  static void refresh(Context c){Photos.refresh(c,Analog.class);}
  static final Neon.Session session=new Neon.Session();
  static Bitmap photo;
- static boolean showingPhoto;
+ static Bitmap clockFrame; // Read-only while blending. Never mutate a submitted frame.
  static long manualUntil;
  static void showNext(Fetch f,Bitmap image,String caption){
   ui.removeCallbacksAndMessages(null);
-  releaseSource();fade=false;photo=image;label=caption;
+  releaseSource();clockFrame=null;photo=image;label=caption;
   manualUntil=SystemClock.elapsedRealtime()+Neon.CAPTION;
   refresh(f);
   ui.postDelayed(()->{if(!label.isEmpty())drawIfAwake(f);releaseSource();},Neon.CAPTION);
  }
  static String label="";
- static boolean fade,marked;
+ static boolean marked,waitingForPhoto;
  // Private source only. Never recycle a frame delivered to Wear OS.
  static Bitmap scratch;
  static Bitmap decode(String path){
@@ -45,7 +45,7 @@ public class Analog extends ComplicationProviderService {
  static final Handler ui=new Handler(Looper.getMainLooper());
  static void reset(){
   ui.removeCallbacksAndMessages(null);
-  manualUntil=0;showingPhoto=false;session.reset();fade=false;marked=false;releaseSource();label="";
+  manualUntil=0;clockFrame=null;session.reset();waitingForPhoto=marked=false;releaseSource();label="";
  }
  static void wake(Fetch f,boolean advance){
   reset();
@@ -55,10 +55,11 @@ public class Analog extends ComplicationProviderService {
    if(session.pending()&&Fetch.active==f&&enabled(f)&&f.getSystemService(PowerManager.class).isInteractive())refresh(f);
   },retry);
  }
- static void schedule(Fetch f,boolean advance){
-  ui.postDelayed(()->{
-   if(Fetch.active!=f||!enabled(f)||session.sent<0)return;
+ static void reveal(Fetch f){
+   if(Fetch.active!=f||!enabled(f)||session.reveal>=0)return;
    if(!f.getSystemService(PowerManager.class).isInteractive())return;
+   ui.removeCallbacksAndMessages(null);
+   boolean advance=session.advance;
    synchronized(Fetch.class){
     Store s=Fetch.disk(f);
     if(advance&&f.gate.take(true)&&s.count>1){
@@ -66,22 +67,21 @@ public class Analog extends ComplicationProviderService {
      Bitmap candidate=decode(next.getPath());
      try{
       if(candidate==null||s.identical())s.discardNext();
-      else if(s.next()){photo=candidate;fade=true;}
+      else if(s.next())photo=candidate;
      }catch(java.io.IOException ignored){}
     }
     if(photo==null&&s.current()!=null)photo=decode(s.current().getPath());
     label=s.caption();
    }
-   if(advance)f.fill();
-   if(photo==null)return;
-   if(Style.mixed(f))fade=true;
-   if(fade){
-    for(int i=0;i<Neon.FRAMES;i++)ui.postDelayed(()->drawIfAwake(f),Neon.frameDelay(i));
-   }else drawIfAwake(f);
-   long captionEnd=(fade?Neon.FADE:0)+Neon.CAPTION;
+   waitingForPhoto=photo==null;
+   if(advance||waitingForPhoto)f.fill();
+   if(waitingForPhoto)return;
+   session.startPhoto(SystemClock.elapsedRealtime());
+   // The existing clock is frame zero. Only send the eight changed frames.
+   for(int i=1;i<Neon.FRAMES;i++)ui.postDelayed(()->drawIfAwake(f),Neon.frameDelay(i));
+   long captionEnd=Neon.FADE+Neon.CAPTION;
    if(!label.isEmpty())ui.postDelayed(()->drawIfAwake(f),captionEnd);
-   ui.postDelayed(Analog::releaseSource,captionEnd+450);
-  },Neon.HOLD);
+   ui.postDelayed(()->{clockFrame=null;releaseSource();},captionEnd+450);
  }
  static final int TAIL=40;
  static Bitmap green,cyan;
@@ -174,11 +174,15 @@ public class Analog extends ComplicationProviderService {
   else{arm(c,green,hour,p);arm(c,cyan,minute*6,p);}
   p.setColor(Color.BLACK);c.drawCircle(225,225,11,p);
   if(mixed){
-   Hybrid.text(c,p,battery,225,40,30,135);
+   if(!battery.isEmpty()){
+    p.setTextSize(30);
+    Rect ink=new Rect();p.getTextBounds(battery,0,battery.length(),ink);
+    c.drawText(battery,225-ink.exactCenterX(),Neon.topBaseline(ink.width()/2f,ink.top),p);
+   }
    p.setTextAlign(Paint.Align.LEFT);
    p.setTextSize(26);
-   float w=Math.min(119,p.measureText(day));
-   edge(c,p,day,w,Math.min(25,25*w/p.measureText(day)),-1);
+   float natural=p.measureText(day),w=Math.min(119,natural);
+   edge(c,p,day,w,Math.min(25,25*w/natural),-1);
   }else{
   // 2px requested drop plus a fixed rim allowance per atlas, so digits never jump between minutes.
   int rim=k==1?0:(k==3||k==4)?1:k==5?3:2;
@@ -208,14 +212,14 @@ public class Analog extends ComplicationProviderService {
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
   // Slot 3 sits over the digital slot, so both must forward the same tap.
   if(!enabled(this)&&type==ComplicationData.TYPE_LARGE_IMAGE){
-   hybrid=null;green=cyan=atlas=scratch=null;
+   clockFrame=null;hybrid=null;green=cyan=atlas=scratch=null;
    Bitmap clear=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
    m.updateComplicationData(id,new ComplicationData.Builder(type)
      .setLargeImage(Icon.createWithBitmap(clear)).setTapAction(Photos.tap(this)).build());
    return;
   }
   if(!enabled(this)||Fetch.active==null||type!=ComplicationData.TYPE_LARGE_IMAGE){
-   hybrid=null;green=cyan=atlas=scratch=null;
+   clockFrame=null;hybrid=null;green=cyan=atlas=scratch=null;
    m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;
   }
   long elapsed=session.elapsed(SystemClock.elapsedRealtime());
@@ -230,23 +234,29 @@ public class Analog extends ComplicationProviderService {
   }
   Bitmap b=Bitmap.createBitmap(450,450,Bitmap.Config.RGB_565);
   Canvas c=new Canvas(b);c.drawColor(Color.BLACK);
-  showingPhoto=src!=null&&elapsed>=Neon.HOLD;
-  if(!showingPhoto)clock(c);
+  boolean showingPhoto=src!=null&&elapsed>=Neon.HOLD;
+  if(!showingPhoto){
+   clock(c);
+   if(session.wake>=0)clockFrame=b;
+  }
   else{
-   Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);p.setAlpha(fade?Neon.alpha(elapsed):255);
-   if(Style.mixed(this)&&p.getAlpha()<255)clock(c);
+   Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);p.setAlpha(manualUntil>0?255:Neon.alpha(elapsed));
+   if(p.getAlpha()<255){
+    if(clockFrame!=null)c.drawBitmap(clockFrame,0,0,null);
+    else clock(c);
+   }else clockFrame=null;
    c.drawBitmap(src,null,new Rect(0,0,450,450),p);
-   if(!label.isEmpty())Memory.draw(b,label,manualUntil>0?manualUntil-SystemClock.elapsedRealtime():Neon.HOLD+(fade?Neon.FADE:0)+Neon.CAPTION-elapsed,225);
+   if(!label.isEmpty())Memory.draw(b,label,manualUntil>0?manualUntil-SystemClock.elapsedRealtime():Neon.HOLD+Neon.FADE+Neon.CAPTION-elapsed,225);
   }
   ComplicationData.Builder data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b));
-  if(showingPhoto)data.setTapAction(Photos.tap(this));
+  data.setTapAction(Photos.tap(this));
   m.updateComplicationData(id,data.build());
   if(showingPhoto&&session.sent>=0&&!marked){Style.photo(this);marked=true;}
   // Start once after submitting the clock, never on SCREEN_ON or repeated refresh.
   Fetch f=Fetch.active;
   if(f!=null&&session.pending()&&getSystemService(PowerManager.class).isInteractive()
      &&session.firstFrame(SystemClock.elapsedRealtime())){
-   schedule(f,session.advance);
+   ui.postDelayed(()->reveal(f),Neon.HOLD);
   }
  }
 }

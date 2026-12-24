@@ -25,10 +25,16 @@ public class Fetch extends Service {
   Fetch f=active;
   boolean analog=Analog.enabled(c);
   long now=SystemClock.elapsedRealtime();
-  if(now-lastTap<300||!c.getSystemService(PowerManager.class).isInteractive()
-     ||!Analog.session.canTap(analog,now))return;
+  if(now-lastTap<300||!c.getSystemService(PowerManager.class).isInteractive())return;
   if(f==null)Recover.resume(c,false);
-  if(analog&&(f==null||!Analog.showingPhoto))return;
+  if(analog){
+   if(f==null||f.screenOff)return;
+   if(Analog.session.reveal<0){
+    lastTap=now;
+    Analog.reveal(f);
+    return;
+   }
+  }
   lastTap=now;
   try{
    synchronized(Fetch.class){
@@ -149,7 +155,7 @@ public class Fetch extends Service {
   stalePhoto=prepared!=null||captionUntil>0;
   cancel(false);
   if(analog){
-   boolean restoreClock=Analog.showingPhoto;
+   boolean restoreClock=Analog.session.reveal>=0;
    Analog.reset();
    if(restoreClock)Analog.refresh(c);
   }
@@ -268,7 +274,7 @@ public class Fetch extends Service {
  synchronized(Fetch.class){
  if(gen!=generation||dead)return;
  Store s=disk(this);boolean first=s.count==0;s.putCaptioned(data,caption);
- if(first){for(int k=0;k<2;k++)Photos.file(this,k,0).delete();main.post(()->{if(!dead&&gen==generation){showCaption();Recover.send(this);}});}
+ if(first){for(int k=0;k<2;k++)Photos.file(this,k,0).delete();main.post(()->{if(!dead&&gen==generation){if(Analog.waitingForPhoto&&Analog.enabled(this))Analog.reveal(this);else{showCaption();Recover.send(this);}}});}
  }
  }
  }finally{Album.network.remove();cm.unregisterNetworkCallback(cb);}
