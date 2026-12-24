@@ -1,0 +1,12 @@
+<WatchFace width="450" height="450">
+<Scene backgroundColor="#ff000000">
+<Group name="test" x="0" y="0" width="450" height="450">
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="preview"/></PartImage>
+<ComplicationSlot slotId="1" name="video" displayName="video" isCustomizable="TRUE" x="0" y="0" width="450" height="450" supportedTypes="PHOTO_IMAGE EMPTY">
+<DefaultProviderPolicy primaryProvider="io.github.terry.videoa/io.github.terry.videoa.Frames" primaryProviderType="PHOTO_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+<BoundingBox x="0" y="0" width="450" height="450"/>
+<Complication type="PHOTO_IMAGE"><PartImage x="0" y="0" width="450" height="450"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage></Complication>
+</ComplicationSlot></Group>
+<DigitalClock x="75" y="55" width="300" height="65"><TimeText x="0" y="0" width="300" height="65" format="HH:mm" align="CENTER"><Font family="SYNC_TO_DEVICE" size="46" weight="MEDIUM" color="#ffffffff"/></TimeText></DigitalClock>
+</Scene></WatchFace>

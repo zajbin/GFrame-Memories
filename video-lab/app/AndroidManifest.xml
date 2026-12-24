@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.videoa" android:versionCode="1" android:versionName="0.1">
+<uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
+<uses-feature android:name="android.hardware.type.watch"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<queries><package android:name="io.github.terry.videoa.face"/></queries>
+<application android:allowBackup="false" android:label="GWatch Video A" android:icon="@drawable/preview" android:theme="@android:style/Theme.Material.NoActionBar">
+<meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
+<activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".Play" android:exported="false" android:foregroundServiceType="shortService"/>
+<service android:name=".Frames" android:label="GWatch Video A" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+<intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+<meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LARGE_IMAGE"/>
+<meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/>
+</service></application></manifest>
