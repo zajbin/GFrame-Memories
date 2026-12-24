@@ -65,7 +65,6 @@ final class PairDialog extends Dialog {
   setContentView(frame);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   frame.setOnClickListener(v->dismiss());
-  setOnDismissListener(d->stopPairing());
  }
  protected void onStart(){
   super.onStart();

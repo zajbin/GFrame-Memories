@@ -11,9 +11,9 @@ import java.io.*;
 import static io.github.terry.gframe.Fetch.tr;
 
 public class Install extends Activity {
- static final String FACE="io.github.terry.gframe.dial";
+ static final String FACE="io.github.terry.gframe.face";
  static boolean present(Context c){
- try{return c.getPackageManager().getPackageInfo(FACE,0).getLongVersionCode()>=37;}
+ try{return c.getPackageManager().getPackageInfo(FACE,0).getLongVersionCode()>=42;}
  catch(PackageManager.NameNotFoundException e){return false;}
  }
  void screen(String msg,String action,Runnable act){
@@ -29,11 +29,11 @@ public class Install extends Activity {
  void export(){
  ContentResolver r=getContentResolver();Uri u=null;
  try{
- ContentValues data=new ContentValues();data.put("_display_name","GWatch-Memories-Dial-1.36.apk");data.put("mime_type","application/vnd.android.package-archive");data.put("relative_path","Download/");data.put("is_pending",1);
+ ContentValues data=new ContentValues();data.put("_display_name","GWatch-Memories-Dial-1.41.apk");data.put("mime_type","application/vnd.android.package-archive");data.put("relative_path","Download/");data.put("is_pending",1);
  u=r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,data);
  try(OutputStream out=r.openOutputStream(u)){copy(out);}
  data.clear();data.put("is_pending",0);r.update(u,data,null,null);
- String name="GWatch-Memories-Dial-1.36.apk";
+ String name="GWatch-Memories-Dial-1.41.apk";
  try(android.database.Cursor cursor=r.query(u,new String[]{"_display_name"},null,null,null)){if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);}
  screen(tr("Đã xuất trên đồng hồ","Saved on watch")+"\nDownload/"+name,tr("Đóng","Close"),this::finish);
  }catch(Exception e){if(u!=null)try{r.delete(u,null,null);}catch(Exception ignored){}screen(tr("Không xuất được tệp","Export failed"),"OK",this::finish);}
@@ -44,7 +44,7 @@ public class Install extends Activity {
  public void onCreate(Bundle state){
  super.onCreate(state);
  Intent result=getIntent();
- if(present(this)){done();return;}
+ if("export".equals(result.getAction())){export();return;}if(present(this)){done();return;}
  if(result.hasExtra(PackageInstaller.EXTRA_STATUS)){
  int status=result.getIntExtra(PackageInstaller.EXTRA_STATUS,-1);
  if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
@@ -53,7 +53,6 @@ public class Install extends Activity {
  }else if(status==PackageInstaller.STATUS_SUCCESS){done();return;}
  fallback();return;
  }
- if("export".equals(result.getAction())){export();return;}
  if(state!=null){fallback();return;}
  screen(tr("Đang mở bộ cài…","Opening installer…"),"ADB",this::fallback);
  PackageInstaller pi=getPackageManager().getPackageInstaller();int id=-1;
@@ -68,6 +67,6 @@ public class Install extends Activity {
  }
  }catch(Exception e){if(id>=0)try{pi.abandonSession(id);}catch(Exception ignored){}fallback();}
  }
- void done(){Recover.resume(this,false);screen(tr("Đã cài mặt đồng hồ 1.36","Watch face 1.36 installed"),"OK",this::finish);}
+ void done(){FaceUpdate.clear(this);FaceUpdate.askNotifications(this);Recover.resume(this,false);screen(tr("Đã cài. Hãy chọn GWatch Neon trong danh sách mặt đồng hồ.","Installed. Select GWatch Neon in the watch face picker."),"OK",this::finish);}
  protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(present(this))done();else fallback();}
 }

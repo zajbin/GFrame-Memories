@@ -1,7 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.dial" android:versionName="1.36" android:versionCode="37">
-<uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
-<uses-feature android:name="android.hardware.type.watch"/>
-<application android:label="GWatch Memories" android:hasCode="false" android:allowBackup="false" android:icon="@drawable/preview">
-<property android:name="com.google.wear.watchface.format.version" android:value="1"/>
-<meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
-</application></manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.face" android:versionCode="42" android:versionName="1.41">
+ <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
+ <uses-feature android:name="android.hardware.type.watch"/>
+ <application android:label="GWatch Neon" android:icon="@drawable/preview" android:hasCode="false" android:allowBackup="false">
+  <property android:name="com.google.wear.watchface.format.version" android:value="1"/>
+  <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
+ </application>
+</manifest>

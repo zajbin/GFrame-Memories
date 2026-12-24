@@ -10,9 +10,6 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  return s.matches("https://(photos[.]app[.]goo[.]gl/|photos[.]google[.]com/share/|goo[.]gl/photos/)[A-Za-z0-9_-]+[/?#&%a-zA-Z0-9._=+-]*");
  }
  static HttpURLConnection open(String s,boolean photo)throws IOException{
- return open(s,photo,false);
- }
- static HttpURLConnection open(String s,boolean photo,boolean header)throws IOException{
  URL url=new URL(s);
  for(int i=0;i<6;i++){
  String host=url.getHost();
@@ -23,13 +20,7 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  c.setConnectTimeout(9000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);
  c.setRequestProperty("User-Agent","Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36");
  try{
- if(header){
- c.setRequestProperty("Range","bytes=0-65535");
- c.setRequestProperty("Accept-Encoding","identity");
- c.setReadTimeout(6500);
- }
  int status=c.getResponseCode();
- if(header&&status==206)return c;
  if(status==200 && (photo||url.getPath().startsWith("/share/")))return c;
  if(status<300||status>=400)throw new IOException();
  url=new URL(url,c.getHeaderField("Location"));
@@ -38,40 +29,11 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  }
  throw new IOException();
  }
- static List<String> parse(String html){return parse(html,new HashMap<>());}
- static String date(long stamp,int offset){
+ private final java.text.SimpleDateFormat formatter=new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.US);
+ String date(long stamp,int offset){
  if(Math.abs((long)offset)>50400000L)return "";
- java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.US);
- f.setTimeZone(new SimpleTimeZone(offset,"Photo"));
- return f.format(new Date(stamp));
- }
- static List<String> parse(String html,Map<String,String> dates){
- html=html.replace("\\/","/");
-
- Matcher m=Pattern.compile("\\[\"([a-zA-Z0-9_-]+)\",\\[\"(https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+)\",[0-9]+,[0-9]+").matcher(html.replace("\\/","/"));
- Map<String,String> photos=new LinkedHashMap<>();
- while(m.find()){
- photos.put(m.group(1),m.group(2));
- int depth=1;boolean quoted=false;
- for(int i=m.end();i<Math.min(html.length(),m.end()+4096);i++){
- char c=html.charAt(i);
- if(quoted&&c=='\\'){i++;continue;}
- if(c=='"')quoted=!quoted;
- if(quoted)continue;
- if(c=='[')depth++;
- if(c==']'&&--depth==0){
- String tail=html.substring(i+1,Math.min(i+256,html.length()));
- Matcher t=Pattern.compile("^,(-?[0-9]{1,13}),(?:null|\"[^\"]*\"),(-?[0-9]{1,8}|null),").matcher(tail);
- if(t.find()){
- long ts=Long.parseLong(t.group(1));
- int offset=t.group(2).equals("null")?TimeZone.getDefault().getOffset(ts):Integer.parseInt(t.group(2));
- dates.put(m.group(2),date(ts,offset));
- }
- break;
- }
- }
- }
- return new ArrayList<>(new LinkedHashSet<>(photos.values()));
+ if(formatter.getTimeZone().getRawOffset()!=offset||!formatter.getTimeZone().getID().equals("Photo"))formatter.setTimeZone(new SimpleTimeZone(offset,"Photo"));
+ return formatter.format(new Date(stamp));
  }
  static String body(HttpURLConnection c)throws IOException{
  try(Reader r=new InputStreamReader(c.getInputStream(),"UTF-8")){
@@ -85,45 +47,14 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  Item(String id,String url,String day){this.id=id;this.url=url;this.day=day;}
  }
  final ArrayList<Item> all=new ArrayList<>(),bag=new ArrayList<>();
- final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),played=new HashSet<>(),cursors=new HashSet<>();
- final Map<String,Integer> fetchErrors=new HashMap<>();
+ final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),cursors=new HashSet<>();
  final Random rng=new Random();
  String album,key;
  volatile String token;
- int total;
  private static final Pattern PHOTO=Pattern.compile("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+");
  private static final Pattern DS=Pattern.compile("(?:['\"]?key['\"]?)\\s*:\\s*(['\"])ds:1\\1");
  private static final Pattern DATA=Pattern.compile("(?:['\"]?data['\"]?)\\s*:\\s*(?=\\[)");
  boolean hasMore(){return token!=null&&!token.isEmpty();}
- // Only the current shuffle round is inherited, not all historical plays.
- synchronized void inheritCycle(Album old){
-  synchronized(old){played.addAll(old.played);fetchErrors.putAll(old.fetchErrors);}
-  fetchErrors.keySet().retainAll(keys);
-  played.retainAll(keys);
-  int keep=0;
-  for(int i=0;i<bag.size();i++)if(!played.contains(bag.get(i).id))bag.set(keep++,bag.get(i));
-  bag.subList(keep,bag.size()).clear();
- }
- synchronized String status(){
- return Integer.toString(all.size())+(total>0?" / "+total:"");
- }
- synchronized Item pick(String last){
-  if(bag.isEmpty()){
-   if(hasMore()||all.isEmpty())return null;
-   played.clear();fetchErrors.clear();bag.addAll(all);
-  }
-  int n=bag.size(),i=rng.nextInt(n);
-  if(n>1&&bag.get(i).url.equals(last))i=(i+1+rng.nextInt(n-1))%n;
-  Collections.swap(bag,i,n-1);Item item=bag.remove(n-1);played.add(item.id);return item;
- }
- // Retry transient image failures twice; a permanently broken image must not block a round.
- synchronized void retry(Item item){
-  if(!played.contains(item.id))return;
-  Integer previous=fetchErrors.get(item.id);int attempts=previous==null?1:previous+1;
-  if(attempts<3){fetchErrors.put(item.id,attempts);played.remove(item.id);bag.add(item);}
-  else fetchErrors.remove(item.id);
- }
- synchronized void fetched(Item item){fetchErrors.remove(item.id);}
  void first(String html)throws IOException{
   // Parse structured data even if the callback's quoting/spacing changes.
   // Never accept a URL-only HTML scrape as a complete album: it has no cursor.
@@ -153,7 +84,7 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
   // Preserve the standard callback's optional share key. For an unknown callback,
   // require a recognizable album metadata layout before accepting it.
   if(a.isEmpty()||count<0||(fallback&&(info.length()<=21||k.isEmpty())))throw new IOException("Missing album identity");
-  album=a;key=k;total=count;
+  album=a;key=k;
   accept(page);
  }
  void accept(JSONArray page)throws JSONException,IOException{
@@ -183,7 +114,7 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
    if(all.isEmpty()&&added.isEmpty())throw new IOException("No playable photos");
    // Commit a page only after validation, so a failed page can be retried.
    keys.addAll(newKeys);urls.addAll(newUrls);
-   for(Item item:added){all.add(item);if(!played.contains(item.id))bag.add(item);}
+   for(Item item:added){all.add(item);bag.add(item);}
    if(next!=null)cursors.add(next);
    token=next;
   }
@@ -214,8 +145,5 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  }
  static Album read(String url)throws IOException{
  Album a=new Album();a.first(body(open(url,false)));return a;
- }
- static void shuffle(List<String> a,String last){
- Collections.shuffle(a);if(a.size()>1&&a.get(0).equals(last))Collections.swap(a,0,1);
  }
 }

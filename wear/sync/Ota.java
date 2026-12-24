@@ -74,7 +74,7 @@ public class Ota extends Activity {
    int status=i.getIntExtra(PackageInstaller.EXTRA_STATUS,1);
    if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
     try{startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));finish();}catch(Exception e){error();}
-   }else if(status==0)finish();else error();
+   }else if(status==0){if(watch(this)&&!Install.present(this))FaceUpdate.prompt(this);else finish();}else error();
    return;
   }
   screen(tr("Checking GitHub…","Đang kiểm tra GitHub…"),null,null);

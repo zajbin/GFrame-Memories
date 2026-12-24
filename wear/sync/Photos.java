@@ -23,12 +23,18 @@ static int delivered=0;
  Fetch f=Fetch.active;
  String caption="";
  if(f!=null&&f.captionUntil>android.os.SystemClock.elapsedRealtime()){
-  synchronized(Fetch.class){Store s=Fetch.disk(this);if(s.head==f.captionHead)caption=s.caption();}
+  synchronized(Fetch.class){Store s=Fetch.disk(this);if(s.head==f.captionHead)caption=f.captionText;}
  }
- o.inMutable=!caption.isEmpty();
+
  boolean staged=f!=null&&f.prepared!=null&&f.preparedHead==Fetch.disk(this).head;
 
- Bitmap b=staged?f.prepared:BitmapFactory.decodeFile(cur.getPath(),o);
+ Bitmap b;
+ if(staged)b=f.prepared;
+ else if(!caption.isEmpty()){
+  if(f.captionSource==null)f.captionSource=BitmapFactory.decodeFile(cur.getPath(),o);
+  b=f.captionSource==null?null:f.captionSource.copy(Bitmap.Config.RGB_565,true);
+  if(b==null&&f.captionSource!=null)b=f.captionSource;
+ }else b=BitmapFactory.decodeFile(cur.getPath(),o);
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
 
  // Blend the committed photo into the previous bitmap, never through black.
@@ -41,7 +47,7 @@ static int delivered=0;
     final boolean last=i==18;
     f.main.postDelayed(()->{
      if(f.ticket!=token||f.dead||f.blend==null)return;
-     if(last){f.releaseFrames();f.showCaption();Recover.send(f);}
+     if(last){Bitmap source=f.prepared;f.releaseFrames();f.showCaption(source);Recover.send(f);}
      else refresh(f);
     },i*100L);
    }
@@ -58,8 +64,8 @@ static int delivered=0;
    }
    b=f.blend;
   }
- }else if(staged){f.releaseFrames();f.showCaption();refresh(f);}
- if(!staged&&!caption.isEmpty()&&b.isMutable())Memory.draw(b,caption,f.captionUntil-android.os.SystemClock.elapsedRealtime());
+ }else if(staged){f.releaseFrames();f.showCaption(b);refresh(f);}
+ if(!staged&&!caption.isEmpty()&&b!=f.captionSource&&b.isMutable())Memory.draw(b,caption,f.captionUntil-android.os.SystemClock.elapsedRealtime());
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(tap(this)).build();
  m.updateComplicationData(id,data);
  delivered++;

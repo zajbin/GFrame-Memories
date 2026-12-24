@@ -45,7 +45,6 @@ public class Analog extends ComplicationProviderService {
  static final Handler ui=new Handler(Looper.getMainLooper());
  static void reset(){
   ui.removeCallbacksAndMessages(null);
-  if(session.wake>=0)android.util.Log.d("GWatch","Wake duration ms="+(SystemClock.elapsedRealtime()-session.wake));
   manualUntil=0;showingPhoto=false;session.reset();fade=false;marked=false;releaseSource();label="";
  }
  static void wake(Fetch f,boolean advance){
@@ -59,7 +58,6 @@ public class Analog extends ComplicationProviderService {
  static void schedule(Fetch f,boolean advance){
   ui.postDelayed(()->{
    if(Fetch.active!=f||!enabled(f)||session.sent<0)return;
-   android.util.Log.d("GWatch","Clock hold ms="+session.elapsed(SystemClock.elapsedRealtime()));
    if(!f.getSystemService(PowerManager.class).isInteractive())return;
    synchronized(Fetch.class){
     Store s=Fetch.disk(f);
@@ -227,7 +225,6 @@ public class Analog extends ComplicationProviderService {
   Fetch f=Fetch.active;
   if(f!=null&&session.pending()&&getSystemService(PowerManager.class).isInteractive()
      &&session.firstFrame(SystemClock.elapsedRealtime())){
-   android.util.Log.d("GWatch","First clock submitted after ms="+(session.sent-session.wake));
    schedule(f,session.advance);
   }
  }

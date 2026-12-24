@@ -41,7 +41,7 @@ public class Fetch extends Service {
      if(f!=null)f.cancel(false);
      if(analog)Analog.showNext(f,b,s.caption());
      else{
-      if(f!=null)f.showCaption();
+      if(f!=null)f.showCaption(b);
       Recover.send(c);
      }
      return;
@@ -109,26 +109,34 @@ public class Fetch extends Service {
   fill();
  };
  long captionUntil,captionHead=-1;
- final Runnable hideCaption=()->{captionUntil=0;captionHead=-1;if(!dead)Recover.send(this);};
- void showCaption(){
+ // Only the private, unpainted source is retained during the five-second caption.
+ Bitmap captionSource;
+ String captionText="";
+ private void clearCaption(){
   main.removeCallbacks(hideCaption);
+  captionUntil=0;captionHead=-1;captionSource=null;captionText="";
+ }
+ final Runnable hideCaption=()->{clearCaption();if(!dead)Recover.send(this);};
+ void showCaption(){showCaption(null);}
+ void showCaption(Bitmap source){
+  clearCaption();
   if(dead||!getSystemService(PowerManager.class).isInteractive())return;
   synchronized(Fetch.class){
-   Store s=disk(this);if(s.caption().isEmpty())return;
-   captionHead=s.head;
+   Store s=disk(this);captionText=s.caption();if(captionText.isEmpty())return;
+   captionHead=s.head;captionSource=source;
   }
   captionUntil=SystemClock.elapsedRealtime()+5000;
   main.postDelayed(hideCaption,5000);
+  long until=captionUntil;
   int token=ticket;
   for(int i=1;i<=4;i++)main.postDelayed(()->{
-   if(!dead&&ticket==token&&captionUntil>0)Photos.refresh(this);
+   if(!dead&&ticket==token&&captionUntil==until)Photos.refresh(this);
   },4500+100*i);
  }
  void cancel(){cancel(true);}
  void cancel(boolean refreshOld){
-  main.removeCallbacks(hideCaption);
   main.removeCallbacks(swap);gate.armed=false;
-  boolean retry=prepared!=null||captionUntil>0;captionUntil=0;captionHead=-1;
+  boolean retry=prepared!=null||captionUntil>0;clearCaption();
   ++ticket;releaseFrames();
   if(refreshOld&&retry&&!dead)Recover.send(this);
  }
@@ -192,7 +200,7 @@ public class Fetch extends Service {
  if(manual)advance();else{if(disk(this).count>0)Recover.send(this);fill();}
  return START_STICKY;
  }
- public void onDestroy(){main.removeCallbacks(hiddenStyle);Analog.reset();Analog.refresh(this);synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
+ public void onDestroy(){main.removeCallbacksAndMessages(null);Recover.cancelRetry();Analog.reset();Analog.refresh(this);synchronized(Fetch.class){dead=true;generation++;if(active==this)active=null;}cancel();unregisterReceiver(receiver);unregisterReceiver(dialUpdate);pool.shutdownNow();super.onDestroy();}
  void advance(){
  if(link==null||dead)return;
  try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}
@@ -229,6 +237,9 @@ public class Fetch extends Service {
  Ota.auto(this,net);
 
  SharedPreferences prefs=Photos.prefs(this);
+ // Single worker, one buffer per Wi-Fi batch. Do not retain it after the batch.
+ byte[] buf=new byte[8192];
+ ByteArrayOutputStream raw=new ByteArrayOutputStream(32768);
  boolean paged=false; Album page=null;int picked=0,failures=0;String last="";
  while(true){
  synchronized(Fetch.class){if(gen!=generation||dead||!disk(this).needsPhotos())return;}
@@ -246,9 +257,10 @@ public class Fetch extends Service {
  if(page.bag.isEmpty())page.bag.addAll(page.all);
  int i=page.rng.nextInt(page.bag.size());if(page.bag.size()>1&&page.bag.get(i).url.equals(last))i=(i+1)%page.bag.size();
  Album.Item item=page.bag.remove(i);String src=item.url;byte[] data;
- String caption;try{Downloaded result=download(src,item.day);data=result.data;caption=result.caption;failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
+ String caption;try{Downloaded result=download(src,item.day,raw,buf);data=result.data;caption=result.caption;failures=0;}catch(IOException e){if(++failures>=3)throw e;continue;}
  if(dead||gen!=generation)return;
 
+ if(raw.size()>131072)raw=new ByteArrayOutputStream(32768);
  last=src;picked++;
  synchronized(Fetch.class){
  if(gen!=generation||dead)return;
@@ -262,10 +274,10 @@ public class Fetch extends Service {
   final byte[] data;final String caption;
   Downloaded(byte[] data,String caption){this.data=data;this.caption=caption;}
  }
- Downloaded download(String src,String day)throws Exception{
+ Downloaded download(String src,String day,ByteArrayOutputStream raw,byte[] buf)throws Exception{
  HttpURLConnection h=Album.open(src+"=w360-h360-c",true);
  try(InputStream in=h.getInputStream()){
- ByteArrayOutputStream raw=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+ raw.reset();int n;
  while((n=in.read(buf))!=-1){if(raw.size()+n>750000)throw new IOException();raw.write(buf,0,n);}
  byte[] bytes=raw.toByteArray();String caption=Caption.from(day,bytes);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
  BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(o.outWidth<=0||o.outHeight<=0||o.outWidth>1024||o.outHeight>1024)throw new IOException();

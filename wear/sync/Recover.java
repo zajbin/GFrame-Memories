@@ -29,5 +29,5 @@ public class Recover extends BroadcastReceiver {
  }
  send(c);
  }
- public void onReceive(Context c,Intent i){if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction()))resume(c,false);}
+ public void onReceive(Context c,Intent i){if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())){FaceUpdate.check(c);resume(c,false);}}
 }
