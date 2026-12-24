@@ -1,0 +1,27 @@
+name: Publish GWatch 1.40
+on:
+  push:
+    branches: [publish-gwatch-140]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 51484862053 -n signed-watch
+          apk=GWatch-Memories-1.40.apk
+          echo "bccd6d84ab3520e213d9caa29ff77312c2ebf36f7c5ac5c5890da54fbecf6bb3  $apk" | sha256sum -c -
+          gh release create wear-v1.40 "$apk" --latest=false --target fc9a558e4895493ed97e2bf7ab2be90b1cfd184c --title "GWatch Memories v1.40" --notes "Fix Chrome ERR_EMPTY_RESPONSE when submitting a shared album. Update from 1.38 or 1.39 via Settings and scan a fresh QR. Photo album → Connect by QR. Scan with a phone on the same trusted Wi-Fi, then submit the shared Google Photos link. Local HTTP, one submission, five-minute countdown. Versions before 1.38 require reinstalling the app. Keep the 1.36 dial. Tested in CI and simulation only.
+
+          Sửa lỗi ERR_EMPTY_RESPONSE khi gửi album từ Chrome. Từ v1.38 hoặc v1.39 cập nhật OTA trong Cài đặt rồi quét mã mới. Mở Album ảnh → Kết nối bằng QR, quét bằng điện thoại cùng Wi-Fi riêng và gửi liên kết album. HTTP nội bộ không mã hóa. Mã dùng một lần, đếm ngược 5 phút. Bản trước v1.38 cần cài lại ứng dụng. Giữ mặt v1.36. Chưa thử trên đồng hồ thật."
+          mkdir verify
+          gh release download wear-v1.40 -p "$apk" -D verify
+          echo "bccd6d84ab3520e213d9caa29ff77312c2ebf36f7c5ac5c5890da54fbecf6bb3  verify/$apk" | sha256sum -c -
