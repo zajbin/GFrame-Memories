@@ -19,7 +19,7 @@ static int delivered=0;
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
  SharedPreferences p=prefs(this);File cur; synchronized(Fetch.class){cur=Fetch.disk(this).current();}if(cur==null&&p.getInt("count",0)>0)cur=file(this,p.getInt("set",0),0);int n=cur==null?0:1;
  if(n==0&&!p.getString("url","").isEmpty()){m.noUpdateRequired(id);return;}if(n==0||type!=ComplicationData.TYPE_LARGE_IMAGE){m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;}
- BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;
+
  Fetch f=Fetch.active;
  String caption="";
  if(f!=null&&f.captionUntil>android.os.SystemClock.elapsedRealtime()){
@@ -31,10 +31,10 @@ static int delivered=0;
  Bitmap b;
  if(staged)b=f.prepared;
  else if(!caption.isEmpty()){
-  if(f.captionSource==null)f.captionSource=BitmapFactory.decodeFile(cur.getPath(),o);
+  if(f.captionSource==null)f.captionSource=digital(cur.getPath());
   b=f.captionSource==null?null:f.captionSource.copy(Bitmap.Config.RGB_565,true);
   if(b==null&&f.captionSource!=null)b=f.captionSource;
- }else b=BitmapFactory.decodeFile(cur.getPath(),o);
+ }else b=digital(cur.getPath());
  if(b==null){m.noUpdateRequired(id);if(Fetch.active!=null)Fetch.active.repair(cur);return;}
 
  // Blend the committed photo into the previous bitmap, never through black.
@@ -69,6 +69,18 @@ static int delivered=0;
  ComplicationData data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b)).setTapAction(tap(this)).build();
  m.updateComplicationData(id,data);
  delivered++;
+ }
+ // Compose before blending so transitions between orientations never stretch the image.
+ static Bitmap digital(String path){
+  Bitmap src=decodeFrame(path);
+  if(src==null)return null;
+  Framing f=new Framing(src.getWidth(),src.getHeight());
+  Bitmap frame=Bitmap.createBitmap(Framing.SIZE,Framing.SIZE,Bitmap.Config.RGB_565);
+  Canvas canvas=new Canvas(frame);
+  canvas.drawColor(Color.BLACK);
+  canvas.drawBitmap(src,null,new RectF(f.x,f.y,f.x+f.w,f.y+f.h),new Paint(Paint.FILTER_BITMAP_FLAG));
+  src.recycle();
+  return frame;
  }
  static Bitmap decodeFrame(String path){
   BitmapFactory.Options options=new BitmapFactory.Options();

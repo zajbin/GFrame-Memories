@@ -18,7 +18,10 @@ class Store {
  if(!tmp.renameTo(state))throw new IOException();
  head=h;count=n;left=l;
  }
- File label(long n){return new File(dir,(n%110)+".caption");}
+ // Old square thumbnails stay readable offline. Migrate only queued slots on Wi-Fi.
+ File oldLabel(long n){return new File(dir,(n%110)+".caption");}
+ File label(long n){return new File(dir,(n%110)+".aspect");}
+ File readable(long n){File file=label(n);return file.exists()?file:oldLabel(n);}
  // Absolute indices, never ring positions. Restart rescans the directory.
  private long checkedThrough=-1;
  long legacy(){
@@ -30,7 +33,7 @@ class Store {
  }
  boolean needsPhotos(){return left>0||legacy()>=0;}
  String caption(){
-  try(DataInputStream in=new DataInputStream(new FileInputStream(label(head)))){return in.readUTF();}
+  try(DataInputStream in=new DataInputStream(new FileInputStream(readable(head)))){return in.readUTF();}
   catch(IOException ignored){return "";}
  }
  void putCaptioned(byte[] bytes,String text)throws IOException{
@@ -44,6 +47,7 @@ class Store {
    try(FileOutputStream out=new FileOutputStream(jpeg)){out.write(bytes);}
    if(!jpeg.renameTo(at(old)))throw new IOException();
   }
+  oldLabel(slot).delete();
   if(!tmp.renameTo(label(slot)))throw new IOException();
  }
  void put(byte[] bytes)throws IOException{
@@ -56,7 +60,7 @@ class Store {
  boolean next()throws IOException{
  if(count<=1)return false;
  File old=current();int n=count-1;
- File prior=label(head);save(head+1,n,(n<=10&&left==0)?100:left);prior.delete();old.delete();return true;
+ File prior=readable(head);save(head+1,n,(n<=10&&left==0)?100:left);prior.delete();old.delete();return true;
  }
  boolean identical(){
   File a=current(),b=at(head+1);
@@ -70,7 +74,8 @@ class Store {
   if(count<2)return;
   checkedThrough=-1;
   if(count>2&&!at(head+count-1).renameTo(at(head+1)))throw new IOException();
-  label(head+1).delete();
+  label(head+1).delete();oldLabel(head+1).delete();
+  if(count>2&&oldLabel(head+count-1).exists())oldLabel(head+count-1).renameTo(oldLabel(head+1));
   if(count>2&&label(head+count-1).exists())label(head+count-1).renameTo(label(head+1));
   save(head,count-1,count<=11&&left==0?100:left);
  }

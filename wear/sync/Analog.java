@@ -245,7 +245,10 @@ public class Analog extends ComplicationProviderService {
     if(clockFrame!=null)c.drawBitmap(clockFrame,0,0,null);
     else clock(c);
    }else clockFrame=null;
-   c.drawBitmap(src,null,new Rect(0,0,450,450),p);
+   // Keep the original centered square framing for Analog and Hybrid.
+   int side=Math.min(src.getWidth(),src.getHeight());
+   int left=(src.getWidth()-side)/2,top=(src.getHeight()-side)/2;
+   c.drawBitmap(src,new Rect(left,top,left+side,top+side),new Rect(0,0,450,450),p);
    if(!label.isEmpty())Memory.draw(b,label,manualUntil>0?manualUntil-SystemClock.elapsedRealtime():Neon.HOLD+Neon.FADE+Neon.CAPTION-elapsed,225);
   }
   ComplicationData.Builder data=new ComplicationData.Builder(type).setLargeImage(Icon.createWithBitmap(b));

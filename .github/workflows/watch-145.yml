@@ -1,0 +1,19 @@
+name: Start GWatch 1.45 OTA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/watch-145.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  start:
+    if: github.event.head_commit.message == 'Release GWatch Memories 1.45'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run memories-ota.yml --ref main -f app=wear -f mode=publish -f confirm=wear-v1.45 -f 'notes=Điện tử · Ảnh ngang chừa 70 px trên màn hình 466 px. Ảnh dọc và vuông căn tâm. Pin căn trái, ngày căn phải. Digital · Aspect-aware framing and aligned margins. Update the watch face when prompted.'

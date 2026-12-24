@@ -98,14 +98,12 @@ public class Fetch extends Service {
   synchronized(Fetch.class){
    Store s=disk(this);
    if(s.count<2)return;
-   BitmapFactory.Options o=new BitmapFactory.Options();
-   o.inPreferredConfig=Bitmap.Config.RGB_565;o.inMutable=true;
-   Bitmap candidate=BitmapFactory.decodeFile(s.at(s.head+1).getPath(),o);
+   Bitmap candidate=Photos.digital(s.at(s.head+1).getPath());
    if(candidate==null||s.identical()){
     try{s.discardNext();}catch(IOException ignored){}
     fill();return;
    }
-   Bitmap previous=BitmapFactory.decodeFile(s.current().getPath(),o);
+   Bitmap previous=Photos.digital(s.current().getPath());
    try{if(!s.next())return;}catch(IOException e){return;}
    prepared=candidate;preparedHead=s.head;blend=previous;mixed=0;blendStart=-1;
   }
@@ -284,17 +282,26 @@ public class Fetch extends Service {
   Downloaded(byte[] data,String caption){this.data=data;this.caption=caption;}
  }
  Downloaded download(String src,String day,ByteArrayOutputStream raw,byte[] buf)throws Exception{
- HttpURLConnection h=Album.open(src+"=w360-h360-c",true);
+ HttpURLConnection h=Album.open(src+"=w640-h640",true);
  try(InputStream in=h.getInputStream()){
  raw.reset();int n;
  while((n=in.read(buf))!=-1){if(raw.size()+n>750000)throw new IOException();raw.write(buf,0,n);}
  byte[] bytes=raw.toByteArray();String caption=Caption.from(day,bytes);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
  BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(o.outWidth<=0||o.outHeight<=0||o.outWidth>1024||o.outHeight>1024)throw new IOException();
- if(o.outWidth!=360||o.outHeight!=360||bytes.length>100000||!"image/jpeg".equals(o.outMimeType)){
- o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;Bitmap b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(b==null)throw new IOException();
- Bitmap dst=Bitmap.createBitmap(360,360,Bitmap.Config.RGB_565);int w=b.getWidth(),h0=b.getHeight(),d=Math.min(w,h0);new Canvas(dst).drawBitmap(b,new Rect((w-d)/2,(h0-d)/2,(w+d)/2,(h0+d)/2),new Rect(0,0,360,360),new Paint(2));b.recycle();raw.reset();if(!dst.compress(Bitmap.CompressFormat.JPEG,78,raw))throw new IOException();dst.recycle();bytes=raw.toByteArray();
+ // Preserve aspect ratio for both renderers. Keep small JPEGs without a second lossy encode.
+ if(Math.max(o.outWidth,o.outHeight)>640||bytes.length>100000||!"image/jpeg".equals(o.outMimeType)){
+  o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;
+  Bitmap b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);
+  if(b==null)throw new IOException();
+  float scale=Math.min(1f,640f/Math.max(b.getWidth(),b.getHeight()));
+  if(scale<1){
+   Bitmap small=Bitmap.createScaledBitmap(b,Math.max(1,Math.round(b.getWidth()*scale)),Math.max(1,Math.round(b.getHeight()*scale)),true);
+   if(small!=b)b.recycle();
+   b=small;
+  }
+  try{raw.reset();if(!b.compress(Bitmap.CompressFormat.JPEG,78,raw))throw new IOException();bytes=raw.toByteArray();}
+  finally{b.recycle();}
  }
-
  return new Downloaded(bytes,caption);
  }finally{h.disconnect();}
  }

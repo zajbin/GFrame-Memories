@@ -1,11 +1,11 @@
 package io.github.terry.gframe;
 import android.graphics.*;
 final class Memory {
- static void draw(Bitmap b,String label,long left){draw(b,label,left,268);}
+ static void draw(Bitmap b,String label,long left){draw(b,label,left,225);}
  static void draw(Bitmap b,String label,long left,int cy){
   if(left<=0)return;
   Canvas c=new Canvas(b);
-  // Face places the 450-unit image at y=-43, so its visible center is (225,268).
+  // Both image slots now cover the full watch face.
   c.scale(b.getWidth()/450f,b.getHeight()/450f);
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
   int alpha=(int)Math.min(255,left*255/500);
