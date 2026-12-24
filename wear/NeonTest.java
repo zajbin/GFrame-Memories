@@ -8,7 +8,7 @@ public class NeonTest {
   Neon.Session s=new Neon.Session();
   for(int width=20;width<=100;width++){
    float top=Neon.topBaseline(width/2f,-22)-22;
-   assert Math.abs(Math.hypot(width/2f,225-top)-231)<0.001;
+   assert Math.abs(Math.hypot(width/2f,225-top)-232)<0.001;
   }
   for(boolean next:new boolean[]{false,true})for(int tap:new int[]{0,50,500,2999,3000,3200}){
    s.begin(100,next);

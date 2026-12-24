@@ -27,7 +27,7 @@ final class Neon {
   }
  }
  static float topBaseline(float halfWidth,float inkTop){
-  float radius=233-2;
+  float radius=233-1;
   return 225-(float)Math.sqrt(radius*radius-halfWidth*halfWidth)-inkTop;
  }
  static final int MINUTE=195, HOUR=156;
