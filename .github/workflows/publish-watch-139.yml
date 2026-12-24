@@ -1,0 +1,27 @@
+name: Publish GWatch 1.39
+on:
+  push:
+    branches: [publish-gwatch-139]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 51483086325 -n signed-watch
+          apk=GWatch-Memories-1.39.apk
+          echo "0cf434dea2a5372f91f4e4ba87b417ce0fdaaafcf5a6469f949d7ecd139cdb27  $apk" | sha256sum -c -
+          gh release create wear-v1.39 "$apk" --latest=false --target 3ac6c903585b101d08e1ead5addc863b1cba415b --title "GWatch Memories v1.39" --notes "Update from 1.38 via Settings. Photo album → Connect by QR. Scan with a phone on the same trusted Wi-Fi, then submit the shared Google Photos link. Local HTTP, one submission, two minutes. Versions before 1.38 require reinstalling the app. Keep the 1.36 dial. Tested in CI and simulation only.
+
+          Từ v1.38 cập nhật OTA trong Cài đặt. Mở Album ảnh → Kết nối bằng QR, quét bằng điện thoại cùng Wi-Fi riêng và gửi liên kết album. HTTP nội bộ không mã hóa. Mã dùng một lần trong 2 phút. Bản trước v1.38 cần cài lại ứng dụng. Giữ mặt v1.36. Chưa thử trên đồng hồ thật."
+          mkdir verify
+          gh release download wear-v1.39 -p "$apk" -D verify
+          echo "0cf434dea2a5372f91f4e4ba87b417ce0fdaaafcf5a6469f949d7ecd139cdb27  verify/$apk" | sha256sum -c -
