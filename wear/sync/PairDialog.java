@@ -23,6 +23,16 @@ final class PairDialog extends Dialog {
  private volatile boolean done;
  private volatile PairServer server;
  private Network chosen;
+ private long deadline;
+ private final Runnable countdown=new Runnable(){
+  public void run(){
+   if(done)return;
+   long left=deadline-SystemClock.elapsedRealtime();
+   if(left<=0){finish(null);return;}
+   status.setText("Wi-Fi · "+PairServer.remaining(left));
+   ui.postDelayed(this,1+(left-1)%1000);
+  }
+ };
  private final Runnable expired=()->finish(null);
  private final ConnectivityManager.NetworkCallback callback=new ConnectivityManager.NetworkCallback(){
   public void onLinkPropertiesChanged(Network n,LinkProperties props){
@@ -90,8 +100,9 @@ final class PairDialog extends Dialog {
    ui.post(()->{
     if(done)return;
     image.setImageBitmap(b);status.setTranslationY(size*.39f);
-    status.setText(tr("Cùng Wi-Fi · 2 phút","Same Wi-Fi · 2 min"));
-    ui.removeCallbacks(expired);ui.postDelayed(expired,120000);
+    ui.removeCallbacks(expired);
+    deadline=SystemClock.elapsedRealtime()+PairServer.WINDOW_MS;
+    countdown.run();
    });
    String value=s.receive();
    ui.post(()->finish(value));

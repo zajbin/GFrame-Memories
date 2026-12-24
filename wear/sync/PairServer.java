@@ -8,6 +8,11 @@ import java.util.function.Predicate;
 import io.nayuki.qrcodegen.QrCode;
 
 final class PairServer implements Closeable {
+ static final long WINDOW_MS=300000L;
+ static String remaining(long ms){
+  long seconds=(Math.max(0,ms)+999)/1000;
+  return (seconds/60)+":"+(seconds%60<10?"0":"")+seconds%60;
+ }
  private final ServerSocket server;
  private volatile Socket current;
  private final String host, path;
@@ -61,7 +66,7 @@ final class PairServer implements Closeable {
    String k=lines[i].substring(0,at),v=lines[i].substring(at+1).trim();
    if(k.equalsIgnoreCase("Host")){if(!host.equals(v)||match)return null;match=true;}
    if(k.equalsIgnoreCase("Content-Type"))form=v.equalsIgnoreCase("application/x-www-form-urlencoded");
-   if(k.equalsIgnoreCase("Origin")&&!v.equals("http://"+host))return null;
+   if(k.equalsIgnoreCase("Origin")&&!v.equals("http://"+host)){reply(s,403,vi?"Hãy quét lại mã QR bằng Chrome.":"Scan the QR again in Chrome.");return null;}
    if(k.equalsIgnoreCase("Transfer-Encoding"))return null;
    if(k.equalsIgnoreCase("Content-Length")){if(length!=-1)return null;length=Integer.parseInt(v);}
   }
@@ -91,7 +96,7 @@ final class PairServer implements Closeable {
   byte[] content=("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>GWatch Memories</title>"
    +"<style>body{font:17px system-ui;color:white;background:#090e11;max-width:420px;margin:12vh auto;padding:24px}h2{color:#00f4ff}p{color:#bbcccf}input,button{width:100%;box-sizing:border-box;padding:16px;border:0;border-radius:16px;font:inherit;margin:12px 0}button{background:linear-gradient(90deg,#aeff62,#00f4ff);font-weight:bold;color:#032d34}</style><h2>GWatch Memories</h2>"+html).getBytes(StandardCharsets.UTF_8);
   OutputStream out=s.getOutputStream();
-  out.write(("HTTP/1.1 "+code+(code==200?" OK":" Error")+"\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\nContent-Length: "+content.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+  out.write(("HTTP/1.1 "+code+(code==200?" OK":" Error")+"\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: strict-origin\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\nContent-Length: "+content.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
   out.write(content);out.flush();
  }
 }
