@@ -124,7 +124,7 @@ public class Sync extends Activity {
  button(tr("♡ Ủng hộ Terry · QR","♡ Support Terry · QR"),this::support,0xff164248);
  button(tr("Xuất cho ADB","Export for ADB"),()->startActivity(new Intent(this,Install.class).setAction("export")),0xff164248);
 
- label("v1.45",12,0xffabb5bd);
+ label("v1.46",12,0xffabb5bd);
  section(0,"");
  ImageView mark=new ImageView(this);mark.setImageResource(getApplicationInfo().icon);box.addView(mark,dp(46),dp(46));
  label("GWatch Memories",15,0xffffffff);

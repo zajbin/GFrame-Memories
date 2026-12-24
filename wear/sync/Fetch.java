@@ -41,7 +41,9 @@ public class Fetch extends Service {
     Store s=disk(c);
     // Bound work per tap even if the cache contains corrupt or duplicate files.
     for(int i=0;i<4&&s.count>1;i++){
-     Bitmap b=Photos.decodeFrame(s.at(s.head+1).getPath());
+     String path=s.at(s.head+1).getPath();
+     // Digital captions must reuse the same square composition as the final frame.
+     Bitmap b=analog?Photos.decodeFrame(path):Photos.digital(path);
      if(b==null||s.identical()){s.discardNext();continue;}
      if(!s.next())return;
      if(f!=null)f.cancel(false);
