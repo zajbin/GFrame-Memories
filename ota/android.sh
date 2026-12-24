@@ -2,7 +2,7 @@
 set -euo pipefail
 export B="$ANDROID_HOME/build-tools/34.0.0"
 export J="$ANDROID_HOME/platforms/android-34/android.jar"
-if [[ ! -f "$J" || ! -x "$B/d8" ]]; then sdkmanager "platforms;android-34" "build-tools;34.0.0"; fi
+if [[ ! -f "$J" || ! -x "$B/d8" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"; fi
 bash build.sh
 curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o build/json.jar
 java -jar build/ecj.jar -8 -nowarn -encoding UTF-8 -cp "build/classes:build/tests:$J" -d build/tests *Test.java
