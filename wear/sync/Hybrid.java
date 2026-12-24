@@ -49,14 +49,14 @@ final class Hybrid {
   for(int i=0;i<5;i++)c.drawBitmap(digits[i],null,new RectF(X[i],-38.5f,X[i]+W[i],38.5f),p);
   c.restore();
   info(p);
-  text(c,p,day,151,359,29,158);
-  text(c,p,battery,225,116,32,180);
-  text(c,p,date,298,359,29,117);
+  text(c,p,day,151,359,27,158);
+  text(c,p,battery,225,116,27,180);
+  text(c,p,date,298,359,27,117);
  }
  static void text(Canvas c,Paint p,String s,int x,int y,int size,int width){
   p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);
   float w=p.measureText(s);
-  if(w>width)p.setTextSize(size*width/w);
-  c.drawText(s,x,y,p);
+  c.save();c.scale(w>width?width/w:1f,1f,x,y);
+  c.drawText(s,x,y,p);c.restore();
  }
 }

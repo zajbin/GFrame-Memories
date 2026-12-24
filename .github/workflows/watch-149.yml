@@ -1,0 +1,19 @@
+name: Start GWatch 1.49 OTA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/watch-149.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  start:
+    if: github.event.head_commit.message == 'Release GWatch Memories 1.49'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run memories-ota.yml --ref main -f app=wear -f mode=publish -f confirm=wear-v1.49 -f 'notes=Đưa pin và ngày trên mặt Điện tử vào sâu hơn để tránh cắt chữ. Đồng nhất cỡ chữ phụ trong từng bố cục. Digital labels moved inward to prevent clipping. Consistent secondary text sizes within each layout. Update the watch face when prompted.'
