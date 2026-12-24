@@ -5,7 +5,7 @@
 | Device | App and download |
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.37](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.41](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.41-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.41/GWatch-Memories-1.41.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.42](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.42-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -69,18 +69,18 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 **From 1.38** · Update in Settings. Open **Photo album → Connect by QR**, scan with a phone on the same trusted Wi-Fi and submit your shared Google Photos link. The local page uses HTTP without encryption. The watch shows a countdown. Scan a fresh QR after updating. The QR expires after five minutes, one successful submission or closing the dialog. If Wi-Fi client isolation blocks the connection, enter the album code manually.
 
-**Moving from 1.37 or earlier** · Save your album link and settings. Uninstall only the GWatch companion app and install 1.41 manually once because the signing key changed. This clears local photos and settings. You may keep the old dial. Select GWatch Neon for the new digits. Future updates use the new OTA feed.
+**Moving from 1.37 or earlier** · Save your album link and settings. Uninstall only the GWatch companion app and install 1.42 manually once because the signing key changed. This clears local photos and settings. You may keep the old dial. Select GWatch Memories for the new digits. Future updates use the new OTA feed.
 - **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
-[![Download Wear OS APK v1.41](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.41-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.41/GWatch-Memories-1.41.apk)
+[![Download Wear OS APK v1.42](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v1.42-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk)
 
 ### Set up your watch
 
 1. Install the **GWatch Memories** APK on the watch and connect the watch to Wi-Fi.
-2. Open the app, install the bundled watch face and select **GWatch Neon** as your watch face.
+2. Open the app, install the bundled watch face and select **GWatch Memories** as your watch face.
 3. Open **Photo album**, enter the Google Photos album link or code and tap **Start album**.
 
-**OTA updates** · Open GWatch Memories → **Settings → Check for updates**. After OTA, confirm the prompt and select **GWatch Neon** once. Open GWatch if notifications are off. You can keep the previous face.
+**OTA updates** · Open GWatch Memories → **Settings → Check for updates**. GWatch Neon updates in place as **GWatch Memories**. Choose **Remove old** for the legacy v1.36 face or **Later**. Open GWatch if notifications are off.
 
 [Wear OS guide](wear/README.md)
 

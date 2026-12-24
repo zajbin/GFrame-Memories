@@ -5,7 +5,7 @@
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.37](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.41](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.41-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.41/GWatch-Memories-1.41.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.42](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.42-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
 
@@ -69,18 +69,18 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 
 **Từ v1.38** · Cập nhật trong Cài đặt. Mở **Album ảnh → Kết nối bằng QR**. Dùng điện thoại cùng Wi-Fi riêng để quét mã, rồi gửi liên kết chia sẻ Google Photos. Trang nội bộ dùng HTTP không mã hóa. Đồng hồ hiển thị đếm ngược. Hãy quét mã mới sau khi cập nhật. Mã hết hạn sau 5 phút, sau một lần gửi thành công hoặc khi đóng màn hình QR. Nếu mạng chặn kết nối giữa các thiết bị, bạn có thể nhập mã album thủ công.
 
-**Từ v1.37 trở về trước** · Lưu liên kết album và ghi lại cài đặt. Do đổi khóa ký, hãy gỡ riêng ứng dụng GWatch rồi cài thủ công v1.41 một lần. Thao tác gỡ sẽ xóa ảnh đệm và cài đặt. Có thể giữ mặt cũ. Chọn GWatch Neon để dùng kiểu số mới. Các bản sau dùng kênh OTA mới.
+**Từ v1.37 trở về trước** · Lưu liên kết album và ghi lại cài đặt. Do đổi khóa ký, hãy gỡ riêng ứng dụng GWatch rồi cài thủ công v1.42 một lần. Thao tác gỡ sẽ xóa ảnh đệm và cài đặt. Có thể giữ mặt cũ. Chọn GWatch Memories để dùng kiểu số mới. Các bản sau dùng kênh OTA mới.
 - **Khi xem giờ** · Ảnh và kiểu mặt chỉ tự đổi khi màn hình đã tắt liên tục ít nhất 60 giây. Bạn vẫn có thể chạm để đổi ảnh ngay. Wear OS quyết định thời gian sáng màn hình.
 
-[![Tải APK Wear OS v1.41](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.41-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.41/GWatch-Memories-1.41.apk)
+[![Tải APK Wear OS v1.42](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.42-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk)
 
 ### Cài đặt trên đồng hồ
 
 1. Cài APK **GWatch Memories** trên đồng hồ và kết nối đồng hồ với Wi-Fi.
-2. Mở ứng dụng, cài mặt đồng hồ đi kèm rồi chọn **GWatch Neon** làm mặt đồng hồ.
+2. Mở ứng dụng, cài mặt đồng hồ đi kèm rồi chọn **GWatch Memories** làm mặt đồng hồ.
 3. Mở **Album ảnh**, nhập liên kết hoặc mã album Google Photos và nhấn **Bật album**.
 
-**Cập nhật OTA** · Mở GWatch Memories → **Cài đặt → Kiểm tra cập nhật**. Sau OTA, xác nhận cài và chọn **GWatch Neon** một lần. Mở GWatch nếu thông báo bị tắt. Có thể giữ mặt cũ.
+**Cập nhật OTA** · Mở GWatch Memories → **Cài đặt → Kiểm tra cập nhật**. Mặt GWatch Neon được cập nhật thành **GWatch Memories**. Sau khi cài, chọn **Gỡ bản cũ** để gỡ riêng mặt v1.36 hoặc **Để sau**. Mở GWatch nếu thông báo bị tắt.
 
 [Hướng dẫn Wear OS](wear/README.md)
 
