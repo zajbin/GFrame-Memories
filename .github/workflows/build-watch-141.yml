@@ -57,11 +57,11 @@ jobs:
           jar cf app.jar -C classes .
           "$B/d8" --min-api 26 --lib "$J" --output . app.jar wear.jar qr.jar
           "$B/aapt2" compile --dir sync/res -o compiled.zip
-          mkdir -p face/res/xml
-          unzip -q sync/assets/dial.apk 'res/drawable*/*' 'res/raw/*' -d face
-          cp face/watch_face_info.xml face/res/xml/
-          java Brighten.java sync/assets/art/num[345].png face/res/drawable*/cy[345]*png
-          "$B/aapt2" compile --dir face/res -o face.zip
+          mkdir -p neon/res/xml
+          unzip -q sync/assets/dial.apk 'res/drawable*/*' 'res/raw/*' -d neon
+          cp face/watch_face_info.xml neon/res/xml/
+          java Brighten.java sync/assets/art/num[345].png neon/res/drawable*/cy[345]*png
+          "$B/aapt2" compile --dir neon/res -o face.zip
           "$B/aapt2" link --manifest face/AndroidManifest.xml -I "$J" -o face.apk face.zip
           "$B/zipalign" -f 4 face.apk face-aligned.apk
           "$B/aapt" dump badging face-aligned.apk | grep "gframe.face.*versionCode='42'"
