@@ -22,7 +22,12 @@ public class Sync extends Activity {
  int page;
  ScrollView scroll;
  LinearLayout[] pages=new LinearLayout[4];
+ public static class Submenu extends Sync {}
  void showPage(int n){
+  if(n==0){finish();return;}
+  startActivity(new Intent(this,Submenu.class).putExtra("menu",n));
+ }
+ void renderPage(int n){
   page=n;scroll.removeAllViews();box=pages[n];scroll.addView(box);
   scroll.scrollTo(0,0);
   updateProgress();
@@ -31,7 +36,21 @@ public class Sync extends Activity {
  void section(int n,String title){
   box=pages[n]=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER_HORIZONTAL);
   box.setPadding(dp(24),dp(14),dp(24),dp(28));
-  if(n>0){TextView b=label("‹  "+title,15,0xffffffff);b.setOnClickListener(v->showPage(0));}
+  if(n>0){
+   TextView b=label(title,15,0xffffffff);
+   Drawable back=getDrawable(getResources().getIdentifier("back_arrow","drawable",getPackageName())).mutate();
+   back.setBounds(0,0,dp(30),dp(30));
+   b.setCompoundDrawablesRelative(back,null,null,null);
+   b.setCompoundDrawablePadding(dp(5));
+   b.setMinHeight(dp(44));
+   b.setContentDescription(tr("Quay lại","Back")+" · "+title);
+   box.removeView(b);
+   FrameLayout header=new FrameLayout(this);
+   header.setOnClickListener(v->showPage(0));
+   FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-2,-2);
+   params.gravity=Gravity.CENTER_HORIZONTAL;
+   header.addView(b,params);box.addView(header,-1,-2);
+  }
  }
  Button install,legacy; LinearLayout box;TextView info;EditText input;
  int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
@@ -124,7 +143,7 @@ public class Sync extends Activity {
  button(tr("♡ Ủng hộ Terry · QR","♡ Support Terry · QR"),this::support,0xff164248);
  button(tr("Xuất cho ADB","Export for ADB"),()->startActivity(new Intent(this,Install.class).setAction("export")),0xff164248);
 
- label("v1.47",12,0xffabb5bd);
+ label("v1.48",12,0xffabb5bd);
  section(0,"");
  ImageView mark=new ImageView(this);mark.setImageResource(getApplicationInfo().icon);box.addView(mark,dp(46),dp(46));
  label("GWatch Memories",15,0xffffffff);
@@ -144,6 +163,7 @@ public class Sync extends Activity {
  button(tr("Mặt đồng hồ","Watch face"),()->showPage(1),0xff171b1f);
  button(tr("Album ảnh","Photo album"),()->showPage(2),0xff171b1f);
  label(tr("Cài đặt","Settings"),13,0xff00f4ff).setOnClickListener(v->showPage(3));
- showPage(0);
+ int requested=this instanceof Submenu?getIntent().getIntExtra("menu",0):0;
+ renderPage(requested>=1&&requested<=3?requested:0);
  }
 }

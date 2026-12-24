@@ -176,14 +176,14 @@ public class Analog extends ComplicationProviderService {
   if(mixed){
    Hybrid.info(p); // Reset the black hub paint before drawing battery and weekday.
    if(!battery.isEmpty()){
-    p.setTextSize(30);
+    p.setTextSize(28);
     Rect ink=new Rect();p.getTextBounds(battery,0,battery.length(),ink);
     c.drawText(battery,225-ink.exactCenterX(),Neon.topBaseline(ink.width()/2f,ink.top),p);
    }
    p.setTextAlign(Paint.Align.LEFT);
-   p.setTextSize(26);
-   float natural=p.measureText(day),w=Math.min(119,natural);
-   edge(c,p,day,w,Math.min(25,25*w/natural),-1);
+   p.setTextSize(24);
+   float natural=p.measureText(day),w=Math.min(110,natural);
+   edge(c,p,day,w,Math.min(23,23*w/natural),-1);
   }else{
   // 2px requested drop plus a fixed rim allowance per atlas, so digits never jump between minutes.
   int rim=k==1?0:(k==3||k==4)?1:k==5?3:2;
@@ -191,10 +191,10 @@ public class Analog extends ComplicationProviderService {
   if(k==1)edge(c,p,time,106,32,0);else digits(c,time,p);
   c.restore();
   Hybrid.info(p);
-  if(!battery.isEmpty())edge(c,p,battery,54,21,-1);
+  if(!battery.isEmpty())edge(c,p,battery,48.86f,19,-1);
   }
   Hybrid.info(p);
-  edge(c,p,date,74,25,1);
+  edge(c,p,date,68.08f,23,1);
   c.restore();
  }
  // Fit each ink box inside a 1px inset circle on the 466px reference dial.

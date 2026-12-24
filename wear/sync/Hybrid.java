@@ -49,9 +49,9 @@ final class Hybrid {
   for(int i=0;i<5;i++)c.drawBitmap(digits[i],null,new RectF(X[i],-38.5f,X[i]+W[i],38.5f),p);
   c.restore();
   info(p);
-  text(c,p,day,151,359,31,158);
-  text(c,p,battery,225,116,34,180);
-  text(c,p,date,298,359,31,117);
+  text(c,p,day,151,359,29,158);
+  text(c,p,battery,225,116,32,180);
+  text(c,p,date,298,359,29,117);
  }
  static void text(Canvas c,Paint p,String s,int x,int y,int size,int width){
   p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);

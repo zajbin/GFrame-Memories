@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="48" android:versionName="1.47">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="49" android:versionName="1.48">
 
 <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
@@ -10,6 +10,7 @@
 <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/><service android:name="io.github.terry.gframe.Fetch" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled watch display wake listener for WiFi photo rotation"/></service>
 <receiver android:name="io.github.terry.gframe.Recover" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
 <activity android:name="io.github.terry.gframe.Install" android:theme="@android:style/Theme.Material.NoActionBar" android:exported="false"/>
+<activity android:configChanges="orientation|screenSize|keyboardHidden" android:name="io.github.terry.gframe.Sync$Submenu" android:exported="false"/>
 <activity android:configChanges="orientation|screenSize|keyboardHidden" android:name="io.github.terry.gframe.Sync" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <service android:name="io.github.terry.gframe.Photos" android:label="GWatch Memories" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
