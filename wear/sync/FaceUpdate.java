@@ -10,6 +10,7 @@ public final class FaceUpdate extends BroadcastReceiver {
  static final String CHANNEL="face_updates";
  static boolean usable(Context c){
   if(Install.present(c))return true;
+  try{if(c.getPackageManager().getPackageInfo(Install.FACE,0).getLongVersionCode()>=42)return true;}catch(PackageManager.NameNotFoundException ignored){}
   try{return c.getPackageManager().getPackageInfo("io.github.terry.gframe.dial",0).getLongVersionCode()>=37;}
   catch(PackageManager.NameNotFoundException e){return false;}
  }
@@ -26,11 +27,11 @@ public final class FaceUpdate extends BroadcastReceiver {
  }
  static void prompt(Activity a){
   boolean ota=a instanceof Ota;
-  if(Install.present(a)){clear(a);if(ota)a.finish();else askNotifications(a);return;}
-  if(!ota&&prefs(a).getInt("asked",0)==42)return;
-  prefs(a).edit().putInt("asked",42).apply();
-  new AlertDialog.Builder(a).setTitle("GWatch Neon")
-   .setMessage(tr("Cài mặt 1.41 rồi chọn GWatch Neon một lần. Album được giữ nguyên.","Install face 1.41 and select GWatch Neon once. Your album is kept."))
+  if(Install.present(a)){clear(a);boolean offered=LegacyFace.offer(a);if(ota)a.finish();else if(!offered)askNotifications(a);return;}
+  if(!ota&&prefs(a).getInt("asked",0)==43)return;
+  prefs(a).edit().putInt("asked",43).apply();
+  new AlertDialog.Builder(a).setTitle("GWatch Memories")
+   .setMessage(tr("Cài mặt 1.42 rồi chọn GWatch Memories một lần. Album được giữ nguyên.","Install face 1.42 and select GWatch Memories once. Your album is kept."))
    .setPositiveButton(tr("Cập nhật ngay","Update now"),(d,w)->a.startActivity(new Intent(a,Install.class)))
    .setNegativeButton(tr("Để sau","Later"),null).setOnDismissListener(d->{if(ota)a.finish();}).show();
  }
@@ -38,16 +39,16 @@ public final class FaceUpdate extends BroadcastReceiver {
   if(Install.present(c)){clear(c);return;}
   NotificationManager nm=c.getSystemService(NotificationManager.class);
   if(!nm.areNotificationsEnabled())return;
-  nm.createNotificationChannel(new NotificationChannel(CHANNEL,"GWatch Neon",NotificationManager.IMPORTANCE_HIGH));
+  nm.createNotificationChannel(new NotificationChannel(CHANNEL,"GWatch Memories",NotificationManager.IMPORTANCE_HIGH));
   Intent open=confirm==null?new Intent(c,Install.class):confirm;
   PendingIntent tap=PendingIntent.getActivity(c,ID,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   String action=tr("Cập nhật ngay","Update now");
   nm.notify(ID,new Notification.Builder(c,CHANNEL).setSmallIcon(c.getApplicationInfo().icon)
-   .setContentTitle("GWatch Neon").setContentText(tr("Có mặt đồng hồ mới","New watch face available"))
+   .setContentTitle("GWatch Memories").setContentText(tr("Có mặt đồng hồ mới","New watch face available"))
    .setContentIntent(tap).setAutoCancel(true).addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,action,tap).build()).build());
  }
  static void check(Context c){
-  if(Install.present(c)){clear(c);Photos.refresh(c,Style.class);Analog.refresh(c);return;}
+  if(Install.present(c)){clear(c);LegacyFace.notifyReady(c);Photos.refresh(c,Style.class);Analog.refresh(c);return;}
   try{
    PackageManager pm=c.getPackageManager();
    pm.getPackageInfo(Install.FACE,0);
@@ -72,7 +73,7 @@ public final class FaceUpdate extends BroadcastReceiver {
  }
  public void onReceive(Context c,Intent i){
   int status=i.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
-  if(status==PackageInstaller.STATUS_SUCCESS){clear(c);Recover.resume(c,false);Photos.refresh(c,Style.class);Analog.refresh(c);}
+  if(status==PackageInstaller.STATUS_SUCCESS){clear(c);LegacyFace.notifyReady(c);Recover.resume(c,false);Photos.refresh(c,Style.class);Analog.refresh(c);}
   else notifyUser(c,status==PackageInstaller.STATUS_PENDING_USER_ACTION?i.getParcelableExtra(Intent.EXTRA_INTENT,Intent.class):null);
  }
 }

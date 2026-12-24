@@ -33,7 +33,7 @@ public class Sync extends Activity {
   box.setPadding(dp(24),dp(14),dp(24),dp(28));
   if(n>0){TextView b=label("‹  "+title,15,0xffffffff);b.setOnClickListener(v->showPage(0));}
  }
- Button install; LinearLayout box;TextView info;EditText input;
+ Button install,legacy; LinearLayout box;TextView info;EditText input;
  int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
  TextView label(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(17);v.setPadding(0,dp(5),0,dp(5));box.addView(v,-1,-2);return v;}
  void button(String s,Runnable r,int color){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(13);b.setTextColor(color==0xff65efcc?0xff032d34:0xffffffff);GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(24));if(color==0xff65efcc){g.setColors(new int[]{0xffaeff62,0xff00f4ff});g.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);}else g.setColor(0xff171b1f);b.setMinHeight(dp(38));b.setMinimumHeight(dp(38));b.setPadding(dp(8),0,dp(8),0);b.setBackground(g);b.setOnClickListener(v->r.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);box.addView(b,p);}
@@ -46,7 +46,7 @@ public class Sync extends Activity {
   if(!value.contentEquals(info.getText()))info.setText(value);
   scroll.postDelayed(tick,1000);
  }
- protected void onResume(){super.onResume();if(!getSharedPreferences("service",0).contains("enabled")&&Album.valid(Photos.prefs(this).getString("url","")))Recover.enable(this,true);Recover.resume(this,false);install.setVisibility(Install.present(this)?View.GONE:View.VISIBLE);resumed=true;updateProgress();FaceUpdate.prompt(this);}
+ protected void onResume(){super.onResume();if(!getSharedPreferences("service",0).contains("enabled")&&Album.valid(Photos.prefs(this).getString("url","")))Recover.enable(this,true);Recover.resume(this,false);install.setVisibility(Install.present(this)?View.GONE:View.VISIBLE);legacy.setVisibility(LegacyFace.eligible(this)?View.VISIBLE:View.GONE);resumed=true;updateProgress();FaceUpdate.prompt(this);}
  PairDialog pairing;
  protected void onPause(){resumed=false;if(pairing!=null){pairing.dismiss();pairing=null;}scroll.removeCallbacks(tick);super.onPause();}
  public void onCreate(Bundle state){
@@ -119,10 +119,11 @@ public class Sync extends Activity {
  section(3,tr("Cài đặt","Settings"));
  button(tr("Kiểm tra cập nhật","Check for updates")+Ota.hint(this),()->Ota.open(this,tr("vi","en").equals("vi")),0xff164248);
  button(tr("Cập nhật mặt đồng hồ","Update watch face"),()->startActivity(new Intent(this,Install.class)),0xff164248);install=(Button)box.getChildAt(box.getChildCount()-1);
+ button(tr("Gỡ mặt cũ v1.36","Remove old face v1.36"),()->startActivity(new Intent(this,LegacyFace.class)),0xff164248);legacy=(Button)box.getChildAt(box.getChildCount()-1);
  button(tr("♡ Ủng hộ Terry · QR","♡ Support Terry · QR"),this::support,0xff164248);
  button(tr("Xuất cho ADB","Export for ADB"),()->startActivity(new Intent(this,Install.class).setAction("export")),0xff164248);
 
- label("v1.41",12,0xffabb5bd);
+ label("v1.42",12,0xffabb5bd);
  section(0,"");
  ImageView mark=new ImageView(this);mark.setImageResource(getApplicationInfo().icon);box.addView(mark,dp(46),dp(46));
  label("GWatch Memories",15,0xffffffff);
