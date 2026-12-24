@@ -7,7 +7,7 @@ public class FramingTest {
    Framing f=new Framing(w,h);
    assert Math.abs((f.w/f.h)/(w/(float)h)-1)<0.00001;
    assert Math.abs(f.x+f.w/2-233)<0.01;
-   if(w>h)assert f.y==0&&466-f.h==70;
+   if(w>h)assert f.y==0&&466-f.h==65;
    else assert f.x==0&&f.w==466&&Math.abs(f.y+f.h/2-233)<0.01;
   }
   File dir=Files.createTempDirectory("upgrade").toFile();

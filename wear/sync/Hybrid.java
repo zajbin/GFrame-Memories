@@ -3,6 +3,10 @@ import android.graphics.*;
 
 
 final class Hybrid {
+ static void info(Paint p){
+  p.setColor(Color.WHITE);
+  p.setTypeface(Typeface.DEFAULT);
+ }
  private static final String[] VI={"Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"};
  private static final String[] EN={"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
  static String weekday(int day,boolean vi){return (vi?VI:EN)[day-1];}
@@ -44,12 +48,13 @@ final class Hybrid {
   c.scale(scale,scale);c.translate(-box.centerX(),-box.centerY());
   for(int i=0;i<5;i++)c.drawBitmap(digits[i],null,new RectF(X[i],-38.5f,X[i]+W[i],38.5f),p);
   c.restore();
-  text(c,p,battery,225,116,34,180);
+  info(p);
   text(c,p,day,151,359,31,158);
+  text(c,p,battery,225,116,34,180);
   text(c,p,date,298,359,31,117);
  }
  static void text(Canvas c,Paint p,String s,int x,int y,int size,int width){
-  p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);p.setColor(Color.WHITE);
+  p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);
   float w=p.measureText(s);
   if(w>width)p.setTextSize(size*width/w);
   c.drawText(s,x,y,p);

@@ -161,9 +161,9 @@ public class Analog extends ComplicationProviderService {
    c.save();c.rotate(i*30,225,225);
    if(i==6)c.drawRoundRect(222,-8,228,18,3,3,p);
    else if(i%3!=0){
-    if(k==2||k==6)c.drawRoundRect(222.5f,-8,227.5f,5,2,2,p);
-    else if(k==5){c.rotate(45,225,-1);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRect(222,-4,228,2,p);p.setStyle(Paint.Style.FILL);}
-    else c.drawCircle(225,-5,3,p);
+    if(k==2||k==6)c.drawRoundRect(223,-8,227,3,2,2,p);
+    else if(k==5){c.rotate(45,225,-1);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);c.drawRect(222.5f,-3.5f,227.5f,1.5f,p);p.setStyle(Paint.Style.FILL);}
+    else c.drawCircle(225,-5.5f,2.5f,p);
    }
    c.restore();
   }
@@ -174,6 +174,7 @@ public class Analog extends ComplicationProviderService {
   else{arm(c,green,hour,p);arm(c,cyan,minute*6,p);}
   p.setColor(Color.BLACK);c.drawCircle(225,225,11,p);
   if(mixed){
+   Hybrid.info(p); // Reset the black hub paint before drawing battery and weekday.
    if(!battery.isEmpty()){
     p.setTextSize(30);
     Rect ink=new Rect();p.getTextBounds(battery,0,battery.length(),ink);
@@ -189,8 +190,10 @@ public class Analog extends ComplicationProviderService {
   c.save();c.translate(0,2+rim);
   if(k==1)edge(c,p,time,106,32,0);else digits(c,time,p);
   c.restore();
+  Hybrid.info(p);
   if(!battery.isEmpty())edge(c,p,battery,54,21,-1);
   }
+  Hybrid.info(p);
   edge(c,p,date,74,25,1);
   c.restore();
  }
@@ -200,7 +203,6 @@ public class Analog extends ComplicationProviderService {
   float d=(float)Math.sqrt(232*232-(side==0?w*w:h*h)/4);
   c.save();c.translate(225+side*(d-w/2),side==0?225-d+h/2:225);
   c.scale(w/r.width(),h/r.height());c.translate(-r.exactCenterX(),-r.exactCenterY());
-  p.setColor(Color.WHITE);
   if(side!=0)c.drawText(text,0,0,p);
   else{
    p.setColor(0xffa5ff00);c.drawText(text,0,2,0,0,p);
