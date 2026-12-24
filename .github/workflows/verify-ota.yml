@@ -1,0 +1,28 @@
+name: Verify OTA archives
+on:
+  push:
+    branches: [ota-check-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          B=$ANDROID_HOME/build-tools/35.0.0
+          for spec in 'v2.37 GFrame-Memories-2.37.apk android' 'wear-v1.42 GWatch-Memories-1.42.apk wear-2026'; do
+            read -r tag file feed <<< "$spec"
+            gh release download "$tag" -p "$file" -D "$RUNNER_TEMP"
+            apk="$RUNNER_TEMP/$file"
+            echo "$(jq -r .sha256 updates/$feed.json)  $apk" | sha256sum -c -
+            "$B/aapt" dump badging "$apk" | head -1
+            "$B/apksigner" verify --print-certs "$apk"
+          done
+          unzip -p "$apk" assets/dial.apk > "$RUNNER_TEMP/face.apk"
+          "$B/apksigner" verify --print-certs "$RUNNER_TEMP/face.apk"
