@@ -35,7 +35,7 @@ public final class LegacyFace extends Activity {
   nm.createNotificationChannel(new NotificationChannel(FaceUpdate.CHANNEL,"GWatch Memories",NotificationManager.IMPORTANCE_HIGH));
   PendingIntent tap=PendingIntent.getActivity(c,NOTICE,new Intent(c,LegacyFace.class),PendingIntent.FLAG_IMMUTABLE);
   nm.notify(NOTICE,new Notification.Builder(c,FaceUpdate.CHANNEL).setSmallIcon(c.getApplicationInfo().icon)
-   .setContentTitle("GWatch Memories v1.43").setContentText(tr("Đã cập nhật. Gỡ mặt cũ v1.36?","Updated. Remove old face v1.36?"))
+   .setContentTitle("GWatch Memories v1.44").setContentText(tr("Đã cập nhật. Gỡ mặt cũ v1.36?","Updated. Remove old face v1.36?"))
    .setAutoCancel(true).setContentIntent(tap).build());
  }
  public void onCreate(Bundle b){

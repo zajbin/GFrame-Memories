@@ -1,0 +1,19 @@
+name: Start GWatch 1.44 OTA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/watch-144.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  start:
+    if: github.event.head_commit.message == 'Release GWatch Memories 1.44'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run memories-ota.yml --ref main -f app=wear -f mode=publish -f confirm=wear-v1.44 -f 'notes=Analog + Hybrid · Crossfade 900 ms. Chạm sớm để xem ảnh, chạm tiếp để chuyển ảnh. Pin mặt kim Hybrid cách viền 1 px. Tap early to show the photo, tap again for the next one. Update the watch face when prompted.'
