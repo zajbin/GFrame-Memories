@@ -1,0 +1,56 @@
+name: Memories OTA
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        options: [android, wear]
+        required: true
+      mode:
+        type: choice
+        options: [check, publish]
+        default: check
+      confirm:
+        description: Exact new tag for publish
+        type: string
+      notes:
+        description: Release notes for publish
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: memories-ota
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ["${{ inputs.app }}"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build and test
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-34"
+          bash "ota/$APP.sh"
+      - name: Verify and sign
+        env:
+          APP: ${{ matrix.app }}
+          MODE: ${{ inputs.mode || 'check' }}
+          CONFIRM: ${{ inputs.confirm }}
+          NOTES: ${{ inputs.notes }}
+          GH_TOKEN: ${{ github.token }}
+          STORE: ${{ secrets[format('{0}_KEYSTORE_BASE64', matrix.app == 'wear' && 'MEMORIES' || 'GFRAME')] }}
+          STORE_PASS: ${{ secrets[format('{0}_KEYSTORE_PASSWORD', matrix.app == 'wear' && 'MEMORIES' || 'GFRAME')] }}
+        run: bash ota/release.sh
