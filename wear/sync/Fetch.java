@@ -10,7 +10,7 @@ import java.util.*;
 import java.util.concurrent.*;
 public class Fetch extends Service {
  static Fetch active;
- static String tr(String a,String b){return Locale.getDefault().getLanguage().equals("vi")?a:b;}
+ static String tr(String a,String b){return Language.vi()?a:b;}
  static Store store;
  static synchronized Store disk(Context c){
  if(store==null)store=new Store(new File(c.getFilesDir(),"frames15"));
@@ -54,7 +54,7 @@ public class Fetch extends Service {
  final ExecutorService pool=Executors.newSingleThreadExecutor();
  volatile int generation;
  volatile boolean busy,dead;
- String link;volatile String status="";
+ String link;volatile String[] status={"",""};
  void repair(File bad){
  synchronized(Fetch.class){
  Store s=disk(this);if(dead||!bad.equals(s.current()))return;
@@ -73,7 +73,7 @@ public class Fetch extends Service {
   int old=Style.active(this);
   Style.hide(this);
   int next=Style.active(this);
-  if(old!=next&&(old>6||next>6)&&(screenOff||next<=6))Analog.refresh(this);
+  if(old!=next&&(Style.mixed(this)||old>6||next>6)&&(screenOff||next<=6))Analog.refresh(this);
  }
  final Runnable hiddenStyle=()->{
   if(screenOff&&!getSystemService(PowerManager.class).isInteractive())
@@ -177,11 +177,14 @@ public class Fetch extends Service {
  }};
  final BroadcastReceiver dialUpdate=new BroadcastReceiver(){public void onReceive(Context c,Intent intent){if(intent.getData()!=null&&Install.FACE.equals(intent.getData().getSchemeSpecificPart()))Recover.send(c);}};
  public IBinder onBind(Intent i){return null;}
+ void notifyRunning(){
+ startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GWatch Memories").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
+ }
  public void onCreate(){
  super.onCreate();active=this;Style.rotation.clear();Style.rotation.wake();
  NotificationManager nm=getSystemService(NotificationManager.class);
  nm.createNotificationChannel(new NotificationChannel("frame","GWatch Memories",NotificationManager.IMPORTANCE_LOW));
- startForeground(11,new Notification.Builder(this,"frame").setSmallIcon(getApplicationInfo().icon).setContentTitle("GWatch Memories").setContentText(tr("Chạm để quản lý ảnh","Tap to manage photos")).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Sync.class),PendingIntent.FLAG_IMMUTABLE)).build());
+ notifyRunning();
 
  IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);
  filter.addAction(Intent.ACTION_TIME_TICK);filter.addAction(Intent.ACTION_TIME_CHANGED);filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -204,11 +207,11 @@ public class Fetch extends Service {
  void advance(){
  if(link==null||dead)return;
  try{boolean changed;synchronized(Fetch.class){changed=disk(this).next();}
- if(changed){showCaption();Photos.refresh(this);}}catch(IOException e){status=tr("Lỗi bộ nhớ","Storage error");}
+ if(changed){showCaption();Photos.refresh(this);}}catch(IOException e){status=new String[]{"Lỗi bộ nhớ","Storage error"};}
  fill();
  }
  String progress(){
- synchronized(Fetch.class){Store s=disk(this);return s.count+tr(" ảnh"," photos")+(busy&&s.left>0?" · "+(100-s.left)+"/100":"")+"\n"+status;}
+ synchronized(Fetch.class){Store s=disk(this);return s.count+tr(" ảnh"," photos")+(busy&&s.left>0?" · "+(100-s.left)+"/100":"")+"\n"+status[Language.vi()?0:1];}
  }
  boolean low(){
  BatteryManager bm=getSystemService(BatteryManager.class);int n=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
@@ -216,13 +219,13 @@ public class Fetch extends Service {
  }
  void fill(){
  if(busy||dead||link==null||SystemClock.elapsedRealtime()<retryAt)return;
- synchronized(Fetch.class){if(!disk(this).needsPhotos()){status=tr("Đã đủ ảnh","Ready");return;}}
- if(low()){status=tr("Pin yếu, chờ sạc","Low battery");return;}
- busy=true;status=tr("Đang tải Wi-Fi","Loading via Wi-Fi");int gen=generation;String url=link;
+ synchronized(Fetch.class){if(!disk(this).needsPhotos()){status=new String[]{"Đã đủ ảnh","Ready"};return;}}
+ if(low()){status=new String[]{"Pin yếu, chờ sạc","Low battery"};return;}
+ busy=true;status=new String[]{"Đang tải Wi-Fi","Loading via Wi-Fi"};int gen=generation;String url=link;
  pool.execute(()->{
- String msg=tr("Đã đủ ảnh","Ready");boolean error=false;
- try{batch(url,gen);}catch(Exception e){error=true;msg=tr("Tạm dừng • kiểm tra Wi-Fi","Paused • check Wi-Fi");}
- boolean failed=error;String text=msg;
+ String[] msg=new String[]{"Đã đủ ảnh","Ready"};boolean error=false;
+ try{batch(url,gen);}catch(Exception e){error=true;msg=new String[]{"Tạm dừng • kiểm tra Wi-Fi","Paused • check Wi-Fi"};}
+ boolean failed=error;String[] text=msg;
  main.post(()->{if(dead||gen!=generation)return;busy=false;status=text;if(failed)retryAt=SystemClock.elapsedRealtime()+1800000;else fill();});
  });
  }

@@ -73,18 +73,18 @@ public class Sync extends Activity {
 
  button(tr("Bật album","Start album"),next,0xff65efcc);
  info=label("",12,0xff00f4ff);
- button(tr("Khôi phục ảnh","Restore photos"),()->{if(Photos.prefs(this).getString("url","").isEmpty()){Toast.makeText(this,"Album?",0).show();return;}else Recover.resume(this,true);Toast.makeText(this,tr("Đã yêu cầu làm mới","Refresh requested"),0).show();},0xff164248);
+ button(tr("Khôi phục ảnh","Restore photos"),()->{if(Photos.prefs(this).getString("url","").isEmpty()){Toast.makeText(this,tr("Chưa có album","No album selected"),0).show();return;}else Recover.resume(this,true);Toast.makeText(this,tr("Đã yêu cầu làm mới","Refresh requested"),0).show();},0xff164248);
  button(tr("Dừng","Stop"),()->{Recover.enable(this,false);stopService(new Intent(this,Fetch.class));},0xff164248);
- button(tr("Xóa ảnh đã lưu","Clear photos"),()->new AlertDialog.Builder(this).setMessage(tr("Xóa ảnh trên đồng hồ?","Clear local photos?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,n)->{Recover.enable(this,false);stopService(new Intent(this,Fetch.class));if(Fetch.active!=null)Fetch.active.generation++;Fetch.clear(this);input.setText("");}).show(),0xff164248);
+ button(tr("Xóa ảnh đã lưu","Clear photos"),()->new AlertDialog.Builder(this).setMessage(tr("Xóa ảnh trên đồng hồ?","Clear local photos?")).setNegativeButton(tr("Hủy","Cancel"),null).setPositiveButton(android.R.string.ok,(d,n)->{Recover.enable(this,false);stopService(new Intent(this,Fetch.class));if(Fetch.active!=null)Fetch.active.generation++;Fetch.clear(this);input.setText("");}).show(),0xff164248);
 
  section(1,tr("Mặt đồng hồ","Watch face"));
  RadioGroup modes=new RadioGroup(this);
  RadioButton digital=new RadioButton(this),analog=new RadioButton(this);
  digital.setId(View.generateViewId());analog.setId(View.generateViewId());
- digital.setText("Digital");analog.setText("Analog");
+ digital.setText(tr("Điện tử","Digital"));analog.setText(tr("Mặt kim","Analog"));
  RadioButton mix=new RadioButton(this);
- mix.setId(View.generateViewId());mix.setText(tr("Ngẫu nhiên · 12 kiểu","Shuffle · 12 styles"));
- for(RadioButton choice:new RadioButton[]{digital,analog,mix}){
+ mix.setId(View.generateViewId());mix.setText(tr("Đa phong cách","Hybrid"));
+ for(RadioButton choice:new RadioButton[]{analog,digital,mix}){
   choice.setTextColor(0xffffffff);choice.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff00f4ff));
   GradientDrawable row=new GradientDrawable();row.setCornerRadius(dp(24));row.setColor(0xff171b1f);choice.setBackground(row);
   choice.setTextSize(13);choice.setMinHeight(dp(40));RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(5);modes.addView(choice,lp);
@@ -94,7 +94,8 @@ public class Sync extends Activity {
  String[] names={tr("Ngẫu nhiên","Random"),"01 Neon","02 Cyber","03 Dot Cyan","04 Dot Green","05 Outline","06 Minimal"};
  button("",()->{},0xff164248);
  Button style=(Button)box.getChildAt(box.getChildCount()-1);
- Runnable title=()->{for(RadioButton b:new RadioButton[]{digital,analog,mix}){b.setTextColor(b.isChecked()?0xff00f4ff:0xffffffff);((GradientDrawable)b.getBackground()).setStroke(dp(1),b.isChecked()?0xff00f4ff:0xff171b1f);}style.setVisibility(Style.mixed(this)?View.GONE:View.VISIBLE);style.setText(tr("Kiểu · ","Style · ")+names[Style.setting(this,Analog.enabled(this))]);};
+ TextView summary=label(tr("12 kiểu ngẫu nhiên","12 random styles"),12,0xff00f4ff);
+ Runnable title=()->{summary.setVisibility(Style.mixed(this)?View.VISIBLE:View.GONE);for(RadioButton b:new RadioButton[]{analog,digital,mix}){b.setTextColor(b.isChecked()?0xff00f4ff:0xffffffff);((GradientDrawable)b.getBackground()).setStroke(dp(1),b.isChecked()?0xff00f4ff:0xff171b1f);}style.setVisibility(Style.mixed(this)?View.GONE:View.VISIBLE);style.setText(tr("Kiểu · ","Style · ")+names[Style.setting(this,Analog.enabled(this))]);};
  title.run();
  style.setOnClickListener(v->{
   boolean a=Analog.enabled(this);
@@ -123,10 +124,22 @@ public class Sync extends Activity {
  button(tr("♡ Ủng hộ Terry · QR","♡ Support Terry · QR"),this::support,0xff164248);
  button(tr("Xuất cho ADB","Export for ADB"),()->startActivity(new Intent(this,Install.class).setAction("export")),0xff164248);
 
- label("v1.42",12,0xffabb5bd);
+ label("v1.43",12,0xffabb5bd);
  section(0,"");
  ImageView mark=new ImageView(this);mark.setImageResource(getApplicationInfo().icon);box.addView(mark,dp(46),dp(46));
  label("GWatch Memories",15,0xffffffff);
+ LinearLayout langs=new LinearLayout(this);
+ langs.setGravity(Gravity.CENTER);box.addView(langs);
+ for(String code:new String[]{"vi","en"}){
+  boolean selected=Language.vi()==code.equals("vi");
+  Button b=new Button(this);b.setText(code.toUpperCase(java.util.Locale.ROOT));
+  b.setTextSize(13);b.setTextColor(selected?0xff032d34:0xffffffff);
+  b.setContentDescription(code.equals("vi")?"Tiếng Việt":"English");
+  GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(20));
+  bg.setColor(selected?0xff00f4ff:0xff171b1f);b.setBackground(bg);
+  b.setPadding(0,0,0,0);b.setSelected(selected);
+  b.setOnClickListener(v->Language.select(this,code));langs.addView(b,dp(50),dp(36));
+ }
  button(tr("Đổi ảnh","Next photo"),()->{String saved=Photos.prefs(this).getString("url","");if(!Album.valid(saved))showPage(2);else startForegroundService(new Intent(this,Fetch.class).putExtra("url",saved));},0xff65efcc);
  button(tr("Mặt đồng hồ","Watch face"),()->showPage(1),0xff171b1f);
  button(tr("Album ảnh","Photo album"),()->showPage(2),0xff171b1f);

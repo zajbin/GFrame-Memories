@@ -6,8 +6,9 @@ public class Style extends ComplicationProviderService {
  static final Rotation rotation=new Rotation();
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("dial_style",0);}
  static boolean mixed(Context c){return prefs(c).getBoolean("mixed",false);}
+ static boolean hands(Context c){return prefs(c).getBoolean("analog",false);}
  static int active(Context c){
-  boolean a=Analog.enabled(c);
+  boolean a=hands(c);
   return (a?6:0)+current(c,a);
  }
  static void photo(Context c){rotation.photo(active(c),mixed(c),setting(c,true)!=0);}
@@ -15,13 +16,13 @@ public class Style extends ComplicationProviderService {
   int old=active(c);
   int next=rotation.hide(old,mixed(c),setting(c,old>6)!=0);
   if(old==next)return;
-  if(old>6&&next<=6)Photos.refresh(c);
+  if(!mixed(c)&&old>6&&next<=6)Photos.refresh(c);
   boolean a=next>6;
   int value=a?next-6:next;
   (a?analog:digital).value=value;
   // Random selections are transient. Persist only a mode change.
   if((old>6)!=a)prefs(c).edit().putBoolean("analog",a).apply();
-  if(!a)Photos.refresh(c,Style.class);
+  if(!a&&!mixed(c))Photos.refresh(c,Style.class);
  }
  static String key(boolean a){return a?"hands":"digits";}
  static int setting(Context c,boolean a){return c.getSharedPreferences("dial_style",0).getInt(key(a),0);}
@@ -38,7 +39,7 @@ public class Style extends ComplicationProviderService {
   Styles s=a?analog:digital;
   s.choose(mixed(c)?0:setting(c,a));
   prefs(c).edit().putInt("last_"+key(a),s.value).apply();
-  if(!a)Photos.refresh(c,Style.class);
+  if(!a&&!mixed(c))Photos.refresh(c,Style.class);
  }
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
   if(type!=ComplicationData.TYPE_SHORT_TEXT){m.noUpdateRequired(id);return;}

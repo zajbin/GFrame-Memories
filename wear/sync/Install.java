@@ -13,7 +13,7 @@ import static io.github.terry.gframe.Fetch.tr;
 public class Install extends Activity {
  static final String FACE="io.github.terry.gframe.face";
  static boolean present(Context c){
- try{return c.getPackageManager().getPackageInfo(FACE,0).getLongVersionCode()>=43;}
+ try{return c.getPackageManager().getPackageInfo(FACE,0).getLongVersionCode()>=44;}
  catch(PackageManager.NameNotFoundException e){return false;}
  }
  void screen(String msg,String action,Runnable act){
@@ -29,11 +29,11 @@ public class Install extends Activity {
  void export(){
  ContentResolver r=getContentResolver();Uri u=null;
  try{
- ContentValues data=new ContentValues();data.put("_display_name","GWatch-Memories-Dial-1.42.apk");data.put("mime_type","application/vnd.android.package-archive");data.put("relative_path","Download/");data.put("is_pending",1);
+ ContentValues data=new ContentValues();data.put("_display_name","GWatch-Memories-Dial-1.43.apk");data.put("mime_type","application/vnd.android.package-archive");data.put("relative_path","Download/");data.put("is_pending",1);
  u=r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,data);
  try(OutputStream out=r.openOutputStream(u)){copy(out);}
  data.clear();data.put("is_pending",0);r.update(u,data,null,null);
- String name="GWatch-Memories-Dial-1.42.apk";
+ String name="GWatch-Memories-Dial-1.43.apk";
  try(android.database.Cursor cursor=r.query(u,new String[]{"_display_name"},null,null,null)){if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);}
  screen(tr("Đã xuất trên đồng hồ","Saved on watch")+"\nDownload/"+name,tr("Đóng","Close"),this::finish);
  }catch(Exception e){if(u!=null)try{r.delete(u,null,null);}catch(Exception ignored){}screen(tr("Không xuất được tệp","Export failed"),"OK",this::finish);}

@@ -9,7 +9,7 @@ import java.io.File;
 import java.util.*;
 
 public class Analog extends ComplicationProviderService {
- static boolean enabled(Context c){return c.getSharedPreferences("dial_style",0).getBoolean("analog",false);}
+ static boolean enabled(Context c){return Style.mixed(c)||Style.hands(c);}
  static void refresh(Context c){Photos.refresh(c,Analog.class);}
  static final Neon.Session session=new Neon.Session();
  static Bitmap photo;
@@ -74,6 +74,7 @@ public class Analog extends ComplicationProviderService {
    }
    if(advance)f.fill();
    if(photo==null)return;
+   if(Style.mixed(f))fade=true;
    if(fade){
     for(int i=0;i<Neon.FRAMES;i++)ui.postDelayed(()->drawIfAwake(f),Neon.frameDelay(i));
    }else drawIfAwake(f);
@@ -136,11 +137,25 @@ public class Analog extends ComplicationProviderService {
    x+=w;
   }
  }
+ private Hybrid hybrid;
  void clock(Canvas c){
-  c.save();c.scale(450f/466,450f/466);c.translate(8,8);
-  int k=loadStyle(Style.current(this,true));
+  boolean mixed=Style.mixed(this);
   Calendar now=Calendar.getInstance();
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  p.setTypeface(Typeface.DEFAULT_BOLD);
+  String time=String.format(Locale.US,"%02d:%02d",now.get(Calendar.HOUR_OF_DAY),now.get(Calendar.MINUTE));
+  String date=String.format(Locale.US,"%1$td/%1$tm",now);
+  String day=Hybrid.weekday(now.get(Calendar.DAY_OF_WEEK),Language.vi());
+  int level=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+  String battery=level>=0&&level<=100?level+"%":"";
+  if(mixed&&!Style.hands(this)){
+   if(hybrid==null)hybrid=new Hybrid();
+   try{hybrid.draw(this,c,p,Style.current(this,false),time,day,date,battery);return;}
+   catch(java.io.IOException e){android.util.Log.w("GWatch","Missing digit",e);}
+  }
+  hybrid=null;
+  c.save();c.scale(450f/466,450f/466);c.translate(8,8);
+  int k=loadStyle(Style.current(this,true));
   p.setColor(Color.WHITE);
   for(int i=1;i<=11;i++){
    c.save();c.rotate(i*30,225,225);
@@ -158,16 +173,21 @@ public class Analog extends ComplicationProviderService {
   if(k==1){needle(c,green,hour,p);needle(c,cyan,minute*6,p);}
   else{arm(c,green,hour,p);arm(c,cyan,minute*6,p);}
   p.setColor(Color.BLACK);c.drawCircle(225,225,11,p);
-  p.setTypeface(Typeface.DEFAULT_BOLD);
-  String time=String.format(Locale.US,"%02d:%02d",now.get(Calendar.HOUR_OF_DAY),minute);
-  int level=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+  if(mixed){
+   Hybrid.text(c,p,battery,225,40,30,135);
+   p.setTextAlign(Paint.Align.LEFT);
+   p.setTextSize(26);
+   float w=Math.min(119,p.measureText(day));
+   edge(c,p,day,w,Math.min(25,25*w/p.measureText(day)),-1);
+  }else{
   // 2px requested drop plus a fixed rim allowance per atlas, so digits never jump between minutes.
   int rim=k==1?0:(k==3||k==4)?1:k==5?3:2;
   c.save();c.translate(0,2+rim);
   if(k==1)edge(c,p,time,106,32,0);else digits(c,time,p);
   c.restore();
-  edge(c,p,String.format(Locale.US,"%1$td/%1$tm",now),74,25,-1);
-  if(level>=0&&level<=100)edge(c,p,level+"%",54,21,1);
+  if(!battery.isEmpty())edge(c,p,battery,54,21,-1);
+  }
+  edge(c,p,date,74,25,1);
   c.restore();
  }
  // Fit each ink box inside a 1px inset circle on the 466px reference dial.
@@ -188,14 +208,14 @@ public class Analog extends ComplicationProviderService {
  public void onComplicationUpdate(int id,int type,ComplicationManager m){
   // Slot 3 sits over the digital slot, so both must forward the same tap.
   if(!enabled(this)&&type==ComplicationData.TYPE_LARGE_IMAGE){
-   green=cyan=atlas=scratch=null;
+   hybrid=null;green=cyan=atlas=scratch=null;
    Bitmap clear=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
    m.updateComplicationData(id,new ComplicationData.Builder(type)
      .setLargeImage(Icon.createWithBitmap(clear)).setTapAction(Photos.tap(this)).build());
    return;
   }
   if(!enabled(this)||Fetch.active==null||type!=ComplicationData.TYPE_LARGE_IMAGE){
-   green=cyan=atlas=scratch=null;
+   hybrid=null;green=cyan=atlas=scratch=null;
    m.updateComplicationData(id,new ComplicationData.Builder(ComplicationData.TYPE_NO_DATA).build());return;
   }
   long elapsed=session.elapsed(SystemClock.elapsedRealtime());
@@ -214,6 +234,7 @@ public class Analog extends ComplicationProviderService {
   if(!showingPhoto)clock(c);
   else{
    Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);p.setAlpha(fade?Neon.alpha(elapsed):255);
+   if(Style.mixed(this)&&p.getAlpha()<255)clock(c);
    c.drawBitmap(src,null,new Rect(0,0,450,450),p);
    if(!label.isEmpty())Memory.draw(b,label,manualUntil>0?manualUntil-SystemClock.elapsedRealtime():Neon.HOLD+(fade?Neon.FADE:0)+Neon.CAPTION-elapsed,225);
   }

@@ -1,0 +1,19 @@
+name: Start GWatch 1.43 OTA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/watch-143.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  start:
+    if: github.event.head_commit.message == 'Release GWatch Memories 1.43'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run memories-ota.yml --ref main -f app=wear -f mode=publish -f confirm=wear-v1.43 -f 'notes=VI/EN · Mặt kim / Analog · Điện tử / Digital · Đa phong cách / Hybrid. 12 styles with a shared three-second clock and photo transition. Cập nhật cả mặt đồng hồ khi được hỏi. Update the watch face when prompted.'

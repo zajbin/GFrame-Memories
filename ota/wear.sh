@@ -36,7 +36,7 @@ curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/io/nayuki/qrcodegen/1.
 echo '1d1aef3caea19387e7dd8034835054bab83db57a02b69cfc6dbc849746f0be21  qr.jar' | sha256sum -c -
 javac -source 8 -target 8 -cp "$J:wear.jar:qr.jar" -d classes sync/*.java
 javac -source 8 -target 8 -cp "classes:$J:wear.jar:qr.jar" -d tests *Test.java
-for t in Test NeonTest WakeTest CaptionTest CacheTest StylesTest RotationTest PowerTest ToneTest PairTest LocationTest LegacyTest; do java -ea -cp "tests:classes:$J:wear.jar:qr.jar" io.github.terry.gframe.$t; done
+for t in Test NeonTest WakeTest CaptionTest CacheTest StylesTest RotationTest PowerTest ToneTest PairTest LocationTest LegacyTest HybridTest; do java -ea -cp "tests:classes:$J:wear.jar:qr.jar" io.github.terry.gframe.$t; done
 jar cf app.jar -C classes .
 "$B/d8" --min-api 26 --lib "$J" --output . app.jar wear.jar qr.jar
 "$B/aapt2" compile --dir sync/res -o compiled.zip
@@ -44,6 +44,9 @@ mkdir -p neon/res/xml
 unzip -q sync/assets/dial.apk 'res/drawable*/*' 'res/raw/*' -d neon
 cp face/watch_face_info.xml neon/res/xml/
 java Brighten.java sync/assets/art/num[345].png neon/res/drawable*/cy[345]*png
+mkdir -p sync/assets/art
+cp neon/res/drawable*/cy*.png sync/assets/art/
+python3 layout.py neon/res/raw/watchface.xml
 "$B/aapt2" compile --dir neon/res -o face.zip
 "$B/aapt2" link --manifest face/AndroidManifest.xml -I "$J" -o face.apk face.zip
 "$B/zipalign" -f 4 face.apk face-aligned.apk

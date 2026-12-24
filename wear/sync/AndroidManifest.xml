@@ -1,11 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="43" android:versionName="1.42">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.terry.gframe.sync" android:versionCode="44" android:versionName="1.43">
 
 <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-feature android:name="android.hardware.type.watch" android:required="true"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/><uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/><queries><package android:name="io.github.terry.gframe.face"/><package android:name="io.github.terry.gframe.dial"/></queries>
-<application android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:label="GWatch Memories" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:name="io.github.terry.gframe.Language" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:label="GWatch Memories" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="io.github.terry.gframe.Ota" android:exported="false"/>
 <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/><service android:name="io.github.terry.gframe.Fetch" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled watch display wake listener for WiFi photo rotation"/></service>
 <receiver android:name="io.github.terry.gframe.Recover" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
