@@ -38,10 +38,20 @@ public class Sync extends Activity {
  void button(String s,Runnable r,int color){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(13);b.setTextColor(color==0xff65efcc?0xff032d34:0xffffffff);GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(24));if(color==0xff65efcc){g.setColors(new int[]{0xffaeff62,0xff00f4ff});g.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);}else g.setColor(0xff171b1f);b.setMinHeight(dp(38));b.setMinimumHeight(dp(38));b.setPadding(dp(8),0,dp(8),0);b.setBackground(g);b.setOnClickListener(v->r.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(6);box.addView(b,p);}
  Runnable tick=new Runnable(){public void run(){info.setText(Fetch.active==null?tr("Đã dừng","Stopped"):Fetch.active.progress());scroll.postDelayed(this,1000);}};
  protected void onResume(){super.onResume();if(!getSharedPreferences("service",0).contains("enabled")&&Album.valid(Photos.prefs(this).getString("url","")))Recover.enable(this,true);Recover.resume(this,false);install.setVisibility(Install.present(this)?View.GONE:View.VISIBLE);tick.run();}
- protected void onPause(){scroll.removeCallbacks(tick);super.onPause();}
+ PairDialog pairing;
+ protected void onPause(){if(pairing!=null){pairing.dismiss();pairing=null;}scroll.removeCallbacks(tick);super.onPause();}
  public void onCreate(Bundle state){
  super.onCreate(state);scroll=new ScrollView(this);scroll.setBackgroundColor(0xff000000);setContentView(scroll);
  section(2,tr("Album ảnh","Photo album"));
+ button(tr("Kết nối bằng QR","Connect by QR"),()->{
+  if(pairing!=null&&pairing.isShowing())return;
+  pairing=new PairDialog(this,link->{
+   input.setText(link);input.clearFocus();
+   startForegroundService(new Intent(this,Fetch.class).putExtra("url",link));
+   Toast.makeText(this,tr("Đã nhận liên kết album","Album link received"),0).show();
+  });
+  pairing.show();
+ },0xff65efcc);
  label(tr("Nhập liên kết hoặc mã album G Photo","Enter a G Photo album link or code"),12,0xffbfd6d6);
  input=new EditText(this);input.setSingleLine(true);input.setHint("Album");String old=Photos.prefs(this).getString("url","");input.setText(old);box.addView(input,-1,-2);
  Runnable next=()->{
@@ -102,7 +112,7 @@ public class Sync extends Activity {
  button(tr("♡ Ủng hộ Terry · QR","♡ Support Terry · QR"),this::support,0xff164248);
  button(tr("Xuất cho ADB","Export for ADB"),()->startActivity(new Intent(this,Install.class).setAction("export")),0xff164248);
 
- label("v1.38",12,0xffabb5bd);
+ label("v1.39",12,0xffabb5bd);
  section(0,"");
  ImageView mark=new ImageView(this);mark.setImageResource(getApplicationInfo().icon);box.addView(mark,dp(46),dp(46));
  label("GWatch Memories",15,0xffffffff);
