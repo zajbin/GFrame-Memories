@@ -10,6 +10,15 @@
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
 
+## Phiên bản thống nhất: GFrame Memories vX.Y
+
+Từ bản phát hành tiếp theo, ba ứng dụng dùng chung một số phiên bản theo bộ: **GFrame Memories vX.Y**. Bộ tiếp theo là **v3.23**, và cả ba APK trong bộ đều mang cùng phiên bản: GFrame-Memories-3.23.apk (Android), GWatch-Memories-3.23.apk (Wear OS) và GFrameTV-Memories-3.23.apk (Android TV). Ứng dụng không có thay đổi trong một bộ vẫn được đóng gói và đính kèm với phiên bản chung, và changelog của nó sẽ ghi là không thay đổi. Mỗi bản phát hành đều đính kèm cả ba APK mới nhất.
+
+- **Minor (Y)** tăng cho các bản phát hành thông thường: sửa lỗi, cải tiến nhỏ và tính năng mới tương thích (ví dụ v3.23 lên v3.24).
+- **Major (X)** chỉ tăng cho thay đổi lớn hoặc phá vỡ tương thích, như thiết kế lại lớn, thay đổi không tương thích, đổi khóa ký hoặc ngừng hỗ trợ thiết bị/Android (ví dụ v3.99 lên v4.0); khi đó số minor bắt đầu lại từ 0.
+
+Các bản hiện tại vẫn dùng số phiên bản riêng trước đây (Android 2.39, Wear OS 1.51, Android TV 3.22) và sẽ hội tụ ở v3.23. Version code nội bộ vẫn riêng cho từng ứng dụng và luôn tăng, để cập nhật cài đè tại chỗ.
+
 ## 📱 GFrame Memories · Điện thoại và máy tính bảng Android
 
 Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu hình thấp, để làm **khung ảnh điện tử** trên bàn làm việc, kệ sách hoặc trong phòng khách. Ứng dụng chạy trên **Android 6.0 trở lên**, miễn phí, không quảng cáo và không cần đăng nhập Google.

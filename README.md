@@ -10,6 +10,15 @@
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
+## Unified versioning: GFrame Memories vX.Y
+
+From the next release, the three apps share one version number as a set: **GFrame Memories vX.Y**. The next set is **v3.23**, and all three APKs in the set carry the same version: GFrame-Memories-3.23.apk (Android), GWatch-Memories-3.23.apk (Wear OS) and GFrameTV-Memories-3.23.apk (Android TV). An app with no changes in a set is still rebuilt and attached with the shared version, and its changelog says it is unchanged. Every release attaches all three latest APKs.
+
+- **Minor (Y)** increases for regular releases: bug fixes, small improvements and compatible new features (for example v3.23 to v3.24).
+- **Major (X)** increases only for big or breaking changes, such as a major redesign, incompatible changes, a signing-key change or dropped device/Android support (for example v3.99 to v4.0); the minor number then restarts at 0.
+
+Current releases still use the previous per-app numbers (Android 2.39, Wear OS 1.51, Android TV 3.22) and converge at v3.23. Internal version codes stay per-app and always increase, so updates install in place.
+
 ## 📱 GFrame Memories · Android phones and tablets
 
 Turn an older phone or tablet, even a low-powered one, into a **digital photo frame** for your desk, bookshelf or living room. GFrame Memories runs on **Android 6.0 or later**. It’s free, with no ads or Google sign-in.
