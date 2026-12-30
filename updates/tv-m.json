@@ -1,12 +1,7 @@
 {
-  "versionName": "3.22",
-  "versionCode": 43,
-  "sha256": "8499c53870aa13102105b2f75ad99afce1d12b6d017550a959e96e7a81187df4",
-  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-3.22.apk"
+  "versionName": "3.23",
+  "versionCode": 44,
+  "sha256": "4d0a7d1d9c2cc60a56f4815c75abc03502b2858107d18c5ae54b87ba6ec7d502",
+  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/v3.23/GFrameTV-Memories-3.23.apk",
+  "notes": "TV 3.23: Kids mode bypass and Close button. / Chế độ Trẻ em: bỏ qua giới hạn và nút Đóng."
 }
-
-
-
-
-
-
