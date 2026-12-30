@@ -205,6 +205,9 @@ public class Fetch extends Service {
  cancel();boolean same=url.equals(p.getString("url",""));
  if(!same){synchronized(Fetch.class){generation++;busy=false;clear(this);p.edit().putString("url",url).commit();}}
  Recover.enable(this,true);boolean manual=link!=null&&same&&i!=null&&!i.getBooleanExtra("restore",false);
+ // Manual entry, QR pairing and history picks all start here without
+ // "restore"; boot/resume restores must not resurrect a deleted entry.
+ if(i!=null&&!i.getBooleanExtra("restore",false))History.remember(this,url,"");
  link=url;retryAt=0;
  if(manual)advance();else{if(disk(this).count>0)Recover.send(this);fill();}
  return START_STICKY;
@@ -260,6 +263,7 @@ public class Fetch extends Service {
  try{a.more();paged=true;}catch(IOException ex){a=Album.read(url);}
  }else a=Album.read(url);
  page=a;picked=0;if(cursor==null||cursor.isEmpty())paged=false;
+ if(!a.title.isEmpty())History.retitle(this,url,a.title);
  synchronized(Fetch.class){if(gen!=generation||dead)return;
  prefs.edit().putString("album",a.album).putString("key",a.key).putString("cursor",a.token==null?"":a.token).apply();}
  }

@@ -50,12 +50,37 @@ static final ThreadLocal<android.net.Network> network=new ThreadLocal<>();
  final Set<String> keys=new HashSet<>(),urls=new HashSet<>(),cursors=new HashSet<>();
  final Random rng=new Random();
  String album,key;
+ String title="";
  volatile String token;
  private static final Pattern PHOTO=Pattern.compile("https://lh[0-9]+[.]googleusercontent[.]com/[a-zA-Z0-9_/-]+");
  private static final Pattern DS=Pattern.compile("(?:['\"]?key['\"]?)\\s*:\\s*(['\"])ds:1\\1");
  private static final Pattern DATA=Pattern.compile("(?:['\"]?data['\"]?)\\s*:\\s*(?=\\[)");
  boolean hasMore(){return token!=null&&!token.isEmpty();}
+ // Album display name from the share page (og:title / <title>),
+ // e.g. "Gia đình - Google Photos" -> "Gia đình". Empty when the
+ // page carries no usable name; callers fall back to the link code.
+ static String parseTitle(String html){
+  String t="";
+  Matcher m=Pattern.compile("<meta[^>]+(?:property|name)=[\"']og:title[\"'][^>]+content=[\"']([^\"']*)[\"']",Pattern.CASE_INSENSITIVE).matcher(html);
+  if(m.find())t=m.group(1);
+  if(t.trim().isEmpty()){
+   m=Pattern.compile("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+(?:property|name)=[\"']og:title[\"']",Pattern.CASE_INSENSITIVE).matcher(html);
+   if(m.find())t=m.group(1);
+  }
+  if(t.trim().isEmpty()){
+   m=Pattern.compile("<title[^>]*>([^<]*)</title>",Pattern.CASE_INSENSITIVE).matcher(html);
+   if(m.find())t=m.group(1);
+  }
+  t=t.replace("&quot;","\"").replace("&#39;","'").replace("&apos;","'")
+     .replace("&lt;","<").replace("&gt;",">").replace("&amp;","&").trim();
+  for(String suf:new String[]{" - Google Photos"," \u2013 Google Photos"," | Google Photos"})
+   if(t.endsWith(suf))t=t.substring(0,t.length()-suf.length()).trim();
+  if(t.equalsIgnoreCase("Google Photos"))t="";
+  if(t.length()>120)t=t.substring(0,120).trim();
+  return t;
+ }
  void first(String html)throws IOException{
+  title=parseTitle(html);
   // Parse structured data even if the callback's quoting/spacing changes.
   // Never accept a URL-only HTML scrape as a complete album: it has no cursor.
   Matcher ds=DS.matcher(html);
