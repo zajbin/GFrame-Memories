@@ -228,7 +228,8 @@ public class Fetch extends Service {
  }
  void fill(){
  if(busy||dead||link==null||SystemClock.elapsedRealtime()<retryAt)return;
- synchronized(Fetch.class){if(!disk(this).needsPhotos()){status=new String[]{"Đã đủ ảnh","Ready"};return;}}
+ synchronized(Fetch.class){String known=History.titleFor(this,link);
+  if(!disk(this).needsPhotos()&&known!=null&&!known.isEmpty()){status=new String[]{"Đã đủ ảnh","Ready"};return;}}
  if(low()){status=new String[]{"Pin yếu, chờ sạc","Low battery"};return;}
  busy=true;status=new String[]{"Đang tải Wi-Fi","Loading via Wi-Fi"};int gen=generation;String url=link;
  pool.execute(()->{
@@ -247,6 +248,15 @@ public class Fetch extends Service {
  Network net=queue.poll(14,TimeUnit.SECONDS);if(net==null)throw new TimeoutException();
  Album.network.set(net);if(gen!=generation)throw new IOException();
  Ota.auto(this,net);
+ // Learn the album name (og:title) even when resuming from a saved
+ // cursor or when enough photos are already cached: those paths
+ // never read the share page, so the UI kept showing the link ID.
+ String knownTitle=History.titleFor(this,url);
+ if(knownTitle==null||knownTitle.isEmpty()){
+  try{Album named=Album.read(url);
+   if(!named.title.isEmpty())History.retitle(this,url,named.title);
+  }catch(Exception ignored){}
+ }
 
  SharedPreferences prefs=Photos.prefs(this);
  // Single worker, one buffer per Wi-Fi batch. Do not retain it after the batch.

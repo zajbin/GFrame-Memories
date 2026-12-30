@@ -69,17 +69,10 @@ final class History {
   for(String[] e:list)if(e[0].equals(url))return e[1];
   return null;
  }
- // Display name: album title when known, else the link's code part
- // (the full URL is too long for the watch face list).
+ // Display name: album title when known; never the raw link ID.
+ // The name is fetched from og:title on the next sync batch.
  static String display(String[] entry){
-  if(!entry[1].isEmpty())return entry[1];
-  String url=entry[0];
-  int cut=url.lastIndexOf('/');
-  String code=cut>=0?url.substring(cut+1):url;
-  int end=code.length();
-  for(char c:new char[]{'?','#','&'}){int i=code.indexOf(c);if(i>=0)end=Math.min(end,i);}
-  code=code.substring(0,end);
-  return code.isEmpty()?url:code;
+  return entry[1].isEmpty()?"Album Google Photos":entry[1];
  }
  private static SharedPreferences prefs(Context c){
   return c.getSharedPreferences("album_history",0);

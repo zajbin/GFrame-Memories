@@ -249,8 +249,23 @@ public class Main extends Activity{
  field.addView(input,new LinearLayout.LayoutParams(0,dp(54),1));
  if(!albumHistory().isEmpty()){
   Button drop=action("▾",CYAN);drop.setTextSize(20);drop.setPadding(0,0,0,0);
+  drop.setBackground(box(0xff213539));drop.setMinWidth(0);
   drop.setOnClickListener(x->albumHistoryDialog());
-  field.addView(drop,dp(52),-2);
+  LinearLayout.LayoutParams dropLp=new LinearLayout.LayoutParams(dp(76),dp(44));
+  dropLp.leftMargin=dp(8);field.addView(drop,dropLp);
+ }
+ if(!link.isEmpty()){
+  // Same Delete button beside the album field as GFrameTV;
+  // equal size to the history drop-list button.
+  Button reset=action(tr("Delete","Xoá"),0xff86e4c7);
+  reset.setBackground(box(0xff213539));reset.setMinWidth(0);reset.setPadding(0,0,0,0);
+  LinearLayout.LayoutParams resetLp=new LinearLayout.LayoutParams(dp(76),dp(44));
+  resetLp.leftMargin=dp(8);field.addView(reset,resetLp);
+  reset.setOnClickListener(x->{
+   Disk.clear(getCacheDir());
+   getPreferences(0).edit().remove("album_v2").apply();
+   link="";progress="";form("");
+  });
  }
  Button paste=action(tr("Paste","Dán"),CYAN);
  paste.setOnClickListener(x->{
@@ -297,7 +312,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.38",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v2.39",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -328,15 +343,6 @@ public class Main extends Activity{
  "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
  "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
- if(!link.isEmpty()){
-  Button reset=new Button(this);reset.setAllCaps(false);reset.setText(tr("Forget album on this device","Quên album trên thiết bị này"));
-  reset.setTextColor(0xff86e4c7);reset.setBackground(box(0xff213539));v.addView(reset,-1,dp(48));
-  reset.setOnClickListener(x->{
-   Disk.clear(getCacheDir());
-   getPreferences(0).edit().remove("album_v2").apply();
-   link="";progress="";form("");
-  });
- }
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));update.setBackgroundColor(Color.TRANSPARENT);update.setTextColor(CYAN);foot.addView(update,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button support=new Button(this);support.setAllCaps(false);
  support.setText(tr("♡ Support Terry","♡ Ủng hộ Terry"));

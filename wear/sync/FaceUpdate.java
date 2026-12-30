@@ -31,7 +31,7 @@ public final class FaceUpdate extends BroadcastReceiver {
   if(!ota&&prefs(a).getInt("asked",0)==51)return;
   prefs(a).edit().putInt("asked",50).apply();
   new AlertDialog.Builder(a).setTitle("GWatch Memories")
-   .setMessage(tr("Cài mặt 1.50 rồi chọn GWatch Memories một lần. Album được giữ nguyên.","Install face 1.50 and select GWatch Memories once. Your album is kept."))
+   .setMessage(tr("Cài mặt 1.51 rồi chọn GWatch Memories một lần. Album được giữ nguyên.","Install face 1.51 and select GWatch Memories once. Your album is kept."))
    .setPositiveButton(tr("Cập nhật ngay","Update now"),(d,w)->a.startActivity(new Intent(a,Install.class)))
    .setNegativeButton(tr("Để sau","Later"),null).setOnDismissListener(d->{if(ota)a.finish();}).show();
  }

@@ -43,10 +43,10 @@ class HistoryTest {
   List<String[]> capped=History.parse(many.toString());
   assert capped.size()==10&&capped.get(0)[1].equals("T0");
   assert History.parse("").isEmpty()&&History.parse(null).isEmpty();
-  // Display: title when known, else the link code.
+  // Display: title when known, else a generic name, never the ID.
   assert History.display(new String[]{url(1),"Gia đình"}).equals("Gia đình");
-  assert History.display(new String[]{url(1),""}).equals("Code1");
-  assert History.display(new String[]{"https://photos.google.com/share/AbC?key=xyz",""}).equals("AbC");
+  assert History.display(new String[]{url(1),""}).equals("Album Google Photos");
+  assert History.display(new String[]{"https://photos.google.com/share/AbC?key=xyz",""}).equals("Album Google Photos");
   // Album name parsing from the share page.
   assert Album.parseTitle("<meta property=\"og:title\" content=\"Gia đình - Google Photos\">").equals("Gia đình");
   assert Album.parseTitle("<meta content='Trip &amp; Food' property='og:title'>").equals("Trip & Food");

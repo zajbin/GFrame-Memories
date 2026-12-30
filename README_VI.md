@@ -4,8 +4,8 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.38](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.38-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.38/GFrame-Memories-2.38.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.50](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.50-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.50/GWatch-Memories-1.50.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.39](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.39-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.39/GFrame-Memories-2.39.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.51](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.51-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.51/GWatch-Memories-1.51.apk) |
 | <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.22](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.22-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-M-3.22.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
@@ -16,7 +16,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v2.38](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.38-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.38/GFrame-Memories-2.38.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v2.39](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v2.39-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.39/GFrame-Memories-2.39.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -73,7 +73,7 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 **Từ v1.37 trở về trước** · Lưu liên kết album và ghi lại cài đặt. Do đổi khóa ký, hãy gỡ riêng ứng dụng GWatch rồi cài thủ công v1.42 một lần. Thao tác gỡ sẽ xóa ảnh đệm và cài đặt. Có thể giữ mặt cũ. Chọn GWatch Memories để dùng kiểu số mới. Các bản sau dùng kênh OTA mới.
 - **Khi xem giờ** · Ảnh và kiểu mặt chỉ tự đổi khi màn hình đã tắt liên tục ít nhất 60 giây. Bạn vẫn có thể chạm để đổi ảnh ngay. Wear OS quyết định thời gian sáng màn hình.
 
-[![Tải APK Wear OS v1.50](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.50-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.50/GWatch-Memories-1.50.apk)
+[![Tải APK Wear OS v1.51](https://img.shields.io/badge/T%E1%BA%A2I_Wear_OS_APK-v1.51-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.51/GWatch-Memories-1.51.apk)
 
 ### Cài đặt trên đồng hồ
 
