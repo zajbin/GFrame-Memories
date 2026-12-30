@@ -6,7 +6,7 @@ if [[ ! -f "$J" || ! -x "$B/d8" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin
 bash build.sh
 curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o build/json.jar
 java -jar build/ecj.jar -8 -nowarn -encoding UTF-8 -cp "build/classes:build/tests:$J" -d build/tests *Test.java
-for t in CaptionToneTest BoundedLookupTest NearbyTest PlaceTest MixedTest ShuffleTest ReplayTest GeoBoxTest VideoGpsTest SequenceTest LayoutTest FallbackTest ReserveTest VideoTest ClipCacheTest; do
+for t in CaptionToneTest BoundedLookupTest NearbyTest PlaceTest MixedTest ShuffleTest ReplayTest GeoBoxTest VideoGpsTest SequenceTest LayoutTest FallbackTest ReserveTest VideoTest ClipCacheTest AlbumHistoryTest; do
   java -cp "build/classes:build/tests:build/json.jar:$J" io.github.terry.gframe.$t
 done
 python3 - <<'PY'
