@@ -1,5 +1,5 @@
 # Changelog
-n## v3.25 - 2026-12-30
+## v3.25 - 2026-12-30
 
 - Android, Wear OS and TV 3.25, published as per-app releases.
 
