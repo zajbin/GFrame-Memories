@@ -6,6 +6,7 @@
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.37](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.42](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.42-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.20](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.20-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.20/GFrameTV-Memories-M-3.20.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -83,6 +84,39 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 **OTA updates** · Open GWatch Memories → **Settings → Check for updates**. GWatch Neon updates in place as **GWatch Memories**. Choose **Remove old** for the legacy v1.36 face or **Later**. Open GWatch if notifications are off.
 
 [Wear OS guide](wear/README.md)
+
+---
+
+## 📺 GFrameTV Memories · Android TV
+
+Turn your Android TV into a **living photo frame and home screen**. GFrameTV Memories shuffles your shared Google Photos album as a **launcher and screensaver**, so family memories are always on the biggest screen in the house. It's free, with no ads or Google sign-in, and stays light enough for **weak, older TVs**.
+
+[![Download Android TV APK v3.20](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.20-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.20/GFrameTV-Memories-M-3.20.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
+
+### Get started in three steps
+
+1. Download the APK above and install it on your Android TV.
+2. Open your Google Photos album, tap **Share**, then create or copy its link.
+3. Paste your album link in GFrameTV Memories, set it as your **launcher** or **screensaver**, and press **Home** — your memories take over the screen.
+
+**Launcher & screensaver** · Use GFrameTV Memories as the TV home screen, as the idle screensaver, or both. Photos shuffle full-screen with the clock and weather overlaid.
+
+**App row** · Your favourite apps sit in a row over the photos, so Netflix, YouTube and everything else stay one click away with the remote.
+
+**Clock & weather** · A large, easy-to-read clock with local weather keeps the TV useful even when nobody is watching.
+
+**Kids mode** · A gentle English-learning mode for children, with vocabulary by **CEFR level** shown over family photos.
+
+**Light on weak TVs** · Built to stay smooth on low-powered Android TV boxes and older TVs, with offline playback from the local cache.
+
+**Over-the-air updates** · GFrameTV Memories checks for new versions and can update itself in place, no computer needed.
+
+<details>
+<summary>About the GFrameTV Memories name</summary>
+
+GFrameTV Memories is the Android TV member of the **GFrame Memories** family, alongside GFrame Memories for phones and tablets and GWatch Memories for Wear OS. It is an independent project and is not affiliated with Google; Android and Android TV are trademarks of Google LLC.
+
+</details>
 
 ---
 
