@@ -20,7 +20,14 @@ final class Movie implements TextureView.SurfaceTextureListener {
    double scale=Math.min(1,960.0/Math.max(view.getWidth(),view.getHeight()));
    android.graphics.Bitmap b=view.getBitmap(Math.max(1,(int)(view.getWidth()*scale)),Math.max(1,(int)(view.getHeight()*scale)));
    if(b!=null){
-    still.animate().cancel();still.setImageBitmap(b);still.setAlpha(1f);still.setVisibility(View.VISIBLE);return true;
+    still.animate().cancel();
+    android.graphics.drawable.Drawable old=still.getDrawable();
+    still.setImageBitmap(b);still.setAlpha(1f);still.setVisibility(View.VISIBLE);
+    if(old instanceof android.graphics.drawable.BitmapDrawable){
+     android.graphics.Bitmap prior=((android.graphics.drawable.BitmapDrawable)old).getBitmap();
+     if(prior!=null&&prior!=b)prior.recycle();
+    }
+    return true;
    }
   }catch(RuntimeException|OutOfMemoryError unavailable){ /* Allow playback to continue on low-memory devices. */ }
   return false;
@@ -84,7 +91,7 @@ final class Movie implements TextureView.SurfaceTextureListener {
  final Runnable end=()->finish("");
  void armEnd(){
   bg.removeCallbacks(end);
-  bg.postDelayed(end,Math.min(60500,player.getDuration()+500));
+  int duration=player.getDuration();bg.postDelayed(end,duration>0?Math.min(60500,duration+500):60500);
  }
  void prepare(){
   if(stopped)return;

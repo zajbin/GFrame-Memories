@@ -3,6 +3,7 @@ import android.app.Activity;
 import android.os.*;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
+import android.text.*;
 import android.widget.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
@@ -107,9 +108,87 @@ public class Main extends Activity{
  protected void onStart(){super.onStart();if(playing)play();}
  static final int CYAN=0xff00f4ff,LIME=0xffaeff62,MUTED=0xffabb5bd,PANEL=0xff101315;
  EditText albumField;
+ // Underlying link behind the settings field when it shows the
+ // album name instead of the raw link (formName), so mode changes
+ // and rebuilds (rotation/language) still resolve to the link.
+ String formLink="",formName="";
+ String resolveField(String text){
+  String s=text==null?"":text.trim();
+  if(!formName.isEmpty()&&s.equals(formName)&&Album.valid(formLink))return formLink;
+  return s;
+ }
+ // Album link history (max 20, most-recent first): dropdown beside
+ // the link field to re-pick a previous album, shown by album name
+ // when known. Forgetting the current album keeps its history
+ // entry; the ✕ in the list removes an entry for good (and forgets
+ // it too when it is the current album).
+ synchronized java.util.List<String[]> albumHistory(){
+  return Album.historyParse(getPreferences(0).getString("album_history",""));
+ }
+ synchronized void saveAlbumHistory(java.util.List<String[]> list){
+  getPreferences(0).edit().putString("album_history",Album.historyEncode(list)).apply();
+ }
+ synchronized void rememberAlbum(String url,String title){
+  if(url==null||!Album.valid(url))return;
+  saveAlbumHistory(Album.historyRemember(albumHistory(),url,title));
+ }
+ synchronized String albumTitleFor(String url){
+  if(url==null)return "";
+  for(String[] e:albumHistory())if(e[0].equals(url))return e[1];
+  return "";
+ }
+ // No Play button: a valid link (pasted, typed, picked from
+ // history) or a mode change starts playback at once.
+ String linkError(){return tr("Please use an album sharing link from G Photo.","Hãy sao chép liên kết chia sẻ album từ G Photo.");}
+ void startAlbum(String s){
+  if(albumField!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(albumField.getWindowToken(),0);
+  rememberAlbum(s,"");
+  progress="";link=s;screen=null;displayed="";play();
+ }
+ void albumHistoryDialog(){
+  java.util.List<String[]> list=albumHistory();
+  LinearLayout box=new LinearLayout(this);box.setOrientation(1);
+  box.setPadding(dp(22),dp(6),dp(22),dp(10));
+  box.addView(label(tr("Pick an album to play it. ✕ removes it from this list.","Chọn album để phát ngay. ✕ xoá khỏi danh sách này."),14,MUTED));
+  ScrollView scroll=new ScrollView(this);
+  LinearLayout rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows);
+  int maxH=getResources().getDisplayMetrics().heightPixels*55/100;
+  box.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(maxH,dp(58)*Math.max(1,list.size()))));
+  final android.app.AlertDialog[] dlg=new android.app.AlertDialog[1];
+  for(String[] e:list){
+   final String url=e[0];
+   boolean current=url.equals(link);
+   LinearLayout row=new LinearLayout(this);row.setOrientation(0);
+   Button pick=action((current?"✓ ":"")+(e[1].isEmpty()?url:e[1]),current?LIME:Color.WHITE);
+   pick.setBackground(box(PANEL));pick.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
+   pick.setPadding(dp(18),0,dp(18),0);pick.setSingleLine(true);
+   pick.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+   pick.setOnClickListener(x->{if(dlg[0]!=null)dlg[0].dismiss();startAlbum(url);});
+   Button del=action("✕",0xffff9d8a);
+   del.setBackground(box(PANEL));del.setPadding(0,0,0,0);
+   del.setOnClickListener(x->{
+    saveAlbumHistory(Album.historyRemove(albumHistory(),url));
+    if(url.equals(link)){
+     Disk.clear(getCacheDir());
+     getPreferences(0).edit().remove("album_v2").apply();
+     link="";progress="";
+    }
+    if(dlg[0]!=null)dlg[0].dismiss();
+    form("");
+   });
+   LinearLayout.LayoutParams rowLp=new LinearLayout.LayoutParams(-1,dp(52));
+   rowLp.topMargin=dp(6);rows.addView(row,rowLp);
+   row.addView(pick,new LinearLayout.LayoutParams(0,dp(52),1));
+   LinearLayout.LayoutParams delLp=new LinearLayout.LayoutParams(dp(64),dp(52));
+   delLp.leftMargin=dp(8);row.addView(del,delLp);
+  }
+  dlg[0]=new android.app.AlertDialog.Builder(this)
+   .setTitle(tr("Previous albums","Album đã dùng")).setView(box)
+   .setNegativeButton(tr("Close","Đóng"),null).show();
+ }
  public void onConfigurationChanged(android.content.res.Configuration config){
   super.onConfigurationChanged(config);
-  if(!playing&&albumField!=null)form("",albumField.getText().toString());
+  if(!playing&&albumField!=null)form("",resolveField(albumField.getText().toString()));
  }
  TextView heading(String s,int size){
   TextView t=label(s,size,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);return t;
@@ -148,30 +227,78 @@ public class Main extends Activity{
  body.addView(v,wide?span-span*43/100:-1,-2);
  if(!progress.isEmpty())v.addView(label(tr("Album items loaded · ","Đã đọc số mục trong album · ")+progress,14,CYAN));
  v.addView(heading("Album Google Photos",17));
+ TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);
+ if(Album.valid(link))rememberAlbum(link,"");
+ formLink=draft==null?"":draft.trim();
+ formName=Album.valid(formLink)?albumTitleFor(formLink):"";
  LinearLayout field=new LinearLayout(this);field.setGravity(Gravity.CENTER_VERTICAL);field.setBackground(box(PANEL));
  EditText input=new EditText(this);albumField=input;input.setSingleLine();input.setInputType(17);
- input.setHint("https://photos.app.goo.gl/…");input.setText(draft);input.setTextSize(15);input.setTextColor(Color.WHITE);
+ input.setHint("https://photos.app.goo.gl/…");
+ // Show the album name instead of the raw link when known; the
+ // link itself stays in formLink for mode changes/rebuilds.
+ input.setText(formName.isEmpty()?draft:formName);input.setTextSize(15);input.setTextColor(Color.WHITE);
  input.setHintTextColor(MUTED);input.setBackground(null);input.setPadding(dp(14),0,0,0);
+ input.setEllipsize(TextUtils.TruncateAt.END);
+ input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+ input.setOnEditorActionListener((view,actionId,event)->{
+  String s=resolveField(input.getText().toString());
+  if(Album.valid(s)){startAlbum(s);return true;}
+  if(!s.isEmpty()){info.setVisibility(View.VISIBLE);info.setText(linkError());}
+  return false;
+ });
  field.addView(input,new LinearLayout.LayoutParams(0,dp(54),1));
+ if(!albumHistory().isEmpty()){
+  Button drop=action("▾",CYAN);drop.setTextSize(20);drop.setPadding(0,0,0,0);
+  drop.setOnClickListener(x->albumHistoryDialog());
+  field.addView(drop,dp(52),-2);
+ }
  Button paste=action(tr("Paste","Dán"),CYAN);
  paste.setOnClickListener(x->{
   android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
   android.content.ClipData data=cm.getPrimaryClip();
-  if(data!=null&&data.getItemCount()>0){input.setText(data.getItemAt(0).coerceToText(this));input.setSelection(input.length());}
+  if(data!=null&&data.getItemCount()>0){
+   String s=String.valueOf(data.getItemAt(0).coerceToText(this)).trim();
+   if(Album.valid(s)){startAlbum(s);return;}
+   input.setText(s);input.setSelection(input.length());
+   if(!s.isEmpty()){info.setVisibility(View.VISIBLE);info.setText(linkError());}
+  }
  });
  field.addView(paste,dp(76),-2);v.addView(field,-1,-2);
+ // Typing/pasting a valid link plays it after a short pause (the
+ // pause keeps a half-typed link from starting early). The initial
+ // text is set before this watcher, so opening settings, rotating
+ // or switching language never autoplays on its own.
+ final Runnable[] pendingAutoplay=new Runnable[1];
+ input.addTextChangedListener(new TextWatcher(){
+  public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+  public void onTextChanged(CharSequence s,int start,int before,int count){}
+  public void afterTextChanged(Editable s){
+   if(pendingAutoplay[0]!=null)h.removeCallbacks(pendingAutoplay[0]);
+   final String text=s.toString();
+   pendingAutoplay[0]=()->{
+    if(playing||albumField!=input||!text.equals(input.getText().toString()))return;
+    String resolved=resolveField(text);
+    // Only a link literally entered in the field autoplays here;
+    // the displayed album name plays via mode change/history.
+    if(Album.valid(text.trim()))startAlbum(text.trim());
+    else if(resolved.isEmpty())info.setVisibility(View.GONE);
+    else if(!Album.valid(resolved)){info.setVisibility(View.VISIBLE);info.setText(linkError());}
+   };
+   h.postDelayed(pendingAutoplay[0],1200);
+  }
+ });
  v.addView(label(tr("Anyone with this link can view the album.","Ai có liên kết đều có thể xem album này."),13,MUTED));
  LinearLayout languages=new LinearLayout(this);languages.setBackground(box(PANEL));
  for(int i=0;i<2;i++){
   boolean vn=i==0,active=vn==vi;
   Button btn=action(vn?"VI":"EN",active?Color.BLACK:MUTED);btn.setPadding(0,0,0,0);
   if(active)btn.setBackground(box(CYAN));languages.addView(btn,dp(52),dp(42));
-  btn.setOnClickListener(x->{if(!active){vi=vn;getPreferences(0).edit().putBoolean("vietnamese",vi).apply();form("",input.getText().toString());}});
+  btn.setOnClickListener(x->{if(!active){vi=vn;getPreferences(0).edit().putBoolean("vietnamese",vi).apply();form("",resolveField(input.getText().toString()));}});
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v2.37",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
- TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
+ TextView credit=label("GFrame · v2.38",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
  String[] modes={tr("Photos only","Chỉ hình"),tr("Shuffle photos and videos","Hình và video ngẫu nhiên"),tr("Videos only","Chỉ video")};
@@ -185,13 +312,15 @@ public class Main extends Activity{
  }
  choices.check(choices.getChildAt(mode).getId());styleModes(choices);
  choices.setOnCheckedChangeListener((group,selected)->{
-  int index=group.indexOfChild(group.findViewById(selected));if(index<0)return;
+  int index=group.indexOfChild(group.findViewById(selected));if(index<0||index==mode)return;
   mode=index;styleModes(group);getPreferences(0).edit().putInt("mediaMode",mode).apply();
+  // Changing mode plays the current album at once; with no valid
+  // link yet the mode is simply saved for when one is entered.
+  String s=resolveField(input.getText().toString());
+  if(Album.valid(s))startAlbum(s);
+  else if(!s.isEmpty()){info.setVisibility(View.VISIBLE);info.setText(linkError());}
  });
  v.addView(choices,-1,-2);
- Button go=action("▶  "+tr("Play","Bắt đầu phát"),0xff041615);go.setTextSize(17);
- GradientDrawable grad=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{LIME,CYAN});
- grad.setCornerRadius(dp(16));go.setBackground(grad);v.addView(go,-1,dp(56));
  TextView hint=label(tr("Photos 30s · Muted clips up to 40s","Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng"),13,MUTED);hint.setGravity(Gravity.CENTER);v.addView(hint);
  LinearLayout foot=new LinearLayout(this);foot.setOrientation(wide?0:1);foot.setPadding(dp(14),0,dp(14),dp(10));col.addView(foot,span,-2);
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
@@ -199,11 +328,6 @@ public class Main extends Activity{
  "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
  "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
- go.setOnClickListener(x->{
- String s=input.getText().toString().trim();
- if(!Album.valid(s)){info.setVisibility(View.VISIBLE);info.setText(tr("Please use an album sharing link from G Photo.","Hãy sao chép liên kết chia sẻ album từ G Photo."));return;}
- ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
- progress="";link=s;screen=null;displayed="";play();});
  if(!link.isEmpty()){
   Button reset=new Button(this);reset.setAllCaps(false);reset.setText(tr("Forget album on this device","Quên album trên thiết bị này"));
   reset.setTextColor(0xff86e4c7);reset.setBackground(box(0xff213539));v.addView(reset,-1,dp(48));
@@ -261,8 +385,17 @@ public class Main extends Activity{
  ImageView still=new ImageView(this);
  still.setBackgroundColor(Color.BLACK);still.setScaleType(ImageView.ScaleType.FIT_CENTER);
  still.setVisibility(View.GONE);frame.addView(still,new FrameLayout.LayoutParams(-1,-1));
- Runnable clearStill=()->{still.setVisibility(View.GONE);still.setImageDrawable(null);};
- TextView loading=label(tr("Opening album…","Đang mở album…"),18,Color.WHITE);loading.setGravity(Gravity.CENTER);frame.addView(loading);
+ Runnable clearStill=()->{
+    if(still.getAlpha()>0.5f)return; // A newer freeze frame replaced the fading one.
+    still.setVisibility(View.GONE);
+    android.graphics.drawable.Drawable old=still.getDrawable();still.setImageDrawable(null);
+    if(old instanceof android.graphics.drawable.BitmapDrawable){
+     android.graphics.Bitmap prior=((android.graphics.drawable.BitmapDrawable)old).getBitmap();
+     if(prior!=null)prior.recycle();
+    }
+   };
+ String openingName=albumTitleFor(url);
+ TextView loading=label(tr("Opening album…","Đang mở album…")+(openingName.isEmpty()?"":"\n"+openingName),18,Color.WHITE);loading.setGravity(Gravity.CENTER);frame.addView(loading);
  if(motion.current!=null)loading.setVisibility(View.GONE);
  String initial=displayed;
  java.util.concurrent.BlockingQueue<Integer> moves=new java.util.concurrent.ArrayBlockingQueue<>(8);
@@ -287,7 +420,7 @@ public class Main extends Activity{
    paging=true;
    Thread loader=new Thread(()->{
     try{
-     Album a=reload?Album.read(url):current;if(reload)a.playback(choice);
+     Album a=reload?Album.read(url):current;if(reload){a.playback(choice);rememberAlbum(url,a.title);}
      int errors=0;
      while(id==generation&&a.hasMore()&&!Thread.currentThread().isInterrupted()){
       try{
@@ -318,7 +451,7 @@ public class Main extends Activity{
   Disk.Shot loadNext(String last)throws Exception{
    if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
    if(album==null){
-    Album a=Album.read(url);a.playback(choice);
+    Album a=Album.read(url);a.playback(choice);rememberAlbum(url,a.title);
     if(id!=generation||Thread.currentThread().isInterrupted())throw new InterruptedException();
     album=a;if(clips!=null)clips.use(a);refresh=SystemClock.elapsedRealtime()+3600000;
     progress=a.status();

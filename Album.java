@@ -31,7 +31,7 @@ public class Album {
  if(header&&status==206)return c;
  if(status==200 && (photo||url.getPath().startsWith("/share/")))return c;
  if(status<300||status>=400)throw new IOException();
- url=new URL(url,c.getHeaderField("Location"));
+ String location=c.getHeaderField("Location");if(location==null||location.trim().isEmpty())throw new IOException();url=new URL(url,location);
  }catch(IOException e){c.disconnect();throw e;}
  c.disconnect();
  }
@@ -66,6 +66,7 @@ public class Album {
  final Map<String,Integer> fetchErrors=new HashMap<>();
  final Random rng=new Random();
  String album,key;
+ String title="";
  volatile String token;
  int total;
  int mode;
@@ -116,7 +117,78 @@ public class Album {
   else fetchErrors.remove(item.id);
  }
  synchronized void fetched(Item item){fetchErrors.remove(item.id);}
+ // Album display name from the share page (og:title / <title>),
+ // e.g. "Gia đình - Google Photos" -> "Gia đình". Empty when the
+ // page carries no usable name; callers fall back to the link.
+ static String parseTitle(String html){
+  String t="";
+  Matcher m=Pattern.compile("<meta[^>]+(?:property|name)=[\"']og:title[\"'][^>]+content=[\"']([^\"']*)[\"']",Pattern.CASE_INSENSITIVE).matcher(html);
+  if(m.find())t=m.group(1);
+  if(t.trim().isEmpty()){
+   m=Pattern.compile("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+(?:property|name)=[\"']og:title[\"']",Pattern.CASE_INSENSITIVE).matcher(html);
+   if(m.find())t=m.group(1);
+  }
+  if(t.trim().isEmpty()){
+   m=Pattern.compile("<title[^>]*>([^<]*)</title>",Pattern.CASE_INSENSITIVE).matcher(html);
+   if(m.find())t=m.group(1);
+  }
+  t=t.replace("&quot;","\"").replace("&#39;","'").replace("&apos;","'")
+     .replace("&lt;","<").replace("&gt;",">").replace("&amp;","&").trim();
+  for(String suf:new String[]{" - Google Photos"," \u2013 Google Photos"," | Google Photos"})
+   if(t.endsWith(suf))t=t.substring(0,t.length()-suf.length()).trim();
+  if(t.equalsIgnoreCase("Google Photos"))t="";
+  if(t.length()>120)t=t.substring(0,120).trim();
+  return t;
+ }
+ // Album link history: most-recent first, at most 20 entries of
+ // {url,title} (title may be empty until the album page is read).
+ // Stored in prefs as "url<TAB>title" lines. Pure helpers so the
+ // cap/dedupe/delete rules are unit-testable without Android.
+ static final int HISTORY_MAX=20;
+ static ArrayList<String[]> historyParse(String raw){
+  ArrayList<String[]> out=new ArrayList<>();
+  if(raw==null)return out;
+  for(String line:raw.split("\n")){
+   if(line.trim().isEmpty())continue;
+   String[] parts=line.split("\t",2);
+   String url=parts[0].trim();
+   if(valid(url)&&historyIndex(out,url)<0&&out.size()<HISTORY_MAX)
+    out.add(new String[]{url,parts.length>1?parts[1].trim():""});
+  }
+  return out;
+ }
+ static String historyEncode(List<String[]> list){
+  StringBuilder b=new StringBuilder();
+  for(String[] e:list){
+   if(b.length()>0)b.append("\n");
+   b.append(e[0]).append("\t")
+    .append(e[1].replace("\t"," ").replace("\n"," ").trim());
+  }
+  return b.toString();
+ }
+ static int historyIndex(List<String[]> list,String url){
+  for(int i=0;i<list.size();i++)if(list.get(i)[0].equals(url))return i;
+  return -1;
+ }
+ // Record/refresh an album at the head of the history. A known
+ // title is kept when the new one is empty.
+ static ArrayList<String[]> historyRemember(List<String[]> list,String url,String title){
+  ArrayList<String[]> out=new ArrayList<>(list);
+  if(url==null||!valid(url))return out;
+  String keep=title==null?"":title.trim();
+  int old=historyIndex(out,url);
+  if(old>=0){if(keep.isEmpty())keep=out.get(old)[1];out.remove(old);}
+  out.add(0,new String[]{url,keep});
+  while(out.size()>HISTORY_MAX)out.remove(out.size()-1);
+  return out;
+ }
+ static ArrayList<String[]> historyRemove(List<String[]> list,String url){
+  ArrayList<String[]> out=new ArrayList<>();
+  for(String[] e:list)if(!e[0].equals(url))out.add(e);
+  return out;
+ }
  void first(String html)throws IOException{
+  title=parseTitle(html);
   // Parse structured data even if the callback's quoting/spacing changes.
   // Never accept a URL-only HTML scrape as a complete album: it has no cursor.
   Matcher ds=DS.matcher(html);

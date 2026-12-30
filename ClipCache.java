@@ -29,8 +29,17 @@ final class ClipCache implements AutoCloseable {
  ClipCache(File cache,int width,int height,Writer injected){
   writer=injected==null?this::download:injected;
   this.width=width;this.height=height;
-  dir=new File(cache,"previews");dir.mkdirs();
-  File[] old=dir.listFiles();if(old!=null)for(File f:old)f.delete();
+  File root=new File(cache,"previews");root.mkdirs();
+  File[] old=root.listFiles();
+  if(old!=null)for(File f:old){
+   if(!f.isDirectory())f.delete(); // Legacy flat clips from older versions.
+   else if(f.lastModified()<System.currentTimeMillis()-7*86400000L){
+    File[] stale=f.listFiles();if(stale!=null)for(File x:stale)x.delete();f.delete();
+   }
+  }
+  // Per-session directory: a restarted playback must not delete the previous
+  // session's clips while its worker/producer is still winding down.
+  dir=new File(root,"s"+System.nanoTime());dir.mkdirs();
   producer=new Thread(this::fill,"GFrame-clips");producer.start();
  }
  volatile String lastError="";
@@ -84,7 +93,7 @@ final class ClipCache implements AutoCloseable {
  volatile boolean photoBusy;
  Disk.Shot mixedReady(){return sequence.videoDue()?nextReady():null;}
  boolean canAdvance(){
-  for(Disk.Shot s:ready)if(!complete(s))ready.remove(s);
+  for(Disk.Shot s:ready)if(!complete(s)&&ready.remove(s))wake();
   if(ready.size()<(started&&album!=null&&album.mode==0?2:1))return false;
   for(Disk.Shot s:ready)if(limited||(!sequence.stale(s)&&sequence.allowed(s.item.id,0)))return true;
   return false;
@@ -128,17 +137,17 @@ final class ClipCache implements AutoCloseable {
   Disk.Shot s;
   while((s=ready.peek())!=null){
    if(complete(s))return true;
-   ready.remove(s);
+   if(ready.remove(s))wake();
   }
   return false;
  }
  Disk.Shot take()throws InterruptedException{
-  while(!closed){Disk.Shot s=ready.take();if(complete(s)){wake();return s;}}
+  while(!closed){Disk.Shot s=ready.take();wake();if(complete(s))return s;}
   throw new InterruptedException();
  }
  Disk.Shot poll(){
   Disk.Shot s;
-  while((s=ready.poll())!=null)if(complete(s)){wake();return s;}
+  while((s=ready.poll())!=null){wake();if(complete(s))return s;}
   return null;
  }
  Disk.Shot fallback(Disk disk,String last){
@@ -285,8 +294,9 @@ final class ClipCache implements AutoCloseable {
   throw failed;
  }
  public void close(){
-  closed=true;producer.interrupt();VideoStream data=downloading;if(data!=null)data.close();
+  closed=true;producer.interrupt();wake();VideoStream data=downloading;if(data!=null)data.close();
   synchronized(recent){while(!recent.isEmpty())recent.removeFirst().clip.delete();}
   Disk.Shot clip;while((clip=ready.poll())!=null)clip.clip.delete();
+  File[] left=dir.listFiles();if(left!=null)for(File f:left)f.delete();dir.delete();
  }
 }
