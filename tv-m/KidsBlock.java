@@ -4,6 +4,8 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
+import android.text.*;
+import android.text.style.ForegroundColorSpan;
 import android.media.*;
 import android.view.*;
 import android.widget.*;
@@ -28,7 +30,7 @@ import java.util.*;
 // clearing when a wrong entry resets.
 public class KidsBlock extends Activity{
  String pkg="",launchPkg="",label="";boolean vi=true;
- TextView msg,sub,title,quizMsg;String quizFeedback="";LinearLayout root,right,padBox,extBox,pinBoxes,quizBox,choiceBox;PinCircle circle;ClockCluster clock;
+ TextView msg,sub,title,quizMsg,quizMeta;String quizFeedback="";LinearLayout root,right,padBox,extBox,pinBoxes,quizBox,choiceBox;PinCircle circle;ClockCluster clock;
  Button quizBtn,choicePin,choiceQuiz;KidsQuiz.Q quiz;int mode=2;boolean quizLevels=true; //2 quiz default 1 PIN
  int quizCorrect=0,quizWrong=0,quizAsked=0;boolean quizRunning=false;
  boolean quizStarted=false;int quizPage=0;String quizResultText=""; //0 intro 1 question 2 confirm 3 result
@@ -82,7 +84,21 @@ public class KidsBlock extends Activity{
    :tr("Time is up","Đã hết thời gian"));
   title.setTextColor(0xffaeff62);title.setTextSize(34);
   title.setTypeface(Typeface.DEFAULT_BOLD);
-  right.addView(title,new LinearLayout.LayoutParams(-1,-2));
+  // Quiz header (Terry 2026-12-30): "Câu N: <question>" runs
+  // contiguously on the left; subject/level/score/minutes are
+  // secondary info, small in the top-right corner. The meta
+  // column reserves its width so a long question wraps clear
+  // of it instead of running underneath.
+  LinearLayout headerRow=new LinearLayout(this);headerRow.setOrientation(0);
+  headerRow.setClipChildren(false);headerRow.setClipToPadding(false);
+  right.addView(headerRow,new LinearLayout.LayoutParams(-1,-2));
+  headerRow.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
+  quizMeta=new TextView(this);
+  quizMeta.setTextColor(0xff9fd8e8);quizMeta.setTextSize(14);
+  quizMeta.setGravity(Gravity.RIGHT|Gravity.TOP);
+  quizMeta.setPadding(dp(24),dp(4),0,0);
+  quizMeta.setVisibility(View.GONE);
+  headerRow.addView(quizMeta,new LinearLayout.LayoutParams(dp(340),-2));
   sub=new TextView(this);
   // Concise guidance only: Menu changes the digit layout, Back
   // deletes a digit. No Home line (Terry 2026-12-28 23:04).
@@ -181,7 +197,12 @@ public class KidsBlock extends Activity{
   if(clock!=null)clock.setVisibility(v?View.VISIBLE:View.GONE);
   if(v)updateClock();
  }
+ void hideQuizMeta(){
+  if(quizMeta!=null)quizMeta.setVisibility(View.GONE);
+  if(title!=null)title.setTextColor(0xffaeff62);
+ }
  void showPin(){
+  hideQuizMeta();
   setClockVisible(true);
   mode=1;choiceBox.setVisibility(View.GONE);quizBox.setVisibility(View.GONE);
   padBox.setVisibility(View.VISIBLE);pinBoxes.setVisibility(View.VISIBLE);
@@ -267,8 +288,8 @@ public class KidsBlock extends Activity{
    AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);
    int vol=am==null?-1:am.getStreamVolume(AudioManager.STREAM_MUSIC);
    if(vol==0){
-    setQuizMsg(tr("TV volume is 0. Turn the volume up, then tap Listen again.",
-     "Âm lượng TV đang 0. Tăng âm lượng rồi bấm Nghe lại nhé."));
+    setQuizMsg(tr("TV volume is 0. Turn the volume up, then tap Listen.",
+     "Âm lượng TV đang 0. Tăng âm lượng rồi bấm Nghe nhé."));
     return;
    }
   }catch(Exception ignored){}
@@ -590,7 +611,7 @@ public class KidsBlock extends Activity{
   // cluster + 12dp gap = 86dp) so the title always starts
   // below the clock, at any TV resolution. The PIN page layout
   // (disc left, guidance right) is untouched.
-  setClockVisible(false);
+  setClockVisible(false);hideQuizMeta();
   padBox.setVisibility(View.GONE);
   right.setPadding(0,0,0,0);right.setGravity(Gravity.CENTER);
   title.setGravity(Gravity.CENTER);
@@ -677,6 +698,7 @@ public class KidsBlock extends Activity{
    else showQuiz();
    return;
   }
+  hideQuizMeta();
   mode=2;quizLevels=true;quizRunning=false;quizPage=0;choiceBox.setVisibility(View.GONE);
   padBox.setVisibility(View.GONE);pinBoxes.setVisibility(View.GONE);
   right.setPadding(dp(36),0,0,0);right.setGravity(Gravity.CENTER_VERTICAL);
@@ -785,12 +807,23 @@ public class KidsBlock extends Activity{
  void updateQuizTitle(){
   String head=quiz.english&&quiz.label!=null&&!quiz.label.isEmpty()
    ?quiz.label:quiz.subject+" · "+tr("level ","trình độ ")+fmtLevel();
-  title.setText(tr("Question ","Câu ")
-   +((quizReview||quizAdvancing)?quizAsked:quizAsked+1)+" · "+head
-   +" · "+tr("correct ","đúng ")+quizCorrect
-   +" · "+tr("wrong ","sai ")+quizWrong+"/3"
-   +" · "+tr("earned ","đã đạt ")+(quizCorrect)+tr(" minutes"," phút"));
-  title.setTextSize(24);
+  // Main line: "Câu N: <question>" contiguous (Terry
+  // 2026-12-30); only the "Câu N:" prefix is green, the
+  // question itself stays white.
+  String prefix=tr("Question ","Câu ")
+   +((quizReview||quizAdvancing)?quizAsked:quizAsked+1)+": ";
+  SpannableString line=new SpannableString(prefix+quiz.text);
+  line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
+  line.setSpan(new ForegroundColorSpan(Color.WHITE),
+   prefix.length(),line.length(),0);
+  title.setGravity(Gravity.LEFT);title.setText(line);title.setTextSize(26);
+  // Secondary info small in the top-right corner.
+  // Earned minutes live only under the Dừng button
+  // (Terry 2026-12-30) — not repeated in the header info.
+  quizMeta.setText(head+"\n"
+   +tr("correct ","đúng ")+quizCorrect
+   +" · "+tr("wrong ","sai ")+quizWrong+"/3");
+  quizMeta.setVisibility(View.VISIBLE);
  }
  void setQuizMsg(String t){
   quizFeedback=t==null?"":t;
@@ -807,10 +840,7 @@ public class KidsBlock extends Activity{
   quizBox.removeAllViews();quizBox.setVisibility(View.VISIBLE);
   orderSel.clear();matchSel=-1;matchErrors=0;
   matchDone=quiz.matchWords==null?null:new boolean[quiz.matchWords.length];
-  TextView q=new TextView(this);q.setText(quiz.text);
-  q.setTextColor(Color.WHITE);q.setTextSize(24);
-  q.setTypeface(Typeface.DEFAULT_BOLD);
-  quizBox.addView(q,new LinearLayout.LayoutParams(-1,-2));
+  // Question text lives in the header title (updateQuizTitle).
   Button first=null;Button listenBtn=null;
   // Listen button for every English exercise (auto-plays only
   // for listening questions); TV speaker only, no recording.
@@ -819,7 +849,7 @@ public class KidsBlock extends Activity{
   // from the beginning via speak()/stopEngAudio() generation
   // guard, so rapid repeats never overlap or queue stale audio.
   if(quiz.english&&quiz.speak!=null&&!quiz.speak.isEmpty()){
-   Button listen=key(tr("Listen again","Nghe lại"));
+   Button listen=key(tr("\u25B6 Listen","\u25B6 Nghe"));
    listenBtn=listen;listen.setId(View.generateViewId());
    listen.setFocusable(true);listen.setFocusableInTouchMode(true);
    listen.setTextSize(17);listen.setGravity(Gravity.CENTER);
@@ -846,16 +876,24 @@ public class KidsBlock extends Activity{
   quizBox.addView(quizMsg,new LinearLayout.LayoutParams(dp(760),-2));
   LinearLayout answersCol=new LinearLayout(this);answersCol.setOrientation(1);
   answersCol.setClipChildren(false);answersCol.setClipToPadding(false);
-  answerRow.addView(answersCol,new LinearLayout.LayoutParams(0,-2,1f));
+  // Choice answers are fixed-width: do NOT let the column
+  // stretch (weight) or Dừng is pushed to the far right edge
+  // with a huge empty gap (Terry photo 2026-12-30). Dừng sits
+  // just right of the answers, centred on the B/C boundary.
+  boolean choiceKind=!"order".equals(quiz.kind)&&!"match".equals(quiz.kind);
+  answerRow.addView(answersCol,choiceKind
+   ?new LinearLayout.LayoutParams(dp(560),-2)
+   :new LinearLayout.LayoutParams(0,-2,1f));
   LinearLayout stopCol=new LinearLayout(this);stopCol.setOrientation(1);
   stopCol.setGravity(Gravity.CENTER_HORIZONTAL);
   stopCol.setClipChildren(false);stopCol.setClipToPadding(false);
   LinearLayout.LayoutParams stopColLp=
-   new LinearLayout.LayoutParams(dp(156),-2);
+   new LinearLayout.LayoutParams(dp(140),-2);
   stopColLp.gravity=Gravity.CENTER_VERTICAL;
+  stopColLp.leftMargin=dp(56);
   // Shift down so the square itself (not square+info) centres
   // on the B/C boundary; info sits below, outside the square.
-  stopColLp.topMargin=dp(44);
+  stopColLp.topMargin=dp(36);
   answerRow.addView(stopCol,stopColLp);
   java.util.List<Button> answerBtns=new ArrayList<>();
   if("order".equals(quiz.kind)){
@@ -1017,9 +1055,9 @@ public class KidsBlock extends Activity{
   java.util.function.Consumer<Boolean> paintStop=has->{
    GradientDrawable g=new GradientDrawable(
     GradientDrawable.Orientation.TOP_BOTTOM,
-    has?new int[]{0xff8e2434,0xff5c1220}
-       :new int[]{0xff6e1a29,0xff42101b});
-   g.setCornerRadius(dp(24));
+    has?new int[]{0xffb03a48,0xff7a1f2b}
+       :new int[]{0xff8a2a38,0xff571824});
+   g.setCornerRadius(dp(30));
    g.setStroke(dp(has?3:2),has?0xffff8a80:0xffa34a56);
    stop.setBackground(g);};
   paintStop.accept(false);
@@ -1055,7 +1093,7 @@ public class KidsBlock extends Activity{
   stop.setOnClickListener(x->{
    if(quizCorrect>0)showQuizConfirm();
    else goHome();});
-  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(120),dp(120));
+  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(112),dp(112));
   sp.gravity=Gravity.CENTER_HORIZONTAL;stopCol.addView(stop,sp);
   TextView stopInfo=new TextView(this);
   stopInfo.setText(quizCorrect>0
@@ -1063,7 +1101,7 @@ public class KidsBlock extends Activity{
    :tr("no minutes yet","chưa đạt phút nào"));
   stopInfo.setTextColor(0xffd7dee2);stopInfo.setTextSize(14);
   stopInfo.setGravity(Gravity.CENTER);
-  LinearLayout.LayoutParams sip=new LinearLayout.LayoutParams(dp(156),-2);
+  LinearLayout.LayoutParams sip=new LinearLayout.LayoutParams(dp(140),-2);
   sip.topMargin=dp(6);sip.gravity=Gravity.CENTER_HORIZONTAL;
   stopCol.addView(stopInfo,sip);
   if(first!=null){
@@ -1097,6 +1135,7 @@ public class KidsBlock extends Activity{
  void showQuizConfirm(){
   stopEngAudio();
   setClockVisible(false);
+  hideQuizMeta();
   mode=2;quizLevels=false;quizPage=2;msg.setText("");quizFeedback="";
   title.setText(tr("Stop and watch?","Dừng để xem nhé?"));
   title.setTextSize(28);
@@ -1127,6 +1166,7 @@ public class KidsBlock extends Activity{
  void showQuizResult(String text){
   stopEngAudio();
   setClockVisible(false);
+  hideQuizMeta();
   mode=2;quizLevels=false;quizPage=3;quizResultText=text;msg.setText("");quizFeedback="";
   title.setText(tr("Quiz run ended","Đã dừng câu hỏi"));
   title.setTextSize(28);

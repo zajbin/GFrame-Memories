@@ -707,6 +707,7 @@ public class Main extends Activity{
   // weekday/date + weather (code-drawn icon) as two same-size lines on
   // the left, big time on their right, heights equal. No background pill.
   clock=new ClockCluster(this);
+  if(rowOpen){clock.setAlpha(0f);clock.setVisibility(View.INVISIBLE);}
   FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
   cp.topMargin=dp(32);cp.rightMargin=dp(32);frame.addView(clock,cp);
   h.removeCallbacks(clockTick);updateClock();h.postDelayed(clockTick,20000);
@@ -718,7 +719,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.25");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.26");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -778,9 +779,24 @@ public class Main extends Activity{
    finally{weatherBusy=false;weatherThread=null;}
   });weatherThread.start();
  }
+ // Terry 2026-12-30: while the app tray is open, hide the top-right
+ // clock/weather cluster too (photo only behind the cards). Fades in
+ // step with the tray slide, like the caption; restored on close.
+ void fadeClock(boolean hidden,long ms){
+  if(clock==null)return;
+  clock.animate().cancel();
+  if(hidden){
+   if(clock.getVisibility()==View.VISIBLE)
+    clock.animate().alpha(0f).setDuration(ms)
+     .withEndAction(()->{if(rowOpen)clock.setVisibility(View.INVISIBLE);}).start();
+  }else{
+   clock.setVisibility(View.VISIBLE);
+   clock.animate().alpha(1f).setDuration(ms).start();
+  }
+ }
  void openRow(){
   if(rowOpen||rowBox==null)return;
-  rowOpen=true;showingHidden=false;closeAppMenu();fadeCaption(true,240);advance(1);
+  rowOpen=true;showingHidden=false;closeAppMenu();fadeCaption(true,240);fadeClock(true,240);advance(1);
   rowBox.setVisibility(View.VISIBLE);
   rowBox.post(()->{rowBox.setTranslationY(dp(48));rowBox.setAlpha(0f);
    rowBox.animate().translationY(0).alpha(1f).setDuration(240).start();});
@@ -824,7 +840,7 @@ public class Main extends Activity{
   stopAurora();
   h.removeCallbacks(okLong);okDownAt=0;
   boolean was=rowOpen;rowOpen=false;showingHidden=false;closeAppMenu();h.removeCallbacks(rowHide);
-  if(was)fadeCaption(false,200);
+  if(was){fadeCaption(false,200);fadeClock(false,200);}
   if(rowBox!=null&&was&&rowBox.getVisibility()==View.VISIBLE){
    rowBox.animate().translationY(dp(48)).alpha(0f).setDuration(200)
     .withEndAction(()->{if(!rowOpen){rowBox.setVisibility(View.GONE);rowBox.setTranslationY(0);rowBox.setAlpha(1f);
@@ -2432,6 +2448,24 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   }
   if(!playing){refreshStatus();refreshIdleBtn();refreshDiag();}
  }
+ // Home from anywhere inside GFrameTV (Terry 2026-12-30): the
+ // accessibility Home intercept relaunches Main with CLEAR_TOP|
+ // SINGLE_TOP, which only delivers onNewIntent when Main is already
+ // in front - without this, pressing Home on the settings page did
+ // nothing and the form stayed up. Every Main launch means "go
+ // Home", so return to the slideshow (settings form, tray and app
+ // menu all close). No valid album yet: stay on the form, there is
+ // nothing to play.
+ void goHomeSlideshow(){
+  if(menuOpen)closeAppMenu();
+  if(rowOpen)closeRow();
+  if(qrOpen){closeQr();qrCovered=false;}
+  dreamInfoOpen=false;
+  if(!playing&&Album.valid(link))play();
+ }
+ protected void onNewIntent(android.content.Intent i){
+  super.onNewIntent(i);setIntent(i);goHomeSlideshow();
+ }
  protected void onResume(){super.onResume();
   // Foreground-only English data-pack check (throttled 6h).
   EnglishData.checkAsync(this,false,null);
@@ -3542,6 +3576,15 @@ void addInputCand(java.util.List<android.content.Intent> cands,
    if(e.getRepeatCount()>0||now-lastBackHandledAt<500)return true;
    lastBackHandledAt=now;
   }
+  // Home fallback for TVs that deliver the key to the app (normally
+  // the accessibility intercept consumes it and relaunches Main,
+  // handled in onNewIntent). Short press only, on release, so a
+  // long press still belongs to Recents.
+  if(e.getKeyCode()==KeyEvent.KEYCODE_HOME){
+   if(e.getAction()==KeyEvent.ACTION_UP
+     &&e.getEventTime()-e.getDownTime()<500)goHomeSlideshow();
+   return true;
+  }
   if(e.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A){
    e=new KeyEvent(e.getDownTime(),e.getEventTime(),e.getAction(),KeyEvent.KEYCODE_DPAD_CENTER,e.getRepeatCount());
   }
@@ -4493,7 +4536,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.25",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.26",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);
