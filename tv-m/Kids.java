@@ -33,7 +33,8 @@ final class Kids{
   return p(c).getBoolean("kids_enabled",true);}
  static void setEnabled(Context c,boolean on){
   p(c).edit().putBoolean("kids_enabled",on).commit(); // commit: survive power cut
-  if(!on){cancelArm();cancelAlarm(c);KidsCountdown.hide();}
+  if(!on){cancelArm();cancelAlarm(c);cancelBootRecheck(c);
+   KidsCountdown.hide();}
  }
  // TV Settings is never kids-locked (Terry 2026-12-29): a child may
  // open it freely, e.g. to change Wi-Fi, even with an admin PIN set.
@@ -200,24 +201,78 @@ final class Kids{
  static String today(Context c){
   return fmt(c,"yyyyMMdd").format(new Date(now(c)));
  }
+ // Default-always (Terry 2026-12-30 23:22): once Kids mode is
+ // configured (admin PIN set), EVERY launchable TV app and the
+ // external input is "Luôn giới hạn" unless Terry manually set
+ // that app to No limit / a daily limit. New apps therefore
+ // need no setup to be covered. An explicit stored value --
+ // including 0 = manually unlimited -- always wins and is
+ // preserved; only the absent-key default changed. Before a
+ // PIN exists nothing defaults (fresh install must not lock
+ // every app with no parent credential to unlock), and the
+ // remove-PIN action clears explicit keys, so defaults stop
+ // with the PIN. Exempt: GFrameTV itself, TV Settings, stock
+ // launchers (rollback/navigation), SystemUI/resolver and the
+ // system installer (OTA) -- locking those would break Home,
+ // Wi-Fi setup or updates, not protect viewing.
+ static boolean isExempt(Context c,String pkg){
+  return pkg==null||pkg.isEmpty()||pkg.equals(c.getPackageName())
+   ||pkg.equals("com.android.systemui")||pkg.equals("android")
+   ||IdleService.STOCK.contains(pkg)||isTvSettings(c,pkg)
+   ||IdleService.isInstaller(pkg,"");
+ }
+ // Positive-only launchable cache: a package checked before it
+ // was installed must not stay "not launchable" forever, so
+ // negatives are rechecked; bootRestore clears the cache too.
+ private static final java.util.Set<String> launchableCache=
+  new java.util.HashSet<String>();
+ static boolean launchable(Context c,String pkg){
+  if(EXT.equals(pkg))return true;
+  if(launchableCache.contains(pkg))return true;
+  try{
+   boolean ok=c.getPackageManager()
+     .getLeanbackLaunchIntentForPackage(pkg)!=null
+    ||c.getPackageManager().getLaunchIntentForPackage(pkg)!=null;
+   if(ok)launchableCache.add(pkg);
+   return ok;
+  }catch(Exception e){return false;}
+ }
+ // Pure default decision, unit-tested in Check.
+ static int limitDecision(boolean exempt,boolean hasPin,
+   boolean explicit,int stored,boolean launchable){
+  if(exempt)return 0;
+  if(explicit)return stored; // manual setting, incl. unlimited
+  return hasPin&&launchable?ALWAYS:0;
+ }
+ static boolean hasExplicitLimit(Context c,String pkg){
+  return pkg!=null&&p(c).contains("kids_limit_"+pkg);
+ }
  static int limitMin(Context c,String pkg){
-  return p(c).getInt("kids_limit_"+pkg,0);
+  boolean explicit=hasExplicitLimit(c,pkg);
+  return limitDecision(isExempt(c,pkg),hasPin(c),explicit,
+   explicit?p(c).getInt("kids_limit_"+pkg,ALWAYS):0,
+   launchable(c,pkg));
  }
  static void setLimitMin(Context c,String pkg,int min){
-  if(isTvSettings(c,pkg))min=0; // TV Settings can never be limited
   SharedPreferences.Editor e=p(c).edit();
-  if(min==0)e.remove("kids_limit_"+pkg);else e.putInt("kids_limit_"+pkg,min);
+  // Store 0 explicitly: absent now means default-always, so
+  // removing the key would silently re-limit a manually
+  // unlimited app. Exempt packages keep no key at all.
+  if(isExempt(c,pkg))e.remove("kids_limit_"+pkg);
+  else e.putInt("kids_limit_"+pkg,min);
   // Changing the limit ends any running extension session, so a
   // stale grant cannot keep blocking under the new limit.
   e.remove("kids_ext_"+pkg).remove("kids_ext_expday_"+pkg)
    .remove("kids_ext_paused_"+pkg)
    .remove("kids_ext_paused_day_"+pkg);
-  e.apply();
+  e.commit(); // manual setting must survive a power cut
  }
  static boolean anyLimit(Context c){
   if(!enabled(c))return false;
+  if(hasPin(c))return true; // default-always covers every app
   for(String k:p(c).getAll().keySet())
-   if(k.startsWith("kids_limit_")&&!isTvSettings(c,k.substring(11)))return true;
+   if(k.startsWith("kids_limit_")
+     &&p(c).getInt(k,0)!=0&&!isExempt(c,k.substring(11)))return true;
   return false;
  }
  static long usedSec(Context c,String pkg){
@@ -347,15 +402,26 @@ final class Kids{
  // vendor stubs) and the tray/limit key may differ from the
  // package that actually comes to front.
  static String resolveEff(Context c,String eff){
-  if(eff==null||eff.isEmpty()||limitMin(c,eff)!=0)return eff;
+  if(eff==null||eff.isEmpty()||EXT.equals(eff)||isExempt(c,eff))
+   return eff;
+  // An explicit setting on the foreground package itself wins,
+  // including manual unlimited. Without one, the grant session
+  // and any explicit alias setting win over the default-always
+  // value of this variant -- otherwise a grant given under the
+  // tray package (TizenTube) would not unlock the foreground
+  // variant (youtube.tv), which now defaults to ALWAYS too.
+  if(hasExplicitLimit(c,eff))return eff;
   String sess=sessionPkg(c);
   if(!sess.isEmpty()&&aliasMatch(eff,sess))return sess;
+  String unlimitedAlias=null;
   for(String key:p(c).getAll().keySet())
    if(key.startsWith("kids_limit_")){
     String pkg=key.substring(11);
-    if(aliasMatch(eff,pkg))return pkg;
+    if(!aliasMatch(eff,pkg))continue;
+    if(p(c).getInt(key,0)!=0)return pkg; // limited alias: safest
+    unlimitedAlias=pkg; // manual unlimited alias, if no limited one
    }
-  return eff;
+  return unlimitedAlias!=null?unlimitedAlias:eff;
  }
  // Provably a different real app in front (child really left):
  // launchable, and not own/stock/system/settings/tvplayer/EXT.
@@ -399,6 +465,39 @@ final class Kids{
       |android.app.PendingIntent.FLAG_IMMUTABLE);
    am.cancel(pi);}catch(Exception ignored){}
  }
+ // Boot foreground recheck (Terry 2026-12-30 23:22: bypass
+ // mostly right after opening / TV power-on). Separate alarm
+ // (request 78) so it never overwrites the grant alarm: it
+ // restarts the watcher and locks whatever blocked app/input
+ // auto-resumed or was opened before the first watcher /
+ // accessibility observation. The receiver retries while the
+ // foreground is still unknown in the first minutes after boot.
+ static void scheduleBootRecheck(Context c,long delayMs){
+  try{
+   android.app.AlarmManager am=(android.app.AlarmManager)
+    c.getSystemService(Context.ALARM_SERVICE);if(am==null)return;
+   Intent i=new Intent(c,KidsAlarmReceiver.class);
+   i.putExtra("boot_recheck",true);
+   android.app.PendingIntent pi=android.app.PendingIntent
+    .getBroadcast(c,78,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT
+     |android.app.PendingIntent.FLAG_IMMUTABLE);
+   long at=System.currentTimeMillis()+Math.max(0,delayMs);
+   if(android.os.Build.VERSION.SDK_INT>=23)
+    am.setExactAndAllowWhileIdle(
+     android.app.AlarmManager.RTC_WAKEUP,at,pi);
+   else am.setExact(android.app.AlarmManager.RTC_WAKEUP,at,pi);
+  }catch(Exception ignored){}
+ }
+ static void cancelBootRecheck(Context c){
+  try{android.app.AlarmManager am=(android.app.AlarmManager)
+    c.getSystemService(Context.ALARM_SERVICE);if(am==null)return;
+   Intent i=new Intent(c,KidsAlarmReceiver.class);
+   i.putExtra("boot_recheck",true);
+   android.app.PendingIntent pi=android.app.PendingIntent
+    .getBroadcast(c,78,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT
+     |android.app.PendingIntent.FLAG_IMMUTABLE);
+   am.cancel(pi);}catch(Exception ignored){}
+ }
  static void rearmSession(Context c){
   String sess=sessionPkg(c);if(sess.isEmpty())return;
   if(pausedMs(c,sess)>0)return; // paused at Home: do not resume
@@ -417,7 +516,14 @@ final class Kids{
  static void bootRestore(Context c){
   try{
    if(!enabled(c)||!anyLimit(c))return;
+   launchableCache.clear(); // re-derive defaults after boot
    now(c); // apply the boot clock clamp before any date math
+   // Default-always recheck: an app opened/auto-resumed before
+   // any observer identified it must still lock (see above).
+   // First minutes after boot only: bootRestore is also called
+   // on watcher ticks, and must not alarm forever.
+   if(android.os.SystemClock.elapsedRealtime()<180000)
+    scheduleBootRecheck(c,5000);
    String sess=sessionPkg(c);
    // sessionPkg drops a grant expired >2 min ago; after a
    // long power-off that is exactly the auto-resume case.

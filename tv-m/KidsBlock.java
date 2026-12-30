@@ -960,6 +960,9 @@ public class KidsBlock extends Activity{
    // Back undoes the last tile (see onBackPressed).
    quizBox.setTag(new Object[]{tileBtns,paintBuilt});
   }else if("match".equals(quiz.kind)){
+   // Matching visual (Terry 2026-12-30, simplified same day):
+   // no pair colours or numbers — just a plain arrow from the
+   // selected word and a plain line joining each matched pair.
    LinearLayout cols=new LinearLayout(this);cols.setOrientation(0);
    cols.setClipChildren(false);cols.setClipToPadding(false);
    answersCol.addView(cols,new LinearLayout.LayoutParams(-1,-2));
@@ -968,10 +971,99 @@ public class KidsBlock extends Activity{
    LinearLayout rightCol=new LinearLayout(this);rightCol.setOrientation(1);
    rightCol.setClipChildren(false);rightCol.setClipToPadding(false);
    cols.addView(leftCol,new LinearLayout.LayoutParams(dp(300),-2));
-   LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(dp(340),-2);
-   rlp.leftMargin=dp(28);cols.addView(rightCol,rlp);
+   // Connector strip between the columns: one plain line per
+   // matched pair plus a dashed arrow from the selected word.
+   View wires=new View(this){
+    protected void onDraw(Canvas c){
+     super.onDraw(c);
+     Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+     p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
+     float w=getWidth();
+     for(int i=0;i<quiz.matchWords.length;i++){
+      if(matchDone==null||!matchDone[i])continue;
+      float y1=dp(10+26+i*62),y2=dp(10+26+quiz.matchOk[i]*62);
+      p.setColor(0xffcfd8dc);
+      p.setStrokeWidth(dp(4));
+      c.drawLine(0,y1,w,y2,p);
+      p.setStyle(Paint.Style.FILL);
+      c.drawCircle(dp(4),y1,dp(6),p);
+      c.drawCircle(w-dp(4),y2,dp(6),p);
+      p.setStyle(Paint.Style.STROKE);
+     }
+     if(matchSel>=0&&(matchDone==null||!matchDone[matchSel])){
+      float y=dp(10+26+matchSel*62);
+      p.setColor(Color.WHITE);
+      p.setStrokeWidth(dp(4));
+      p.setPathEffect(new DashPathEffect(
+       new float[]{dp(8),dp(7)},0));
+      c.drawLine(0,y,w-dp(14),y,p);
+      p.setPathEffect(null);p.setStyle(Paint.Style.FILL);
+      Path tri=new Path();
+      tri.moveTo(w-dp(16),y-dp(9));tri.lineTo(w,y);
+      tri.lineTo(w-dp(16),y+dp(9));tri.close();
+      c.drawPath(tri,p);
+     }
+    }
+   };
+   cols.addView(wires,new LinearLayout.LayoutParams(dp(64),-1));
+   cols.addView(rightCol,new LinearLayout.LayoutParams(dp(320),-2));
    Button[] leftBtns=new Button[quiz.matchWords.length];
    Button[] rightBtns=new Button[quiz.opts.length];
+   // Paint one card: state 0 plain, 1 selected (white outline),
+   // 2 matched (dimmed), 3 wrong flash. No pair colours.
+   java.util.function.BiConsumer<Button,int[]> paintCard=(b,st)->{
+    int color=Color.WHITE;
+    b.setOnFocusChangeListener((x,has)->{
+     GradientDrawable g=new GradientDrawable(
+      GradientDrawable.Orientation.TOP_BOTTOM,
+      st[0]==1?new int[]{0xff263238,0xff263238}
+       :st[0]==2?new int[]{0xff1d2b33,0xff16222a}
+       :st[0]==3?new int[]{0xffb71c1c,0xff7f1010}
+       :new int[]{0xff101315,0xff101315});
+     g.setCornerRadius(dp(16));
+     g.setStroke(dp(has?3:st[0]==0?1:3),
+      has?0xffaeff62:st[0]==0?0xff2a3a2e:color);
+     x.setBackground(g);
+     if(has)glowOn(x);else glowOff(x);});
+    GradientDrawable g=new GradientDrawable(
+     GradientDrawable.Orientation.TOP_BOTTOM,
+     st[0]==1?new int[]{0xff263238,0xff263238}
+      :st[0]==2?new int[]{0xff1d2b33,0xff16222a}
+      :st[0]==3?new int[]{0xffb71c1c,0xff7f1010}
+      :new int[]{0xff101315,0xff101315});
+    g.setCornerRadius(dp(16));
+    g.setStroke(dp(st[0]==0?1:3),st[0]==0?0xff2a3a2e:color);
+    b.setBackground(g);
+    b.setTextColor(Color.WHITE);
+    b.setTypeface(st[0]==0?Typeface.DEFAULT:Typeface.DEFAULT_BOLD);
+   };
+   Runnable[] paintAll=new Runnable[1];
+   paintAll[0]=()->{
+    for(int i=0;i<leftBtns.length;i++){
+     if(leftBtns[i]==null)continue;
+     int state=matchDone[i]?2:(i==matchSel?1:0);
+     leftBtns[i].setText(quiz.matchWords[i]
+      +(matchDone[i]?"  ✓":""));
+     paintCard.accept(leftBtns[i],new int[]{state,i});
+     leftBtns[i].setAlpha(matchDone[i]?0.75f:1f);
+    }
+    for(int j=0;j<rightBtns.length;j++){
+     if(rightBtns[j]==null)continue;
+     int pair=-1;
+     for(int i=0;i<quiz.matchWords.length;i++)
+      if(matchDone[i]&&quiz.matchOk[i]==j)pair=i;
+     if(pair>=0){
+      rightBtns[j].setText(quiz.opts[j]+"  ✓");
+      paintCard.accept(rightBtns[j],new int[]{2,pair});
+      rightBtns[j].setAlpha(0.75f);
+     }else{
+      rightBtns[j].setText(quiz.opts[j]);
+      paintCard.accept(rightBtns[j],new int[]{0,0});
+      rightBtns[j].setAlpha(1f);
+     }
+    }
+    wires.invalidate();
+   };
    for(int i=0;i<quiz.matchWords.length;i++){
     final int idx=i;
     Button b=key(quiz.matchWords[i]);b.setTextSize(19);
@@ -980,6 +1072,7 @@ public class KidsBlock extends Activity{
     b.setOnClickListener(x->{
      if(matchDone[idx])return;
      matchSel=idx;speak(quiz.matchWords[idx]);
+     paintAll[0].run();
      setQuizMsg(tr("Now choose the meaning of \"",
       "Giờ chọn nghĩa của \"")+quiz.matchWords[idx]+"\"");
      for(Button rb:rightBtns)
@@ -1002,9 +1095,9 @@ public class KidsBlock extends Activity{
      if(quiz.matchOk[matchSel]==idx){
       matchDone[matchSel]=true;
       leftBtns[matchSel].setEnabled(false);
-      leftBtns[matchSel].setAlpha(0.35f);
-      b.setEnabled(false);b.setAlpha(0.35f);
+      b.setEnabled(false);
       matchSel=-1;
+      paintAll[0].run();
       boolean all=true;
       for(boolean d:matchDone)if(!d)all=false;
       if(all)answerQuiz(matchErrors<3,-1,b);
@@ -1016,6 +1109,8 @@ public class KidsBlock extends Activity{
       }
      }else{
       matchErrors++;
+      paintCard.accept(b,new int[]{3,matchSel});
+      h.postDelayed(()->paintAll[0].run(),700);
       setQuizMsg(tr("Not that pair (","Chưa đúng cặp (")
        +matchErrors+tr("/3). Try again.","/3). Thử lại nhé."));
       if(matchErrors>=3)answerQuiz(false,-1,b);
@@ -1025,6 +1120,9 @@ public class KidsBlock extends Activity{
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));
     lp.topMargin=dp(10);rightCol.addView(b,lp);
    }
+   paintAll[0].run();
+   // Back cancels the selection: repaint via this hook.
+   quizBox.setTag(paintAll[0]);
   }else{
    for(int i=0;i<quiz.opts.length;i++){
     final int idx=i;
@@ -1253,7 +1351,10 @@ public class KidsBlock extends Activity{
      undoOrder((Button[])a[0],(Runnable)a[1]);}
     return;}
    if(quizPage==1&&quiz!=null&&"match".equals(quiz.kind)
-      &&matchSel>=0){matchSel=-1;msg.setText("");return;}
+      &&matchSel>=0){matchSel=-1;msg.setText("");
+     Object t=quizBox.getTag();
+     if(t instanceof Runnable)((Runnable)t).run();
+     return;}
    if(quizPage==1&&quizCorrect>0)showQuizConfirm();
    else if(quizPage==2&&quiz!=null)renderQuiz();
    else goHome();

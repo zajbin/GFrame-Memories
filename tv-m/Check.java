@@ -37,6 +37,16 @@ class Check{
  ok(!Kids.blockedDecision(true,-1,0,1000,2000,"20261230","20261230",0));
  ok(Kids.blockedDecision(true,30,0,3000,2000,"20261230","20261230",0));
  ok(!Kids.blockedDecision(true,30,0,3000,2000,"20261229","20261230",0));
+ // Default-always (Terry 2026-12-30): absent key + PIN +
+ // launchable = ALWAYS (new apps covered); explicit manual
+ // unlimited/daily preserved; no PIN yet = no default;
+ // exempt and non-launchable packages never default-lock.
+ ok(Kids.limitDecision(false,true,false,0,true)==Kids.ALWAYS);
+ ok(Kids.limitDecision(false,true,true,0,true)==0);
+ ok(Kids.limitDecision(false,true,true,30,true)==30);
+ ok(Kids.limitDecision(false,false,false,0,true)==0);
+ ok(Kids.limitDecision(true,true,false,0,true)==0);
+ ok(Kids.limitDecision(false,true,false,0,false)==0);
  // English repeat playback: sentence queue rebuilds identically
  // on every Nghe lại press (unlimited, no consumption state).
  ok(KidsBlock.splitSentences("Hello world. How are you?")

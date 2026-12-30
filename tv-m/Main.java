@@ -719,7 +719,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.26");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.27");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -4164,18 +4164,19 @@ void addInputCand(java.util.List<android.content.Intent> cands,
     Toast.LENGTH_LONG).show();});
   LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(-1,dp(52));
   mlp.topMargin=dp(14);content.addView(master,mlp);
-  TextView note=label(tr("Tap an app to cycle its daily limit. \"Always limited\" means a parent PIN extension is needed every time it is opened. When time is up, a parent PIN is needed to add 1/15/30/45/60 minutes, 12h or 24h. One-time unlock codes (all 4 digits, entered on the block screen, none affects the admin PIN): DDMM date code (e.g. 2812 on 28/12) unlocks that app for the rest of today and relocks tomorrow. DDHH hour code (day, hour; e.g. at 21:04 on 28/12 enter 2821) unlocks until the end of that hour (22:00), then relocks. HHMM 15-minute code (hour, minute; e.g. at 21:04 enter 2104) unlocks for 15 minutes; the minute may be off by +-5 (at 21:04 codes 2059 and 2100-2109 work -- the 59 code carries the previous hour), then it relocks. If one code matches several, the shortest time wins (15 minutes, then rest of hour, then rest of today). TV Settings is never locked: it can always be opened freely (e.g. to change Wi-Fi); only uninstalling GFrameTV or changing the default launcher needs the admin PIN.",
-   "Bấm một app để đổi giới hạn mỗi ngày. \"Luôn giới hạn\" nghĩa là mỗi lần mở đều phải xin mật khẩu người lớn để gia hạn. Hết giờ, cần mật khẩu người lớn để gia hạn 1/15/30/45/60 phút, 12 giờ hoặc 24 giờ. Mã mở khoá 1 lần (tất cả chỉ 4 số, nhập ở màn hình khoá, không ảnh hưởng mật khẩu admin): mã ngày DDMM (vd ngày 28/12 là 2812) mở app đó hết ngày hôm nay, qua ngày mai khoá lại. Mã giờ DDHH (ngày, giờ; vd lúc 21:04 ngày 28/12 nhập 2821) mở tới hết giờ đó (22:00) rồi khoá lại. Mã 15 phút HHMM (giờ, phút; vd lúc 21:04 nhập 2104) mở 15 phút; số phút được lệch +-5 (lúc 21:04 nhập 2059 hoặc 2100-2109 đều được -- mã 59 đi với giờ trước), hết 15 phút khoá lại. Nếu một mã trùng nhiều dạng thì ưu tiên thời gian ít hơn (15 phút, rồi hết giờ, rồi hết ngày). Cài đặt TV không bị khoá: luôn vào tự do (vd đổi Wi-Fi); chỉ gỡ GFrameTV hoặc đổi launcher mặc định mới cần mật khẩu admin."),14,MUTED);
+  TextView note=label(tr("Every app is \"Always limited\" by default; tap an app to set it manually (first tap: No limit, then daily limits). \"Always limited\" means a parent PIN extension is needed every time it is opened. When time is up, a parent PIN is needed to add 1/15/30/45/60 minutes, 12h or 24h. One-time unlock codes (all 4 digits, entered on the block screen, none affects the admin PIN): DDMM date code (e.g. 2812 on 28/12) unlocks that app for the rest of today and relocks tomorrow. DDHH hour code (day, hour; e.g. at 21:04 on 28/12 enter 2821) unlocks until the end of that hour (22:00), then relocks. HHMM 15-minute code (hour, minute; e.g. at 21:04 enter 2104) unlocks for 15 minutes; the minute may be off by +-5 (at 21:04 codes 2059 and 2100-2109 work -- the 59 code carries the previous hour), then it relocks. If one code matches several, the shortest time wins (15 minutes, then rest of hour, then rest of today). TV Settings is never locked: it can always be opened freely (e.g. to change Wi-Fi); only uninstalling GFrameTV or changing the default launcher needs the admin PIN.",
+   "Mọi app mặc định \"Luôn giới hạn\"; bấm một app để thiết lập thủ công (bấm lần đầu: Không giới hạn, rồi các mức mỗi ngày). \"Luôn giới hạn\" nghĩa là mỗi lần mở đều phải xin mật khẩu người lớn để gia hạn. Hết giờ, cần mật khẩu người lớn để gia hạn 1/15/30/45/60 phút, 12 giờ hoặc 24 giờ. Mã mở khoá 1 lần (tất cả chỉ 4 số, nhập ở màn hình khoá, không ảnh hưởng mật khẩu admin): mã ngày DDMM (vd ngày 28/12 là 2812) mở app đó hết ngày hôm nay, qua ngày mai khoá lại. Mã giờ DDHH (ngày, giờ; vd lúc 21:04 ngày 28/12 nhập 2821) mở tới hết giờ đó (22:00) rồi khoá lại. Mã 15 phút HHMM (giờ, phút; vd lúc 21:04 nhập 2104) mở 15 phút; số phút được lệch +-5 (lúc 21:04 nhập 2059 hoặc 2100-2109 đều được -- mã 59 đi với giờ trước), hết 15 phút khoá lại. Nếu một mã trùng nhiều dạng thì ưu tiên thời gian ít hơn (15 phút, rồi hết giờ, rồi hết ngày). Cài đặt TV không bị khoá: luôn vào tự do (vd đổi Wi-Fi); chỉ gỡ GFrameTV hoặc đổi launcher mặc định mới cần mật khẩu admin."),14,MUTED);
   content.addView(note);
   LinearLayout list=content;
-  // Cycle: No limit -> Always limited (0 min/day) -> 30m -> ... -> 6h.
-  int[] steps={0,Kids.ALWAYS,30,60,120,180,240,360};
+  // Default is Always limited; first tap sets manual No limit
+  // (stored explicitly), then daily limits, then back to Always.
+  int[] steps={Kids.ALWAYS,0,30,60,120,180,240,360};
   Button first=null;
   java.util.List<AppEntry> kidsApps=loadApps();
   // External input first: it is a limitable item like any app.
   kidsApps.sort((a,b)->Boolean.compare(b.input,a.input));
   for(AppEntry e:kidsApps){
-   if(Kids.isTvSettings(this,e.pkg))continue; // TV Settings: never limited
+   if(Kids.isExempt(this,e.pkg))continue; // Settings/stock/installer: never limited
    Button row=action("",Color.WHITE);row.setId(View.generateViewId());
    auroraRing(row,PANEL,0xffffd166);row.setBackground(box(PANEL));
    row.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);row.setPadding(dp(16),0,dp(16),0);
@@ -4536,7 +4537,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.26",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.27",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);
