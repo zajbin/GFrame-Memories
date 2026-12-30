@@ -6,7 +6,7 @@
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.39](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.39-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.39/GFrame-Memories-2.39.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.51](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.51-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.51/GWatch-Memories-1.51.apk) |
-| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.22](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.22-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-M-3.22.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.22](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.22-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-3.22.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
 
@@ -91,7 +91,7 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 
 Biến Android TV thành **khung ảnh sống và màn hình chính**. GFrameTV Memories phát ngẫu nhiên album Google Photos đã chia sẻ dưới dạng **launcher và trình bảo vệ màn hình**, để kỷ niệm gia đình luôn hiện trên màn hình lớn nhất trong nhà. Ứng dụng miễn phí, không quảng cáo, không cần đăng nhập Google, và đủ nhẹ cho **TV yếu, đời cũ**.
 
-[![Tải APK Android TV v3.22](https://img.shields.io/badge/T%E1%BA%A2I_Android_TV_APK-v3.22-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-M-3.22.apk) · [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases)
+[![Tải APK Android TV v3.22](https://img.shields.io/badge/T%E1%BA%A2I_Android_TV_APK-v3.22-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-3.22.apk) · [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases)
 
 ### Bắt đầu trong ba bước
 
