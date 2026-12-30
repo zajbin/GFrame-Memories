@@ -6,7 +6,7 @@
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 2.37](https://img.shields.io/badge/DOWNLOAD_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 1.42](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-1.42-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk) |
-| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.21](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.21-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.21/GFrameTV-Memories-M-3.21.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.22](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.22-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-M-3.22.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -91,7 +91,7 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 Turn your Android TV into a **living photo frame and home screen**. GFrameTV Memories shuffles your shared Google Photos album as a **launcher and screensaver**, so family memories are always on the biggest screen in the house. It's free, with no ads or Google sign-in, and stays light enough for **weak, older TVs**.
 
-[![Download Android TV APK v3.21](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.21-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.21/GFrameTV-Memories-M-3.21.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
+[![Download Android TV APK v3.22](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.22-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.22/GFrameTV-Memories-M-3.22.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
 
 ### Get started in three steps
 
