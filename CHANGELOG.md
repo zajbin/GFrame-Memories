@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.24 — 2026-12-30
+
+- Bridge release: Android, Wear OS and TV 3.24, published as per-app releases. / Bản cầu nối: Android, Wear OS và TV 3.24, phát hành riêng theo từng app.
+
 ## GFrame Memories v3.23 — 2026-12-30
 
 Android, Wear OS and TV 3.23, published as per-app releases. / Android, Wear OS và TV 3.23, phát hành riêng theo từng app.

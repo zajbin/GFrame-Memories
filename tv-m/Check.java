@@ -1,0 +1,47 @@
+package io.github.terry.gframetv.m;
+import java.io.*;import java.nio.file.*;import java.util.*;
+class Check{
+ static Disk.Shot sample(int n)throws Exception{
+ byte[] data=new byte[4096];Arrays.fill(data,(byte)n);
+ return new Disk.Shot(new Album.Item("id"+n,"url"+n,"day"+n),new PhotoData(new ByteArrayInputStream(data),data.length),true);
+ }
+ static void ok(boolean b){if(!b)throw new AssertionError();}
+ public static void main(String[] args)throws Exception{
+ File root=Files.createTempDirectory("frames").toFile();
+ Disk d=new Disk(root,"a");ok(d.find(null,"")==null);
+ d.save(sample(1));ok(d.find(null,"url1")==null);
+ for(int n=2;n<=50;n++){d.save(sample(n));ok(d.files().length==Math.min(n,10));}
+ d=new Disk(root,"a");
+ for(int n=1;n<=50;n++)ok((d.find("url"+n,"")!=null)==(n>40));
+ String last="";
+ for(int i=0;i<300;i++){
+ Disk.Shot s=d.find(null,last);ok(!s.fresh&&!s.item.url.equals(last));last=s.item.url;
+ ok(s.item.day.equals("day"+s.bytes.data[0]));}
+ d.save(sample(47));ok(d.files().length==10);
+ Disk next=new Disk(root,"b");ok(next.files().length==0);
+ d.save(sample(8));ok(next.files().length==0);
+ next.save(sample(4));Disk.clear(root);next.save(sample(9));ok(next.files().length==0);
+ ok(Kids.aliasMatch("com.google.android.youtube.tv","com.google.android.youtube.tvkids"));
+ ok(Kids.aliasMatch("com.google.android.youtube.tv","app.tizentube"));
+ ok(Kids.aliasMatch("com.netflix.ninja","com.google.android.youtube.tv")==false);
+ // Kids lock decision (audit 2026-12-30): always-limited locks
+ // with no grant; a same-day paused grant opens; a paused grant
+ // from a previous day is expired and locks again; master OFF
+ // and no-limit open; expired-today grant relocks a daily limit.
+ ok(Kids.blockedDecision(true,-1,0,1000,0,"","20261230",0));
+ ok(!Kids.blockedDecision(true,-1,35000,1000,0,"","20261230",0));
+ ok(Kids.pausedValid(35000,"20261230","20261230"));
+ ok(!Kids.pausedValid(35000,"20261229","20261230"));
+ ok(!Kids.blockedDecision(false,-1,0,1000,0,"","20261230",0));
+ ok(!Kids.blockedDecision(true,0,0,1000,0,"","20261230",99999));
+ ok(!Kids.blockedDecision(true,-1,0,1000,2000,"20261230","20261230",0));
+ ok(Kids.blockedDecision(true,30,0,3000,2000,"20261230","20261230",0));
+ ok(!Kids.blockedDecision(true,30,0,3000,2000,"20261229","20261230",0));
+ // English repeat playback: sentence queue rebuilds identically
+ // on every Nghe lại press (unlimited, no consumption state).
+ ok(KidsBlock.splitSentences("Hello world. How are you?")
+  .equals(java.util.Arrays.asList("Hello world.","How are you?")));
+ ok(KidsBlock.splitSentences("apple").size()==1);
+ ok(KidsBlock.splitSentences("  ").isEmpty());
+ System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
+ }}

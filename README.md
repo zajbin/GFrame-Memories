@@ -4,9 +4,9 @@
 
 | Device | App and download |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 3.23](https://img.shields.io/badge/DOWNLOAD_APK_Android-3.23-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/android-v3.23/GFrame-Memories-3.23.apk) |
-| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 3.23](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-3.23-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.23/GWatch-Memories-3.23.apk) |
-| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.23](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.23-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.23/GFrameTV-Memories-3.23.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 3.24](https://img.shields.io/badge/DOWNLOAD_APK_Android-3.24-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/android-v3.24/GFrame-Memories-3.24.apk) |
+| <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 3.24](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-3.24-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.24/GWatch-Memories-3.24.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.24](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.24-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.24/GFrameTV-Memories-M-3.24.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -16,7 +16,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 
 
-[![Download Android APK v3.23](https://img.shields.io/badge/DOWNLOAD_Android_APK-v3.23-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/android-v3.23/GFrame-Memories-3.23.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v3.24](https://img.shields.io/badge/DOWNLOAD_Android_APK-v3.24-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/android-v3.24/GFrame-Memories-3.24.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -73,7 +73,7 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 **Moving from 1.37 or earlier** · Save your album link and settings. Uninstall only the GWatch companion app and install 1.42 manually once because the signing key changed. This clears local photos and settings. You may keep the old dial. Select GWatch Memories for the new digits. Future updates use the new OTA feed.
 - **When you check the time** · Automatic style and photo changes require at least 60 seconds of continuous screen-off time. Tap a photo to advance manually. Wear OS controls screen timeout.
 
-[![Download Wear OS APK v3.23](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v3.23-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.23/GWatch-Memories-3.23.apk)
+[![Download Wear OS APK v3.24](https://img.shields.io/badge/DOWNLOAD_Wear_OS_APK-v3.24-00f4ff?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.24/GWatch-Memories-3.24.apk)
 
 ### Set up your watch
 
@@ -91,7 +91,7 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 Turn your Android TV into a **living photo frame and home screen**. GFrameTV Memories shuffles your shared Google Photos album as a **launcher and screensaver**, so family memories are always on the biggest screen in the house. It's free, with no ads or Google sign-in, and stays light enough for **weak, older TVs**.
 
-[![Download Android TV APK v3.23](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.23-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.23/GFrameTV-Memories-3.23.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
+[![Download Android TV APK v3.24](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.24-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.24/GFrameTV-Memories-M-3.24.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
 
 ### Get started in three steps
 
