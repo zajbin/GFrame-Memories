@@ -682,15 +682,8 @@ public class Main extends Activity{
    new int[]{0x00000000,0x08000000,0x12000000,0x1f000000,0x2e000000,0x42000000,0x59000000,0x73000000,0x8f000000,0xab000000,0xc4000000,0xd9000000,0xe0000000,0xe0000000});
   rowBox.setBackground(band);rowBox.setVisibility(View.GONE);rowBox.setFocusable(false);
   rowBox.setGravity(Gravity.BOTTOM);
-  LinearLayout head=new LinearLayout(this);head.setOrientation(0);head.setGravity(Gravity.CENTER_VERTICAL);
-  head.setPadding(dp(24),dp(7),dp(24),dp(1));
-  TextView title=rowTitle=label(tr("Apps","\u1ee8ng d\u1ee5ng"),14,LIME);title.setTypeface(Typeface.DEFAULT_BOLD);
-  title.setShadowLayer(dp(4),0,0,0x66aeff62);title.setPadding(0,0,0,0);
-  head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-  TextView hint=rowHint=label(tr("OK open \u00b7 Hold OK for options \u00b7 Back close","OK m\u1edf \u00b7 Gi\u1eef OK \u0111\u1ec3 tu\u1ef3 ch\u1ecd ghim/\u1ea9n \u00b7 Back \u0111\u00f3ng"),11,CYAN);
-  hint.setPadding(0,0,0,0);hint.setShadowLayer(dp(4),0,dp(1),0xcc000000);
-  head.addView(hint);
-  rowBox.addView(head,new LinearLayout.LayoutParams(-1,-2));
+  // Terry 2026-12-30: no tray header labels ("Apps" left, OK/Back hint
+  // right) - cards only. rowTitle/rowHint stay null; setters null-check.
   rowBox.setClipChildren(false);rowBox.setClipToPadding(false);
   rowScroll=new TrayScroll();rowScroll.setHorizontalScrollBarEnabled(false);
   rowScroll.setClipChildren(false);rowScroll.setClipToPadding(false);
@@ -725,7 +718,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.24");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.25");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -4500,7 +4493,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.24",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.25",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);

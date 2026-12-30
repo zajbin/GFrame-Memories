@@ -30,9 +30,10 @@ public class KidsBlock extends Activity{
  String pkg="",launchPkg="",label="";boolean vi=true;
  TextView msg,sub,title,quizMsg;String quizFeedback="";LinearLayout root,right,padBox,extBox,pinBoxes,quizBox,choiceBox;PinCircle circle;ClockCluster clock;
  Button quizBtn,choicePin,choiceQuiz;KidsQuiz.Q quiz;int mode=2;boolean quizLevels=true; //2 quiz default 1 PIN
- CelebrateView celebrate;android.animation.ValueAnimator celebrateAnim;
  int quizCorrect=0,quizWrong=0,quizAsked=0;boolean quizRunning=false;
  boolean quizStarted=false;int quizPage=0;String quizResultText=""; //0 intro 1 question 2 confirm 3 result
+ boolean quizReview=false,quizAdvancing=false;String quizPendingResult=null;
+ int quizMarkIdx=-1;boolean quizSwallowUp=false;
  // English curriculum (KidsEnglish): TTS listening through the
  // TV speaker (no speaking/recording, no typing), word-tile
  // sentence building and pair matching, all remote-only.
@@ -165,16 +166,6 @@ public class KidsBlock extends Activity{
   // under the cluster and the text overlapped. Quiz is the
   // default page, so start hidden; showPin() reveals it.
   clock.setVisibility(View.GONE);
-  // Correct-answer celebration popup (Terry 2026-12-30):
-  // non-focusable overlay, so the next question is already
-  // rendered behind it and remote focus never leaves the
-  // answers; it pops, holds briefly, then fades by itself.
-  celebrate=new CelebrateView(this);
-  celebrate.setFocusable(false);celebrate.setClickable(false);
-  celebrate.setVisibility(View.GONE);
-  FrameLayout.LayoutParams celp=new FrameLayout.LayoutParams(
-   dp(560),dp(300),Gravity.CENTER);
-  frame.addView(celebrate,celp);
   setContentView(frame);
   updateClock();h.postDelayed(clockTick,20000);fetchWeather();
   padBox.setVisibility(View.GONE);pinBoxes.setVisibility(View.GONE);
@@ -191,7 +182,6 @@ public class KidsBlock extends Activity{
   if(v)updateClock();
  }
  void showPin(){
-  hideCelebrate();
   setClockVisible(true);
   mode=1;choiceBox.setVisibility(View.GONE);quizBox.setVisibility(View.GONE);
   padBox.setVisibility(View.VISIBLE);pinBoxes.setVisibility(View.VISIBLE);
@@ -226,7 +216,7 @@ public class KidsBlock extends Activity{
   }
  }
  void updateClock(){if(clock!=null)clock.update(vi,Main.weatherText,Main.weatherCode);}
- protected void onPause(){stopGlow();hideCelebrate();stopEngAudio();
+ protected void onPause(){stopGlow();stopEngAudio();
   // Covered by another app: cancel every download/thread so
   // nothing runs behind it (Terry 2026-12-30).
   EnglishData.cancel();AiEnglish.cancel();
@@ -234,7 +224,7 @@ public class KidsBlock extends Activity{
   HttpURLConnection wc=weatherConn;weatherConn=null;
   if(wc!=null)wc.disconnect();
   super.onPause();}
- protected void onDestroy(){stopGlow();hideCelebrate();EnglishData.cancel();AiEnglish.cancel();h.removeCallbacks(clockTick);
+ protected void onDestroy(){stopGlow();EnglishData.cancel();AiEnglish.cancel();h.removeCallbacks(clockTick);
   h.removeCallbacks(extTimeout);
   stopEngAudio();
   super.onDestroy();}
@@ -377,7 +367,7 @@ public class KidsBlock extends Activity{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   weatherConn=c;
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.24");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.25");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -710,12 +700,25 @@ public class KidsBlock extends Activity{
   return lv==Math.floor(lv)?String.valueOf((int)lv)
    :(int)lv+(vi?",5":".5");}
  void showQuiz(){
+  quizReview=false;quizAdvancing=false;quizPendingResult=null;quizFeedback="";quizMarkIdx=-1;
   quiz=KidsQuiz.nextRun(this,Kids.childAge(this),quizCorrect,quizAsked);
   renderQuiz();
  }
- void answerQuiz(boolean correct){
+ void continueQuiz(){
+  if(quizPendingResult!=null){String r=quizPendingResult;quizPendingResult=null;quizReview=false;showQuizResult(r);}
+  else showQuiz();
+ }
+ // No popup (Terry 2026-12-30): correct paints the chosen
+ // answer green with a check and auto-advances after 1s;
+ // wrong paints it red with an X after the answer, shows the
+ // explanation below the answers, stays on the question, and
+ // ANY remote button press moves to the next question
+ // (dispatchKeyEvent). chosenIdx is the A-D index or -1 for
+ // order/match, where the pressed button itself is painted.
+ void answerQuiz(boolean correct,int chosenIdx,Button chosen){
+  if(quizReview||quizAdvancing)return;
   stopEngAudio(); // cancel guard: no old audio over next question
-  quizAsked++;
+  quizAsked++;quizMarkIdx=chosenIdx;
   KidsEnglish.record(this,quiz,correct);
   String ex=quiz.explain==null||quiz.explain.isEmpty()?""
    :" "+quiz.explain;
@@ -724,173 +727,70 @@ public class KidsBlock extends Activity{
    :quiz.opts!=null&&quiz.ok>=0&&quiz.ok<quiz.opts.length
     ?quiz.opts[quiz.ok]:"";
   String why=quiz.why==null||quiz.why.isEmpty()?""
-   :" "+tr("Why: ","Vì sao: ")+quiz.why;
+   :"\n"+tr("Why: ","Vì sao: ")
+    +quiz.why.replace(". Ví dụ: ",".\nVí dụ: ")
+     .replace(". Example: ",".\nExample: ");
   if(correct){
    quizCorrect++;
+   markAnswer(chosen,true);
    setQuizMsg(tr("Correct! +1 minute (","Đúng! +1 phút (")
     +(quizCorrect)+tr(" minutes earned)."," phút đã đạt).")+ex);
-   showQuiz();
-   showCelebrate(quizCorrect);
+   quizAdvancing=true;updateQuizTitle();
+   h.postDelayed(()->{if(quizPage==1&&quizAdvancing)showQuiz();},1000);
   }else{
    quizWrong++;
+   // Stay on SAME question with explanation below the answers
+   // (Terry 2026-12-30); any remote button advances.
+   quizReview=true;
+   markAnswer(chosen,false);
+   setQuizMsg(tr("Correct answer: ","Đáp án đúng: ")
+    +correctAns+"."+why
+    +(quiz.english?tr("\nThis will return later for review.",
+      "\nMục này sẽ quay lại ôn sau."):""));
    if(quizWrong>=3){
     quizRunning=false;
-    showQuizResult(tr("3 wrong answers. Run ended, you keep ",
+    quizPendingResult=tr("3 wrong answers. Run ended, you keep ",
      "Sai 3 câu. Dừng tại mức đã đạt: ")+(quizCorrect)
-     +tr(" minutes."," phút.")
-     +tr(" Correct answer: "," Đáp án đúng: ")+correctAns+"."+why);
-    showWrongPopup(quizWrong,quizCorrect);
-   }else{
-    setQuizMsg(tr("Not correct (","Chưa đúng (")+quizWrong
-     +tr("/3 wrong). Correct answer: ","/3 câu sai). Đáp án đúng: ")
-     +correctAns+"."+why
-     +(quiz.english?tr(" This will return later for review.",
-       " Mục này sẽ quay lại ôn sau."):"")
-     +tr(" Try the next question."," Thử câu tiếp nhé."));
-    showQuiz();
-    showWrongPopup(quizWrong,quizCorrect);
+     +tr(" minutes."," phút.");
    }
+   updateQuizTitle();
   }
  }
-
- // Lightweight celebration for a correct answer: one small
- // custom view (no bitmaps, ~28 confetti pieces drawn from a
- // fixed table), 1s pop -> hold -> fade. It never takes
- // focus or clicks, so remote answering is not interrupted;
- // answering again quickly simply restarts the popup.
- void showCelebrate(int earned){
-  if(celebrate==null)return;
-  String[] praiseVi={"Giỏi quá!","Đúng rồi!","Xuất sắc!","Làm tốt lắm!"};
-  String[] praiseEn={"Great job!","Correct!","Excellent!","Well done!"};
-  celebrate.correct=true;
-  celebrate.praise=(vi?praiseVi:praiseEn)[Math.abs(earned-1)%4];
-  celebrate.reward=tr("+1 minute","+1 phút");
-  celebrate.total=tr("Earned ","Đã đạt ")+earned
-   +tr(" minutes"," phút");
-  if(celebrateAnim!=null)celebrateAnim.cancel();
-  celebrate.progress=0f;celebrate.setVisibility(View.VISIBLE);
-  celebrate.bringToFront();celebrate.invalidate();
-  celebrateAnim=android.animation.ValueAnimator.ofFloat(0f,1f);
-  celebrateAnim.setDuration(2000);
-  celebrateAnim.addUpdateListener(a->{
-   celebrate.progress=(Float)a.getAnimatedValue();
-   celebrate.invalidate();});
-  celebrateAnim.addListener(new android.animation.AnimatorListenerAdapter(){
-   public void onAnimationEnd(android.animation.Animator a){
-    if(celebrate!=null)celebrate.setVisibility(View.GONE);}});
-  celebrateAnim.start();
+ void markAnswer(Button b,boolean ok){
+  if(b==null)return;
+  b.setAlpha(1f);
+  String t=String.valueOf(b.getText());
+  String mark=ok?" ✓":" ✗";
+  if(!t.endsWith(mark))b.setText(t+mark);
+  b.setTextColor(Color.WHITE);b.setTypeface(Typeface.DEFAULT_BOLD);
+  // Keep the green/red paint even if focus moves: replace the
+  // key() focus listener, which would repaint the plain card.
+  b.setOnFocusChangeListener((x,has)->{
+   GradientDrawable g=new GradientDrawable(
+    GradientDrawable.Orientation.TOP_BOTTOM,
+    ok?new int[]{0xff2e7d32,0xff1b5e20}
+      :new int[]{0xffb71c1c,0xff7f1010});
+   g.setCornerRadius(dp(16));
+   g.setStroke(dp(has?3:2),ok?0xffaeff62:0xffff8a80);
+   x.setBackground(g);
+   if(has)glowOn(x);else glowOff(x);});
+  GradientDrawable g=new GradientDrawable(
+   GradientDrawable.Orientation.TOP_BOTTOM,
+   ok?new int[]{0xff2e7d32,0xff1b5e20}
+     :new int[]{0xffb71c1c,0xff7f1010});
+  g.setCornerRadius(dp(16));
+  g.setStroke(dp(3),ok?0xffaeff62:0xffff8a80);
+  b.setBackground(g);
  }
-
- void showWrongPopup(int wrong,int earned){
-  if(celebrate==null)return;
-  celebrate.correct=false;
-  celebrate.praise=tr("Not quite","Chưa đúng");
-  celebrate.reward=tr("Wrong ","Sai ")+wrong+"/3";
-  celebrate.total=wrong>=3
-   ?tr("You keep ","Giữ ")+earned+tr(" minutes earned"," phút đã đạt")
-   :tr("See the explanation below","Xem giải thích bên dưới");
-  if(celebrateAnim!=null)celebrateAnim.cancel();
-  celebrate.progress=0f;celebrate.setVisibility(View.VISIBLE);
-  celebrate.bringToFront();celebrate.invalidate();
-  celebrateAnim=android.animation.ValueAnimator.ofFloat(0f,1f);
-  celebrateAnim.setDuration(2000);
-  celebrateAnim.addUpdateListener(a->{
-   celebrate.progress=(Float)a.getAnimatedValue();
-   celebrate.invalidate();});
-  celebrateAnim.addListener(new android.animation.AnimatorListenerAdapter(){
-   public void onAnimationEnd(android.animation.Animator a){
-    if(celebrate!=null)celebrate.setVisibility(View.GONE);}});
-  celebrateAnim.start();
- }
- void hideCelebrate(){
-  if(celebrateAnim!=null){celebrateAnim.cancel();celebrateAnim=null;}
-  if(celebrate!=null)celebrate.setVisibility(View.GONE);
- }
- final class CelebrateView extends View{
-  float progress=0f;String praise="",reward="",total="";boolean correct=true;
-  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-  // Fixed confetti table: angle, distance, size, colour, spin.
-  final float[][] confetti={
-   {0.2f,1.0f,9,0},{0.7f,0.8f,7,1},{1.1f,1.05f,8,2},
-   {1.6f,0.85f,10,3},{2.0f,1.0f,7,0},{2.5f,0.75f,9,1},
-   {2.9f,1.05f,8,2},{3.4f,0.85f,7,3},{3.8f,1.0f,10,0},
-   {4.3f,0.8f,8,1},{4.7f,1.05f,7,2},{5.2f,0.85f,9,3},
-   {5.7f,1.0f,8,0},{6.0f,0.75f,7,1},{0.45f,0.6f,6,2},
-   {1.35f,0.62f,6,3},{2.25f,0.6f,6,1},{3.15f,0.62f,6,0},
-   {4.05f,0.6f,6,3},{4.95f,0.62f,6,2},{5.85f,0.6f,6,1},
-   {0.95f,0.45f,5,0},{2.75f,0.45f,5,2},{4.55f,0.45f,5,3},
-   {5.45f,0.45f,5,0},{1.85f,0.45f,5,1},{3.65f,0.45f,5,2},
-   {0.1f,0.55f,5,3}};
-  final int[] confettiCols={0xffaeff62,0xff35e0ff,0xffffc46b,0xffff7ad9};
-  CelebrateView(Context c){super(c);}
-  protected void onDraw(Canvas c){
-   float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f;
-   float t=Math.max(0f,Math.min(1f,progress));
-   // Pop in with a small overshoot, hold, fade out at the end.
-   float pop=t<0.28f?0.72f+0.38f*(t/0.28f)
-    :t<0.42f?1.10f-0.10f*((t-0.28f)/0.14f):1f;
-   float alpha=t<0.12f?t/0.12f:t>0.78f?Math.max(0f,(1f-t)/0.22f):1f;
-   int a=Math.round(255*alpha);
-   // Confetti bursts outward and drifts down, fading with popup.
-   float burst=Math.min(1f,t/0.55f);
-   float ease=1f-(1f-burst)*(1f-burst);
-   if(correct)for(float[] cf:confetti){
-    float dist=dp(150)*cf[1]*ease;
-    float x=cx+(float)Math.cos(cf[0])*dist;
-    float y=cy+(float)Math.sin(cf[0])*dist*0.62f
-     +dp(34)*t*t;
-    float sz=dp(Math.round(cf[2]));
-    p.setStyle(Paint.Style.FILL);
-    p.setColor(confettiCols[(int)cf[3]]);
-    p.setAlpha(Math.round(a*(1f-t*0.55f)));
-    c.save();c.translate(x,y);c.rotate(cf[0]*57f+t*260f);
-    c.drawRoundRect(new RectF(-sz/2,-sz/4,sz/2,sz/4),
-     sz/4,sz/4,p);c.restore();
-   }
-   float shake=correct?0f:(float)Math.sin(t*28f)*dp(7)*(1f-t);
-   c.save();c.translate(cx+shake,cy);c.scale(pop,pop);c.translate(-cx,-cy);
-   RectF box=new RectF(dp(70),dp(52),w-dp(70),h-dp(52));
-   p.setStyle(Paint.Style.FILL);p.setColor(0xff0a1710);p.setAlpha(a);
-   c.drawRoundRect(box,dp(28),dp(28),p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(3));
-   p.setColor(correct?0xffaeff62:0xffff6b6b);p.setAlpha(a);
-   c.drawRoundRect(box,dp(28),dp(28),p);
-   p.setStrokeWidth(dp(1));
-   p.setColor(correct?0xff35e0ff:0xffffc46b);
-   p.setAlpha(Math.round(a*0.75f));
-   RectF inner=new RectF(box.left+dp(7),box.top+dp(7),
-    box.right-dp(7),box.bottom-dp(7));
-   c.drawRoundRect(inner,dp(22),dp(22),p);
-   // Check badge.
-   float bx=cx,by=box.top+dp(48),br=dp(27);
-   p.setStyle(Paint.Style.FILL);
-   p.setColor(correct?0xffaeff62:0xffff6b6b);p.setAlpha(a);
-   c.drawCircle(bx,by,br,p);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(6));
-   p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
-   p.setColor(0xff07130a);p.setAlpha(a);
-   Path tick=new Path();
-   if(correct){
-    tick.moveTo(bx-dp(14),by+dp(1));
-    tick.lineTo(bx-dp(4),by+dp(11));
-    tick.lineTo(bx+dp(16),by-dp(12));
-   }else{
-    tick.moveTo(bx-dp(11),by-dp(11));tick.lineTo(bx+dp(11),by+dp(11));
-    tick.moveTo(bx+dp(11),by-dp(11));tick.lineTo(bx-dp(11),by+dp(11));
-   }
-   c.drawPath(tick,p);
-   p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);
-   p.setTypeface(Typeface.DEFAULT_BOLD);
-   p.setColor(0xffffffff);p.setAlpha(a);p.setTextSize(dp(38));
-   c.drawText(praise,cx,box.top+dp(122),p);
-   p.setColor(correct?0xffaeff62:0xffffc46b);
-   p.setAlpha(a);p.setTextSize(dp(34));
-   c.drawText(reward,cx,box.top+dp(162),p);
-   p.setTypeface(Typeface.DEFAULT);
-   p.setColor(0xffd7dee2);p.setAlpha(a);p.setTextSize(dp(19));
-   c.drawText(total,cx,box.top+dp(190),p);
-   c.restore();
-  }
+ void updateQuizTitle(){
+  String head=quiz.english&&quiz.label!=null&&!quiz.label.isEmpty()
+   ?quiz.label:quiz.subject+" · "+tr("level ","trình độ ")+fmtLevel();
+  title.setText(tr("Question ","Câu ")
+   +((quizReview||quizAdvancing)?quizAsked:quizAsked+1)+" · "+head
+   +" · "+tr("correct ","đúng ")+quizCorrect
+   +" · "+tr("wrong ","sai ")+quizWrong+"/3"
+   +" · "+tr("earned ","đã đạt ")+(quizCorrect)+tr(" minutes"," phút"));
+  title.setTextSize(24);
  }
  void setQuizMsg(String t){
   quizFeedback=t==null?"":t;
@@ -903,13 +803,7 @@ public class KidsBlock extends Activity{
   padBox.setVisibility(View.GONE);
   sub.setVisibility(View.GONE);pinBoxes.setVisibility(View.GONE);
   msg.setVisibility(View.GONE);
-  String head=quiz.english&&quiz.label!=null&&!quiz.label.isEmpty()
-   ?quiz.label:quiz.subject+" · "+tr("level ","trình độ ")+fmtLevel();
-  title.setText(tr("Question ","Câu ")+(quizAsked+1)+" · "+head
-   +" · "+tr("correct ","đúng ")+quizCorrect
-   +" · "+tr("wrong ","sai ")+quizWrong+"/3"
-   +" · "+tr("earned ","đã đạt ")+(quizCorrect)+tr(" minutes"," phút"));
-  title.setTextSize(24);
+  updateQuizTitle();
   quizBox.removeAllViews();quizBox.setVisibility(View.VISIBLE);
   orderSel.clear();matchSel=-1;matchErrors=0;
   matchDone=quiz.matchWords==null?null:new boolean[quiz.matchWords.length];
@@ -1021,7 +915,7 @@ public class KidsBlock extends Activity{
     for(int ix:orderSel){
      if(b.length()>0)b.append(' ');
      b.append(quiz.opts[ix]);}
-    answerQuiz(b.toString().equalsIgnoreCase(quiz.answerText));
+    answerQuiz(b.toString().equalsIgnoreCase(quiz.answerText),-1,check);
    });
    LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(260),dp(48));
    clp.topMargin=dp(12);clp.leftMargin=dp(12);row.addView(check,clp);
@@ -1075,7 +969,7 @@ public class KidsBlock extends Activity{
       matchSel=-1;
       boolean all=true;
       for(boolean d:matchDone)if(!d)all=false;
-      if(all)answerQuiz(matchErrors<3);
+      if(all)answerQuiz(matchErrors<3,-1,b);
       else{
        setQuizMsg(tr("Correct pair! Keep matching.",
         "Ghép đúng rồi! Ghép tiếp nhé."));
@@ -1086,7 +980,7 @@ public class KidsBlock extends Activity{
       matchErrors++;
       setQuizMsg(tr("Not that pair (","Chưa đúng cặp (")
        +matchErrors+tr("/3). Try again.","/3). Thử lại nhé."));
-      if(matchErrors>=3)answerQuiz(false);
+      if(matchErrors>=3)answerQuiz(false,-1,b);
      }
     });
     rightBtns[i]=b;
@@ -1099,7 +993,8 @@ public class KidsBlock extends Activity{
     Button b=key((char)('A'+i)+". "+quiz.opts[i]);b.setTextSize(20);
     b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
     b.setPadding(dp(20),0,dp(20),0);
-    b.setOnClickListener(x->answerQuiz(idx==quiz.ok));
+    b.setOnClickListener(x->answerQuiz(idx==quiz.ok,idx,b));
+    if(quizReview&&idx==quizMarkIdx)markAnswer(b,false);
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(560),dp(54));
     lp.topMargin=dp(10);answersCol.addView(b,lp);answerBtns.add(b);
     if(first==null)first=b;
@@ -1186,6 +1081,7 @@ public class KidsBlock extends Activity{
     first.setNextFocusUpId(listenBtn.getId());
    }
    first.requestFocus();
+   if(quizAdvancing)h.postDelayed(()->{if(quizPage==1&&quizAdvancing)showQuiz();},1000);
   }
  }
  void undoOrder(Button[] tileBtns,Runnable paintBuilt){
@@ -1199,7 +1095,7 @@ public class KidsBlock extends Activity{
  // Confirm stopping: watch now with the earned minutes, or
  // keep answering to earn more (no question limit).
  void showQuizConfirm(){
-  stopEngAudio();hideCelebrate();
+  stopEngAudio();
   setClockVisible(false);
   mode=2;quizLevels=false;quizPage=2;msg.setText("");quizFeedback="";
   title.setText(tr("Stop and watch?","Dừng để xem nhé?"));
@@ -1229,7 +1125,7 @@ public class KidsBlock extends Activity{
  }
  // Run ended (3 wrong): keep the earned minutes.
  void showQuizResult(String text){
-  stopEngAudio();hideCelebrate();
+  stopEngAudio();
   setClockVisible(false);
   mode=2;quizLevels=false;quizPage=3;quizResultText=text;msg.setText("");quizFeedback="";
   title.setText(tr("Quiz run ended","Đã dừng câu hỏi"));
@@ -1309,7 +1205,7 @@ public class KidsBlock extends Activity{
   // Back on the question page stops (confirm if minutes were
   // earned, else Home); it no longer opens the password page.
   if(mode==2){
-   if(quizPage==1&&quiz!=null&&"order".equals(quiz.kind)
+   if(quizPage==1&&!quizReview&&quiz!=null&&"order".equals(quiz.kind)
       &&!orderSel.isEmpty()){
     Object tag=quizBox.getTag();
     if(tag instanceof Object[]){
@@ -1329,6 +1225,19 @@ public class KidsBlock extends Activity{
  // (IdleService intercepts it to Main); handle it here too for
  // remotes/TVs that do deliver it to the foreground activity.
  public boolean dispatchKeyEvent(KeyEvent e){
+  // Wrong-answer review (Terry 2026-12-30): ANY remote button
+  // press moves to the next question (or the result after the
+  // 3rd wrong). The matching key-up is swallowed so the same
+  // press cannot also click an answer on the new question.
+  if(mode==2&&quizPage==1&&quizReview){
+   if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
+    quizSwallowUp=true;continueQuiz();}
+   return true;
+  }
+  if(quizSwallowUp&&e.getAction()==KeyEvent.ACTION_UP){
+   quizSwallowUp=false;return true;}
+  // Correct-answer 1s paint: ignore keys until auto-advance.
+  if(mode==2&&quizPage==1&&quizAdvancing)return true;
   if(e.getKeyCode()==KeyEvent.KEYCODE_MENU
      &&e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0
      &&mode==2){
