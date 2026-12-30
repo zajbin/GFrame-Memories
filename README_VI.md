@@ -6,6 +6,7 @@
 |:---:|:---|
 | <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 2.37](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-2.37-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v2.37/GFrame-Memories-2.37.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 1.42](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-1.42-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v1.42/GWatch-Memories-1.42.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.20](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.20-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.20/GFrameTV-Memories-M-3.20.apk) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
 
@@ -86,7 +87,40 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 
 ---
 
-Hai ứng dụng kiểm tra cập nhật trên GitHub khi mở ứng dụng Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi. Hai lần kiểm tra tự động thành công cách nhau ít nhất một ngày.
+## 📺 GFrameTV Memories · Android TV
+
+Biến Android TV thành **khung ảnh sống và màn hình chính**. GFrameTV Memories phát ngẫu nhiên album Google Photos đã chia sẻ dưới dạng **launcher và trình bảo vệ màn hình**, để kỷ niệm gia đình luôn hiện trên màn hình lớn nhất trong nhà. Ứng dụng miễn phí, không quảng cáo, không cần đăng nhập Google, và đủ nhẹ cho **TV yếu, đời cũ**.
+
+[![Tải APK Android TV v3.20](https://img.shields.io/badge/T%E1%BA%A2I_Android_TV_APK-v3.20-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.20/GFrameTV-Memories-M-3.20.apk) · [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases)
+
+### Bắt đầu trong ba bước
+
+1. Tải APK ở trên và cài lên Android TV.
+2. Mở album Google Photos, nhấn **Chia sẻ**, rồi tạo hoặc sao chép liên kết.
+3. Dán liên kết album vào GFrameTV Memories, đặt làm **launcher** hoặc **trình bảo vệ màn hình**, rồi nhấn **Home** — kỷ niệm sẽ phủ kín màn hình.
+
+**Launcher và trình bảo vệ màn hình** · Dùng GFrameTV Memories làm màn hình chính của TV, làm trình bảo vệ màn hình khi chờ, hoặc cả hai. Ảnh phát ngẫu nhiên toàn màn hình với đồng hồ và thời tiết phủ lên trên.
+
+**Hàng ứng dụng** · Các ứng dụng yêu thích nằm thành một hàng trên ảnh, để Netflix, YouTube và mọi ứng dụng khác luôn cách bạn một lần nhấn điều khiển.
+
+**Đồng hồ và thời tiết** · Đồng hồ lớn, dễ đọc kèm thời tiết địa phương giúp TV vẫn hữu ích ngay cả khi không ai xem.
+
+**Chế độ trẻ em** · Chế độ học tiếng Anh nhẹ nhàng cho trẻ, với từ vựng theo **cấp độ CEFR** hiện trên ảnh gia đình.
+
+**Nhẹ trên TV yếu** · Được xây dựng để chạy mượt trên đầu Android TV cấu hình thấp và TV đời cũ, phát ngoại tuyến từ bộ nhớ đệm.
+
+**Cập nhật OTA** · GFrameTV Memories tự kiểm tra phiên bản mới và cập nhật ngay trên TV, không cần máy tính.
+
+<details>
+<summary>Về tên gọi GFrameTV Memories</summary>
+
+GFrameTV Memories là thành viên Android TV của gia đình **GFrame Memories**, bên cạnh GFrame Memories cho điện thoại, máy tính bảng và GWatch Memories cho Wear OS. Đây là dự án độc lập, không liên kết với Google; Android và Android TV là thương hiệu của Google LLC.
+
+</details>
+
+---
+
+Các ứng dụng kiểm tra cập nhật trên GitHub khi mở ứng dụng Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi. Hai lần kiểm tra tự động thành công cách nhau ít nhất một ngày.
 
 [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases) · [Góp ý hoặc báo lỗi](https://github.com/zajbin/GFrame-Memories/issues) · [Logo dạng vector](assets/GFrame.svg)
 
