@@ -719,7 +719,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.27");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.28");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -2464,9 +2464,10 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   if(!playing&&Album.valid(link))play();
  }
  protected void onNewIntent(android.content.Intent i){
-  super.onNewIntent(i);setIntent(i);goHomeSlideshow();
+  super.onNewIntent(i);setIntent(i);WakeHome.clear(this);
+  goHomeSlideshow();
  }
- protected void onResume(){super.onResume();
+ protected void onResume(){super.onResume();WakeHome.clear(this); // home-first window done
   // Foreground-only English data-pack check (throttled 6h).
   EnglishData.checkAsync(this,false,null);
   // KidsBlock extension for the external input: reopen it now.
@@ -2757,450 +2758,110 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   cands.add(it);labels.add(label);
  }
  void openTvSettings(){
-  // Debounce only briefly: coverStop() clears handler callbacks when
-  // Settings covers us, which used to kill the verify step and leave
-  // tvSettingsBusy stuck true forever (Terry 2026-12-29: exit Settings,
-  // lag, cannot re-enter). Busy now expires and resets on cover/resume.
-  if(tvSettingsBusy&&System.currentTimeMillis()-tvSettingsBusyAt<4000)return;
+  // Draft 2026-12-31 (Terry): intermittent hang on Xiaomi loading
+  // circle. Cause: the old verified chain launched candidate after
+  // candidate (launch entry, leanback entry, entry.MainActivity,
+  // ranked activities...) every 2.5s whenever foreground detection
+  // lagged, re-launching Settings while it was still loading and
+  // resetting it to the spinner; ADB dumpsys probes added load.
+  // Now: ONE direct intent to the stock Settings main page,
+  // discovered generically, launched once. No verify chain, no
+  // probe, no re-launch. CLEAR_TOP|SINGLE_TOP brings the existing
+  // Settings task forward and pops subpages back to its main page
+  // (Back then steps inside Settings as usual).
+  if(tvSettingsBusy&&System.currentTimeMillis()-tvSettingsBusyAt<6000)return;
   tvSettingsBusy=true;tvSettingsBusyAt=System.currentTimeMillis();
   android.content.pm.PackageManager pm=getPackageManager();
-  java.util.List<android.content.Intent> cands=new ArrayList<>();
-  java.util.List<String> labels=new ArrayList<>();
+  android.content.Intent direct=null;String label="";
+  // 1) Cached proven entry component.
   String cached=getPreferences(0).getString("tv_settings_comp","");
   if(cached!=null&&cached.contains("/")){
    String[] cp=cached.split("/",2);
    String cls=cp[1].startsWith(".")?cp[0]+cp[1]:cp[1];
-   // Only a real entry/main component may be cached-first; a cached
-   // subpage (About etc.) is why Settings sometimes opened at About
-   // instead of its first page (Terry 2026-12-29). Purge anything else.
-   if(settingsActRank(cls)<=2&&pkgExists(cp[0]))
-    addSettingsCand(cands,labels,comp(cp[0],cls),"cached "+cached);
-   else getPreferences(0).edit().remove("tv_settings_comp").apply();
+   if(settingsActRank(cls)<=2&&pkgExists(cp[0])){
+    direct=comp(cp[0],cls);label="cached "+cached;
+   }else getPreferences(0).edit().remove("tv_settings_comp").apply();
   }
-  // REAL DATA from Terry's MiTV-ASTR0 over ADB (2026-12-28 17:21):
-  // settings packages are ONLY com.xiaomi.mitv.settings and
-  // com.android.providers.settings (no UI); there is no
-  // com.android.tv.settings / com.android.settings at all, and
-  // resolve-activity for android.settings.SETTINGS answers
-  // "No activity found" - that is why every ACTION_SETTINGS-first
-  // chain failed. The settings app's MAIN/LAUNCHER entry is
-  // com.xiaomi.mitv.settings/.entry.MainActivity (isDefault=true)
-  // and `monkey -p com.xiaomi.mitv.settings -c LAUNCHER 1` opened
-  // the stock Settings page. So: launch entry of the settings
-  // package(s) actually installed FIRST (generic across brands -
-  // enumerate *settings* packages, resolve MAIN/LAUNCHER and
-  // LEANBACK_LAUNCHER entries), explicit .entry.MainActivity for
-  // MiTV, then ranked explicit activities, settings-action
-  // queries and aimed actions; plain ACTION_SETTINGS and the
-  // guessed Google components only at the very end.
-  java.util.List<String> spkgs=new ArrayList<>();
-  try{
-   for(android.content.pm.PackageInfo pi:pm.getInstalledPackages(0)){
-    String pkg=pi.packageName;
-    if(isSettingsUiPkg(pkg))spkgs.add(pkg);
-   }
-  }catch(Exception ignored){}
-  spkgs.sort((a,b)->settingsPkgRank(a)-settingsPkgRank(b));
-  tvSettingsPkgs=new ArrayList<>(spkgs);
-  tvSettingsLaunchComps=new ArrayList<>();
-  // 1) Launch entry of each installed settings package.
-  for(String pkg:spkgs){
-   android.content.Intent li=pm.getLaunchIntentForPackage(pkg);
-   if(li!=null){
-    addSettingsCand(cands,labels,li,"launch "+pkg);
-    if(li.getComponent()!=null){
-     String full=li.getComponent().getPackageName()+"/"
-      +li.getComponent().getClassName();
-     if(!tvSettingsLaunchComps.contains(full))
-      tvSettingsLaunchComps.add(full);
-    }
-   }
-   li=pm.getLeanbackLaunchIntentForPackage(pkg);
-   if(li!=null){
-    addSettingsCand(cands,labels,li,"leanback launch "+pkg);
-    if(li.getComponent()!=null){
-     String full=li.getComponent().getPackageName()+"/"
-      +li.getComponent().getClassName();
-     if(!tvSettingsLaunchComps.contains(full))
-      tvSettingsLaunchComps.add(full);
-    }
-   }
-   // Proven MiTV entry (ADB resolve MAIN+LAUNCHER, 2026-12-28).
-   if(pkg.equals("com.xiaomi.mitv.settings"))
-    addSettingsCand(cands,labels,
-     comp(pkg,pkg+".entry.MainActivity"),pkg+"/.entry.MainActivity");
-   // Ranked explicit activities of the package (entry/main first).
+  // 2) Launch/leanback entry of the best-ranked installed settings
+  // package (generic discovery: Xiaomi/Google/TCL/Sony/...).
+  if(direct==null){
+   java.util.List<String> spkgs=new ArrayList<>();
    try{
-    android.content.pm.PackageInfo pi=pm.getPackageInfo(pkg,
-     android.content.pm.PackageManager.GET_ACTIVITIES);
-    if(pi.activities!=null){
-     java.util.List<android.content.pm.ActivityInfo> acts=
-      new ArrayList<>(java.util.Arrays.asList(pi.activities));
-     acts.sort((a,b)->settingsActRank(a.name)-settingsActRank(b.name));
-     int added=0;
-     for(android.content.pm.ActivityInfo ai:acts){
-      if(settingsActRank(ai.name)>7||added>=10)continue;
-      addSettingsCand(cands,labels,comp(pkg,ai.name),pkg+"/"+ai.name);
-      added++;
-     }
+    for(android.content.pm.PackageInfo pi:pm.getInstalledPackages(0))
+     if(isSettingsUiPkg(pi.packageName))spkgs.add(pi.packageName);
+   }catch(Exception ignored){}
+   spkgs.sort((a,b)->settingsPkgRank(a)-settingsPkgRank(b));
+   tvSettingsPkgs=new ArrayList<>(spkgs);
+   for(String pkg:spkgs){
+    android.content.Intent li=pm.getLeanbackLaunchIntentForPackage(pkg);
+    if(li==null)li=pm.getLaunchIntentForPackage(pkg);
+    if(li!=null&&li.getComponent()!=null){
+     direct=comp(li.getComponent().getPackageName(),
+      li.getComponent().getClassName());
+     label="entry "+direct.getComponent().flattenToString();break;
+    }
+   }
+  }
+  // 3) Whatever claims the standard settings action.
+  if(direct==null){
+   try{
+    android.content.pm.ResolveInfo ri=pm.resolveActivity(
+     act(android.provider.Settings.ACTION_SETTINGS),0);
+    if(ri!=null&&ri.activityInfo!=null
+     &&!ri.activityInfo.packageName.equals(getPackageName())
+     &&!ri.activityInfo.packageName.equals("android")){
+     direct=comp(ri.activityInfo.packageName,ri.activityInfo.name);
+     label="ACTION_SETTINGS "+direct.getComponent().flattenToString();
     }
    }catch(Exception ignored){}
   }
-  // 2) Every activity claiming the settings actions (leanback first).
-  String[][] queries={
-   {android.provider.Settings.ACTION_SETTINGS,
-    android.content.Intent.CATEGORY_LEANBACK_LAUNCHER},
-   {android.provider.Settings.ACTION_SETTINGS,null},
-   {android.provider.Settings.ACTION_SETTINGS,
-    android.content.Intent.CATEGORY_LAUNCHER}};
-  for(String[] q:queries){
+  if(direct!=null){
+   direct.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+    |android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+    |android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
    try{
-    android.content.Intent probe=new android.content.Intent(q[0]);
-    if(q[1]!=null)probe.addCategory(q[1]);
-    for(android.content.pm.ResolveInfo ri:
-     pm.queryIntentActivities(probe,0)){
-     if(ri.activityInfo==null||!ri.activityInfo.exported)continue;
-     String pkg=ri.activityInfo.packageName;
-     if(pkg.equals(getPackageName())||pkg.equals("android"))continue;
-     addSettingsCand(cands,labels,comp(pkg,ri.activityInfo.name),
-      pkg+" SETTINGS"+(q[1]==null?"":" leanback"));
-    }
-   }catch(Exception ignored){}
-  }
-  // 3) Settings/wifi actions aimed at each settings package, plus
-  // vendor sub-actions that resolve here.
-  for(String pkg:spkgs){
-   addSettingsCand(cands,labels,
-    act(android.provider.Settings.ACTION_SETTINGS).setPackage(pkg),
-    "ACTION_SETTINGS "+pkg);
-   addSettingsCand(cands,labels,
-    act("android.settings.WIFI_SETTINGS").setPackage(pkg),
-    "WIFI_SETTINGS "+pkg);
-   addSettingsCand(cands,labels,
-    act(pkg+".WIFI_SETTINGS").setPackage(pkg),
-    pkg+".WIFI_SETTINGS");
-  }
-  String[] vendor={"com.xiaomi.mitv.settings.WIFI_SETTINGS",
-   "android.settings.WIFI_SETTINGS"};
-  for(String a:vendor){
-   try{
-    android.content.Intent probe=new android.content.Intent(a);
-    for(android.content.pm.ResolveInfo ri:
-     pm.queryIntentActivities(probe,0)){
-     if(ri.activityInfo==null||!ri.activityInfo.exported)continue;
-     addSettingsCand(cands,labels,
-      comp(ri.activityInfo.packageName,ri.activityInfo.name),
-      ri.activityInfo.packageName+" "+a);
-    }
-   }catch(Exception ignored){}
-  }
-  // 4) Plain standard action last (no handler on Xiaomi firmware;
-  // may show a chooser on some TVs). Guessed Google components
-  // only when discovery found no settings package at all.
-  addSettingsCand(cands,labels,
-   act(android.provider.Settings.ACTION_SETTINGS),"ACTION_SETTINGS");
-  if(spkgs.isEmpty()){
-   addSettingsCand(cands,labels,
-    comp("com.android.tv.settings",
-     "com.android.tv.settings.MainSettings"),
-    "com.android.tv.settings/.MainSettings");
-   addSettingsCand(cands,labels,
-    comp("com.android.settings","com.android.settings.Settings"),
-    "com.android.settings/.Settings");
-  }
-  tvSettingsCands=new ArrayList<>(labels);
-  Toast.makeText(this,tr("Opening TV settings…","Đang mở Cài đặt TV…"),
-   Toast.LENGTH_SHORT).show();
-  tryTvSettingsIntent(cands,labels,0,
-   tr("no handler","không có trang nào nhận"));
- }
- void tryTvSettingsIntent(java.util.List<android.content.Intent> cands,
-  java.util.List<String> labels,int i,String lastErr){
-  android.content.pm.PackageManager pm=getPackageManager();
-  while(i<cands.size()){
-   android.content.Intent it=cands.get(i);
-   // NEW_TASK only (Terry 2026-12-28: Back inside TV Settings must
-   // go back within the settings page). The old HomeTV-startInput
-   // flag bundle (CLEAR_TOP|SINGLE_TOP|CLEAR_TASK|EXCLUDE_FROM_
-   // RECENTS) was copied from the input-switch route; on Settings
-   // it clears/re-roots the settings task, so its own back stack
-   // cannot be trusted. A plain new-task launch (like HomeTV's
-   // gear button) leaves Settings navigation entirely to Settings.
-   it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-   final int at=i;
-   try{
-    if(pm.resolveActivity(it,0)==null){i++;continue;}
-    startActivity(it);
-    // Verify: ~1s later something other than us must be in front.
-    // If neither watcher is alive we cannot verify - accept the start.
-    h.postDelayed(()->{
-     String fg=foregroundNow();
-     boolean canVerify=IdleService.serviceAlive||IdleWatcherService.alive;
-     if(fg.isEmpty()&&canVerify){
-      if(labels.get(at).startsWith("cached "))
-       getPreferences(0).edit().remove("tv_settings_comp").apply();
-      tryTvSettingsIntent(cands,labels,at+1,
-       labels.get(at)+tr(" opened then closed"," mở rồi tự đóng"));
-      return;
-     }
-     probeTop(result->h.post(()->{
-      String top=result.contains("ERROR")?"":topCompOf(result);
-      boolean bad=top.toLowerCase().contains("fallbackhome")
-       ||top.contains("ResolverActivity")
-       ||top.startsWith(getPackageName()+"/");
-      if(!bad&&(!top.isEmpty()||!fg.isEmpty()||!canVerify)){
+    startActivity(direct);
+    android.content.ComponentName cn=direct.getComponent();
+    if(cn!=null&&settingsActRank(cn.getClassName())<=2)
+     getPreferences(0).edit().putString("tv_settings_comp",
+      cn.getPackageName()+"/"+cn.getClassName()).apply();
+    lastPermResult=tr("TV settings","Cài đặt TV")+" -> "+label;
+    refreshDiag();return;
+   }catch(Exception e){
+    // Non-exported entry: one ADB am start of the same component,
+    // no dumpsys probe and no further candidates.
+    String c=direct.getComponent().flattenToString();
+    lastPermResult=tr("TV settings","Cài đặt TV")+" -> ADB "+c;
+    LocalAdbM.run(this,new String[]{
+     "am start -f 0x34000000 -n "+c},r->h.post(()->{
+      if(r.contains("ERROR")){
        tvSettingsBusy=false;
-       android.content.ComponentName cn=cands.get(at).getComponent();
-       if(cn!=null&&settingsActRank(cn.getClassName())<=2)
-        getPreferences(0).edit().putString("tv_settings_comp",
-         cn.getPackageName()+"/"+cn.getClassName()).apply();
-       lastPermResult=tr("TV settings","Cài đặt TV")+" -> "+labels.get(at)
-        +(top.isEmpty()?(fg.isEmpty()?"":" ("+fg+")"):" top="+top);
-       refreshDiag();
-      }else{
-       if(labels.get(at).startsWith("cached "))
-        getPreferences(0).edit().remove("tv_settings_comp").apply();
-       java.util.function.Consumer<String> next=x->
-        tryTvSettingsIntent(cands,labels,at+1,
-         labels.get(at)+(top.isEmpty()
-          ?tr(" opened then closed"," mở rồi tự đóng"):" top="+top));
-       if(top.toLowerCase().contains("fallbackhome"))
-        LocalAdbM.run(this,new String[]{"input keyevent 4"},
-         r->h.postDelayed(()->next.accept(""),700));
-       else next.accept("");
+       Toast.makeText(this,tr("Could not open TV settings.",
+        "Không mở được Cài đặt TV."),Toast.LENGTH_LONG).show();
       }
+      refreshDiag();
      }));
-    },2500);
     return;
-   }catch(Exception e){lastErr=labels.get(i)+": "+e.getClass().getSimpleName();i++;}
+   }
   }
-  // Every intent failed: last resort is the in-app ADB channel.
-  tryTvSettingsAdb(0,lastErr);
+  // Nothing discovered: plain standard action once, then give up
+  // with a toast instead of hanging.
+  try{
+   startActivity(act(android.provider.Settings.ACTION_SETTINGS)
+    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+   lastPermResult=tr("TV settings","Cài đặt TV")+" -> ACTION_SETTINGS";
+  }catch(Exception e){
+   tvSettingsBusy=false;
+   lastPermResult=tr("TV settings","Cài đặt TV")+" -> "
+    +tr("no handler","không có trang nào nhận");
+   Toast.makeText(this,tr("Could not open TV settings.",
+    "Không mở được Cài đặt TV."),Toast.LENGTH_LONG).show();
+  }
+  refreshDiag();
  }
  boolean pkgExists(String pkg){
   try{getPackageManager().getPackageInfo(pkg,0);return true;}
   catch(Exception e){return false;}
- }
- // Draft after v2.5 (Terry 2026-12-28): TV Settings still failed - the
- // ADB chain blindly ran `am start -n com.android.settings/.Settings`
- // and the TV answered "Error type 3 Activity class does not exist".
- // Guessing component names is over: DISCOVER what this TV actually has
- // over the in-app ADB channel, then start only things proven to exist:
- //  - cmd package resolve-activity / query-activities for the settings
- //    action (plain and Leanback category) -> real component names;
- //  - pm list packages | grep -i settings -> every settings package;
- //  - pm path for the known Xiaomi/Google settings packages -> which of
- //    them exist here at all.
- // Components for discovered packages are then resolved locally
- // (leanback/launcher entry + ACTION_SETTINGS query). The verified
- // winner is cached in prefs tv_settings_comp and tried first next time.
- void tryTvSettingsAdb(int ignored,String lastErr){
-  java.util.List<String> disc=new ArrayList<>(java.util.Arrays.asList(
-   "cmd package resolve-activity --brief -a android.settings.SETTINGS",
-   "cmd package resolve-activity --brief -a android.settings.SETTINGS"
-    +" -c android.intent.category.LEANBACK_LAUNCHER",
-   "cmd package query-activities --brief -a android.settings.SETTINGS",
-   "cmd package query-activities --brief -a android.settings.SETTINGS"
-    +" -c android.intent.category.LEANBACK_LAUNCHER",
-   "pm list packages | grep -i settings",
-   "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
-   "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER",
-   "for p in com.android.tv.settings com.xiaomi.mitv.settings"
-    +" com.mitv.settings com.android.settings com.xiaomi.settings"
-    +" com.mitv.tv.settings; do echo PKG:$p; pm path $p; done"));
-  // dumpsys package for every settings UI package found locally:
-  // lists ALL its activity components even when none is exported
-  // or declares a settings action (Xiaomi MiTVSettings3 case).
-  for(String pkg:tvSettingsPkgs)
-   if(disc.size()<12)disc.add("dumpsys package "+pkg
-    +" | grep '"+pkg+"/' | head -n 120");
-  String[] discover=disc.toArray(new String[0]);
-  LocalAdbM.run(this,discover,result->h.post(()->{
-   if(result.contains("ERROR")){
-    tvSettingsBusy=false;
-    String why=tr("ADB not reachable (grant it via Choose default launcher > GFrameTV Memories)",
-     "ADB chưa kết nối được (cấp qua Chọn Launcher mặc định > GFrameTV Memories)");
-    lastPermResult=tr("TV settings","Cài đặt TV")+" -> "+why;
-    Toast.makeText(this,tr("Could not open TV settings. ","Không mở được Cài đặt TV. ")
-     +why,Toast.LENGTH_LONG).show();
-    refreshDiag();return;
-   }
-   // Parse discovered components (pkg/class) from resolve/query output.
-   java.util.List<String> comps=new ArrayList<>();
-   java.util.regex.Matcher m=java.util.regex.Pattern
-    .compile("([a-zA-Z][\\w.]*)/([.\\w$]+)").matcher(result);
-   while(m.find()){
-    String pkg=m.group(1),cls=m.group(2);
-    if(pkg.equals("android")||pkg.equals(getPackageName())
-     ||cls.contains("ResolverActivity")
-     ||cls.toLowerCase().contains("fallbackhome")
-     ||pkg.contains(".providers."))continue;
-    // pm path lines (package:/system/priv-app/.../X.apk) also match the
-    // pattern; a real component package has dots and no .apk tail.
-    if(!pkg.contains(".")||cls.endsWith(".apk"))continue;
-    String full=pkg+"/"+(cls.startsWith(".")?pkg+cls:cls);
-    if(!comps.contains(full))comps.add(full);
-   }
-   // Parse settings packages: pm list lines + known packages whose
-   // pm path actually answered.
-   java.util.List<String> pkgs=new ArrayList<>();
-   for(String line:result.split("\n")){
-    line=line.trim();
-    if(line.startsWith("package:")){
-     String pkg=line.substring(8).trim();
-     if(isSettingsUiPkg(pkg)&&!pkgs.contains(pkg))pkgs.add(pkg);
-    }
-   }
-   String known=adbSection(result,"for p in");
-   String cur=null;
-   for(String line:known.split("\n")){
-    line=line.trim();
-    if(line.startsWith("PKG:"))cur=line.substring(4).trim();
-    else if(cur!=null&&line.startsWith("package:")){
-     if(isSettingsUiPkg(cur)&&!pkgs.contains(cur))pkgs.add(cur);
-     cur=null;
-    }
-   }
-   // Components for discovered packages, resolved locally.
-   android.content.pm.PackageManager pm=getPackageManager();
-   for(String pkg:pkgs){
-    android.content.Intent li=pm.getLeanbackLaunchIntentForPackage(pkg);
-    if(li==null)li=pm.getLaunchIntentForPackage(pkg);
-    if(li!=null&&li.getComponent()!=null){
-     String full=li.getComponent().getPackageName()+"/"
-      +li.getComponent().getClassName();
-     if(!comps.contains(full))comps.add(full);
-    }
-    try{
-     android.content.Intent q=new android.content.Intent(
-      android.provider.Settings.ACTION_SETTINGS).setPackage(pkg);
-     for(android.content.pm.ResolveInfo ri:pm.queryIntentActivities(q,0)){
-      String full=ri.activityInfo.packageName+"/"+ri.activityInfo.name;
-      if(!comps.contains(full))comps.add(full);
-     }
-    }catch(Exception ignored2){}
-   }
-   // Rank discovered components: settings-package entry/main
-   // activities first, everything else after.
-   comps.sort((a,b)->{
-    String pa=a.split("/")[0],pb=b.split("/")[0];
-    int ra=settingsPkgRank(pa)*10+settingsActRank(a);
-    int rb=settingsPkgRank(pb)*10+settingsActRank(b);
-    if(!isSettingsUiPkg(pa))ra+=100;
-    if(!isSettingsUiPkg(pb))rb+=100;
-    return ra-rb;
-   });
-   java.util.List<String> cmds=new ArrayList<>();
-   java.util.List<String> cmdComps=new ArrayList<>();
-   // Proven routes first (ADB on Terry's MiTV-ASTR0, 2026-12-28):
-   // am start the settings package's resolved launch activity
-   // (generic), and the explicit MiTV entry component.
-   for(String c:tvSettingsLaunchComps){
-    if(cmds.contains("am start -f 0x34000000 -n "+c))continue;
-    cmds.add("am start -f 0x34000000 -n "+c);cmdComps.add(c);
-   }
-   if(pkgs.contains("com.xiaomi.mitv.settings")
-    ||tvSettingsPkgs.contains("com.xiaomi.mitv.settings")){
-    String c="com.xiaomi.mitv.settings/"
-     +"com.xiaomi.mitv.settings.entry.MainActivity";
-    if(!cmds.contains("am start -f 0x34000000 -n "+c)){
-     cmds.add("am start -f 0x34000000 -n "+c);cmdComps.add(c);
-    }
-   }
-   for(String c:comps){
-    if(cmds.contains("am start -f 0x34000000 -n "+c))continue;
-    cmds.add("am start -f 0x34000000 -n "+c);cmdComps.add(c);
-   }
-   for(int k=0;k<Math.min(5,comps.size());k++){
-    cmds.add("am start -f 0x34000000 -n "+comps.get(k)
-     +" -a android.settings.SETTINGS");cmdComps.add(comps.get(k));
-   }
-   for(String pkg:pkgs){
-    cmds.add("am start -a android.settings.SETTINGS -p "+pkg);
-    cmdComps.add("");
-   }
-   cmds.add("input keyevent 176");cmdComps.add("");
-   cmds.add("am start -a android.settings.SETTINGS");cmdComps.add("");
-   // Monkey last (proven to open MiTV Settings from ADB shell,
-   // 2026-12-28, but slower/less precise than am start -n).
-   for(String pkg:pkgs){
-    cmds.add("monkey -p "+pkg
-     +" -c android.intent.category.LAUNCHER 1");
-    String lc="";
-    for(String c:tvSettingsLaunchComps)
-     if(c.startsWith(pkg+"/")){lc=c;break;}
-    cmdComps.add(lc);
-   }
-   tvSettingsCands.addAll(cmds);
-   tryTvSettingsAdbCmd(cmds,cmdComps,0,lastErr,pkgs);
-  }));
- }
- void tryTvSettingsAdbCmd(java.util.List<String> cmds,
-  java.util.List<String> cmdComps,int i,String lastErr,
-  java.util.List<String> discoveredPkgs){
-  if(i>=cmds.size()){
-   tvSettingsBusy=false;
-   String found=discoveredPkgs.isEmpty()
-    ?tr("none","không thấy gói nào")
-    :String.join(", ",discoveredPkgs);
-   lastPermResult=tr("TV settings","Cài đặt TV")+" -> "
-    +tr("blocked, last route ","bị chặn, đường cuối ")+lastErr
-    +tr("; settings packages found: ","; gói cài đặt tìm thấy: ")+found;
-   Toast.makeText(this,tr("Could not open TV settings. Last route: ",
-    "Không mở được Cài đặt TV. Đường cuối đã thử: ")+lastErr
-    +tr("\nSettings packages on this TV: ","\nGói cài đặt trên TV này: ")
-    +found
-    +tr("\nCandidates tried: ","\nỨng viên đã thử: ")
-    +String.join(", ",tvSettingsCands),Toast.LENGTH_LONG).show();
-   refreshDiag();return;
-  }
-  final String cmd=cmds.get(i);
-  LocalAdbM.run(this,new String[]{cmd,
-   "sleep 1; dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity|mResumedActivity' | head -n 8",
-   "dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4"},
-   result->h.post(()->{
-    String am=adbSection(result,cmd);
-    String focus=adbSection(result,"sleep 1")
-     +adbSection(result,"dumpsys window");
-    boolean started=!result.contains("ERROR")
-     &&am.contains("Starting:")
-     &&!am.toLowerCase().contains("error")
-     &&!am.toLowerCase().contains("exception");
-    boolean focused=!focus.isEmpty()
-     &&!focus.contains(getPackageName())
-     &&!focus.contains("ResolverActivity");
-    String fg=foregroundNow();
-    String top=topCompOf(result);
-    if(started&&top.toLowerCase().contains("fallbackhome")){
-     LocalAdbM.run(this,new String[]{"input keyevent 4"},
-      r->h.postDelayed(()->tryTvSettingsAdbCmd(cmds,cmdComps,i+1,
-       "ADB "+cmd+" top="+top,discoveredPkgs),700));
-     return;
-    }
-    if(started&&(focused||!fg.isEmpty())
-     &&!top.startsWith(getPackageName()+"/")){
-     tvSettingsBusy=false;
-     String comp=cmdComps.get(i);
-     if(comp!=null&&!comp.isEmpty()&&settingsActRank(comp)<=2)
-      getPreferences(0).edit().putString("tv_settings_comp",comp).apply();
-     lastPermResult=tr("TV settings","Cài đặt TV")+" -> ADB "+cmd
-      +" ✓"+(top.isEmpty()?(fg.isEmpty()?"":" ("+fg+")"):" top="+top);
-     refreshDiag();return;
-    }
-    String why=result.contains("ERROR")
-     ?tr("ADB not reachable","ADB chưa kết nối được")
-     :started?tr("started then closed","mở rồi tự đóng")
-     :am.isEmpty()?tr("no output","không có kết quả")
-     :am.length()>90?am.substring(0,90)+"…":am;
-    if(result.contains("ERROR")){
-     tvSettingsBusy=false;
-     Toast.makeText(this,tr("Could not open TV settings. ",
-      "Không mở được Cài đặt TV. ")+why,Toast.LENGTH_LONG).show();
-     refreshDiag();return;
-    }
-    tryTvSettingsAdbCmd(cmds,cmdComps,i+1,
-     "ADB "+cmd+" ("+why+")",discoveredPkgs);
-   }));
  }
 
  // --- Uninstall GFrameTV (Terry 2026-12-27, draft after v2.2) ---
@@ -4537,7 +4198,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.27",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.28",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);

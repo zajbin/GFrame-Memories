@@ -406,6 +406,12 @@ public class KidsBlock extends Activity{
  // focused button; stops when focus leaves / page pauses.
  final class FocusGlow extends android.graphics.drawable.Drawable{
   float angle=-30f,haloAlpha=1f,haloGrow=0f;
+  // Simple mode (Dừng button, Terry photo 2026-12-31): the
+  // rainbow halo hard-codes a 16dp corner radius, but the stop
+  // card is 30dp, so border + halo sat misaligned/offset from
+  // the card. Simple mode draws only a clean white border and
+  // a soft red glow following the card's own radius.
+  boolean simple;int radiusDp=16;
   final Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);
   final Paint bmpPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   Bitmap haloBmp;int cacheW,cacheH;
@@ -457,6 +463,28 @@ public class KidsBlock extends Activity{
   }
   public void draw(Canvas c){
    Rect b=getBounds();if(b.width()<=0||b.height()<=0)return;
+   if(simple){
+    // Soft outer glow: concentric rounded rects expanding
+    // outward from the card edge, radius growing with the
+    // expansion so every layer stays parallel to the card.
+    int[][] layers={{10,36},{6,64},{3,96}};
+    stroke.setShader(null);stroke.setColor(0xffff6e63);
+    for(int[] L:layers){
+     float e=dp(L[0])+dp(2)*haloGrow;
+     stroke.setStrokeWidth(dp(3));
+     stroke.setAlpha(Math.round(L[1]*haloAlpha));
+     c.drawRoundRect(new RectF(b.left-e,b.top-e,b.right+e,
+      b.bottom+e),dp(radiusDp)+e,dp(radiusDp)+e,stroke);
+    }
+    // Clean white focus border just inside the card edge.
+    float inset=dp(2);
+    stroke.setColor(0xffffffff);stroke.setStrokeWidth(dp(3));
+    stroke.setAlpha(255);
+    c.drawRoundRect(new RectF(b.left+inset,b.top+inset,
+     b.right-inset,b.bottom-inset),
+     dp(radiusDp)-inset,dp(radiusDp)-inset,stroke);
+    return;
+   }
    float cx=b.exactCenterX(),cy=b.exactCenterY();
    int[] cols={0xffaeff62,0xff76ff03,0xff00e5ff,0xffd500f9,
     0xffffea00,0xffaeff62};
@@ -499,8 +527,10 @@ public class KidsBlock extends Activity{
     v.getRight()+m,v.getBottom()+m);
   }
  }
- void glowOn(View v){
+ void glowOn(View v){glowOn(v,16,false);}
+ void glowOn(View v,int radiusDp,boolean simple){
   if(glow==null)glow=new FocusGlow();
+  glow.radiusDp=radiusDp;glow.simple=simple;
   if(glowView!=null&&glowView!=v){
    glowView.setForeground(null);glowView.setTranslationZ(0);
    invalidateGlow(glowView);
@@ -1144,7 +1174,9 @@ public class KidsBlock extends Activity{
   Button stop=key(tr("Stop","Dừng"));stop.setId(View.generateViewId());
   // Prettier stop square (Terry 2026-12-30): deep-red gradient
   // card, octagon stop-sign icon, white bold label; focus
-  // brightens the card and the aurora halo takes over outside.
+  // brightens the card; focus glow is the simple aligned
+  // white border + soft red glow (rainbow halo misaligned
+  // with this 30dp-radius card, Terry photo 2026-12-31).
   stop.setTextSize(23);stop.setTypeface(Typeface.DEFAULT_BOLD);
   stop.setTextColor(0xffffffff);
   stop.setGravity(Gravity.CENTER);
@@ -1156,12 +1188,14 @@ public class KidsBlock extends Activity{
     has?new int[]{0xffb03a48,0xff7a1f2b}
        :new int[]{0xff8a2a38,0xff571824});
    g.setCornerRadius(dp(30));
-   g.setStroke(dp(has?3:2),has?0xffff8a80:0xffa34a56);
+   // Focused: no card stroke of its own — the simple glow's
+   // white border is the single focus outline (no double line).
+   g.setStroke(dp(2),has?0x00000000:0xffa34a56);
    stop.setBackground(g);};
   paintStop.accept(false);
   stop.setOnFocusChangeListener((x,has)->{
    paintStop.accept(has);
-   if(has)glowOn(x);else glowOff(x);});
+   if(has)glowOn(x,30,true);else glowOff(x);});
   android.graphics.drawable.Drawable stopIcon=
    new android.graphics.drawable.Drawable(){
     public void draw(Canvas c){

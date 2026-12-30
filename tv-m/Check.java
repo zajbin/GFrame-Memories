@@ -53,5 +53,18 @@ class Check{
   .equals(java.util.Arrays.asList("Hello world.","How are you?")));
  ok(KidsBlock.splitSentences("apple").size()==1);
  ok(KidsBlock.splitSentences("  ").isEmpty());
+ // Wake home-first decision (Terry 2026-12-31): inside the
+ // armed boot/wake window launch over stock/app/unknown;
+ // rollback (disabled), expired window, OTA, own package and
+ // installer never launch.
+ ok(WakeHome.decision(true,1000,91000,"com.mitv.tvhome","own",false));
+ ok(WakeHome.decision(true,1000,91000,"","own",false));
+ ok(WakeHome.decision(true,1000,91000,"com.netflix.ninja","own",false));
+ ok(!WakeHome.decision(false,1000,91000,"com.mitv.tvhome","own",false));
+ ok(!WakeHome.decision(true,92000,91000,"com.mitv.tvhome","own",false));
+ ok(!WakeHome.decision(true,1000,91000,"com.mitv.tvhome","own",true));
+ ok(!WakeHome.decision(true,1000,91000,"own","own",false));
+ ok(!WakeHome.decision(true,1000,91000,
+   "com.android.packageinstaller","own",false));
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}

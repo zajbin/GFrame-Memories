@@ -259,6 +259,8 @@ public class IdleService extends AccessibilityService{
   blockReason="connected, waiting idle";
   Log.i(TAG,"connected");
   Kids.bootRestore(this); // default-always + boot foreground recheck
+  WakeHome.register(this); // SCREEN_ON home-first (standby wake)
+  WakeHome.checkMissedWake(this);
   refreshForeground(); // lock an already-front blocked app now
   h.removeCallbacks(check);h.postDelayed(check,500);
  }
@@ -444,13 +446,16 @@ public class IdleService extends AccessibilityService{
   // with BootReceiver's one-shot flag set, is the TV landing on stock
   // - pull GFrameTV up even though no previous app exists yet (the
   // Home watcher below needs a previous app). Main clears the flag.
-  if(homeToggle()&&!otaActive()
-    &&getSharedPreferences("Main",0).getBoolean("boot_home_pending",false)
-    &&SystemClock.elapsedRealtime()<=300000
-    &&(STOCK.contains(now)||(now.equals("android")
-      &&lastEventClass.contains("ResolverActivity")))){
-   homeInterceptCount++;launchMain("boot stock return from "+now);
-   foreground=now;foregroundPkg=now;return;
+  // Home-first window armed by boot or wake-from-standby
+  // (WakeHome): any foreground except our own/installer is
+  // pulled to GFrameTV first, stock launcher included, with
+  // no need to identify it. Main clears the window on arrival.
+  if(WakeHome.pending(this)){
+   if(now.equals(getPackageName()))WakeHome.clear(this);
+   else if(WakeHome.tryLaunch(this,now,"wake/boot event")){
+    homeInterceptCount++;
+    foreground=now;foregroundPkg=now;return;
+   }
   }
   // Wake grace: while the screensaver shows, and for 4s after it wakes,
   // foreground transitions are the screensaver coming/going — never Home.
