@@ -1,7 +1,7 @@
 {
-  "versionName": "3.24",
-  "versionCode": 45,
-  "sha256": "bd3b055d84f39345b50a1516b8e263c54195d9cb6e97cae5449d51777fef6c71",
-  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-m-v3.24/GFrameTV-Memories-M-3.24.apk",
-  "notes": "TV 3.24 bridge release."
+  "versionName": "3.25",
+  "versionCode": 46,
+  "sha256": "59244a99536adf3f9138802ee48ddaef9088b51c225619ff87911d4fcedf4982",
+  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.25/GFrameTV-Memories-3.25.apk",
+  "notes": "TV 3.25."
 }

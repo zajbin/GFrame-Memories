@@ -1,7 +1,7 @@
 {
-  "versionName": "3.24",
-  "versionCode": 52,
-  "sha256": "39c1a811e21c972e30d811c9fa0e50388ce77d8b0e5cc13e809c712ade0dcb34",
-  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/android-v3.24/GFrame-Memories-3.24.apk",
-  "notes": "Android 3.24 bridge release."
+  "versionName": "3.25",
+  "versionCode": 53,
+  "sha256": "5c5c15ff3cdf58a39eb290441ada68993afec5776b1c3c2ef6492c48df83adbe",
+  "url": "https://github.com/zajbin/GFrame-Memories/releases/download/v3.25/GFrame-Memories-3.25.apk",
+  "notes": "Android 3.25."
 }
