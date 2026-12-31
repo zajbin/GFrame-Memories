@@ -1,18 +1,18 @@
 /* GWeb Memories service worker.
    Only the app shell is cached so modern browsers can install GWeb as an app.
    Album HTML, relay responses and Google Photos images are never cached here. */
-var CACHE = 'gweb-shell-v3';
+var CACHE = 'gweb-shell-v4';
 var SHELL = [
   './',
   './index.html',
   './pair.html',
   './pair-lib.js',
   './manifest.webmanifest',
-  './icons/gweb-192-v3.png',
-  './icons/gweb-512-v3.png',
-  './icons/gweb-180-v3.png',
-  './icons/gweb-152-v3.png',
-  './icons/gweb-120-v3.png'
+  './icons/gweb-192-v4.png',
+  './icons/gweb-512-v4.png',
+  './icons/gweb-180-v4.png',
+  './icons/gweb-152-v4.png',
+  './icons/gweb-120-v4.png'
 ];
 
 self.addEventListener('install', function (event) {
