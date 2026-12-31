@@ -25,8 +25,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #capName{color:#39ff14;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
 #lockMsg{position:absolute;left:0;right:0;top:42%;text-align:center;z-index:6;font-size:24px;text-shadow:0 2px 10px #000;display:none;pointer-events:none}
-.panel{position:absolute;left:50%;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin-left:-320px;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
-@media(max-width:700px){.panel{left:3%;margin-left:0}}
+.panel{position:absolute;left:0;right:0;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 auto;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
+
 .brand{text-align:center}.brand h1{font-size:30px;margin:2px 0}.brand p{color:#9aa7b4;margin:2px 0 10px}
 h2{font-size:18px;margin:20px 0 8px}p,li{font-size:16px;line-height:1.45;color:#dde3ea}
 input[type=text],input[type=password]{width:100%;font-size:18px;padding:12px;box-sizing:border-box;border-radius:10px;border:1px solid #445;background:#0d1117;color:#fff}
@@ -118,25 +118,39 @@ var a=$('history').getElementsByTagName('a'),b=$('history').getElementsByTagName
 for(j=0;j<a.length;j++)a[j].onclick=function(ev){ev.preventDefault();var e=history()[this.getAttribute('data-play')];$('album').value=typeof e==='string'?e:e.u;loadAlbum()};
 for(j=0;j<b.length;j++)b[j].onclick=function(){var h=history();h.splice(this.getAttribute('data-del'),1);store('gf_history',JSON.stringify(h));renderHistory()}}
 function validAlbum(u){return /^https:\/\/(photos\.app\.goo\.gl\/|photos\.google\.com\/share\/|goo\.gl\/photos\/)/.test(u)}
-function xhr(url,ok,fail){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=20000;
+function xhr(url,ok,fail,ms){var x=new XMLHttpRequest();x.open('GET',url,true);try{x.timeout=ms||20000}catch(e){}
 x.onreadystatechange=function(){if(x.readyState===4){if(x.status>=200&&x.status<300)ok(x.responseText);else fail()}};
 x.onerror=fail;x.ontimeout=fail;x.send()}
 function parseAlbum(html){
-var title='';var m=html.match(/<title>([^<]*)<\/title>/i);
-if(m)title=m[1].replace(/\s*[-–]\s*Google Photos.*$/i,'').replace(/&amp;/g,'&');
+var title='';var m=html.match(/<title>([^<]*)<\/title>/i)||html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i);
+if(m)title=m[1].replace(/\s*[\u00b7\-\u2013|]\s*(Google Photos|\d{1,2} [A-Z][a-z]{2} \d{4}).*$/,'').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/^\s+|\s+$/g,'');
+if(title.toLowerCase()==='google photos')title='';
 var re=/https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+/g,seen={},out=[];
-html=html.replace(/\\u003d/g,'=').replace(/\\\//g,'/');
-while((m=re.exec(html))!==null){var u=m[0].replace(/=[a-z0-9-]+$/i,'');if(!seen[u]){seen[u]=1;out.push(u)}}
+html=html.replace(/\\u003d/g,'=').replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/&amp;/g,'&');
+while((m=re.exec(html))!==null){var u=m[0];if(u.length>45&&!seen[u]){seen[u]=1;out.push(u)}}
 return{name:title,items:out}}
 function loadAlbum(){var url=$('album').value.replace(/^\s+|\s+$/g,'');
 if(!validAlbum(url)){alert(t('bad'));return}
 store('gf_album',url);status(t('loading'));albumAt=new Date().getTime();
-var proxies=['https://api.allorigins.win/raw?url='+encodeURIComponent(url),'https://corsproxy.io/?url='+encodeURIComponent(url)];
-function attempt(i){if(i>=proxies.length){status(t('fail'));if(!photos.length)showSetup();return}
-xhr(proxies[i],function(html){var r=parseAlbum(html);if(!r.items.length){attempt(i+1);return}
+var enc=encodeURIComponent(url);
+var relays=[
+{name:'corsproxy.link',url:'https://corsproxy.link/?url='+enc,ms:20000},
+{name:'corsproxy.site',url:'https://corsproxy.site/?url='+enc,ms:20000},
+{name:'allorigins',url:'https://api.allorigins.win/raw?url='+enc,ms:30000},
+{name:'allorigins-get',url:'https://api.allorigins.win/get?url='+enc,ms:30000,json:1},
+{name:'codetabs',url:'https://api.codetabs.com/v1/proxy/?quest='+enc,ms:20000}];
+var lastOk=store('gf_relay_ok'),ri;
+for(ri=0;ri<relays.length;ri++)if(relays[ri].name===lastOk&&ri>0){relays.unshift(relays.splice(ri,1)[0]);break}
+function attempt(i){if(i>=relays.length){status(t('fail'));if(!photos.length)showSetup();return}
+status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
+xhr(relays[i].url,function(html){
+if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
+var r=parseAlbum(html);if(!r.items.length){attempt(i+1);return}
+store('gf_relay_ok',relays[i].name);
 photos=r.items;albumName=r.name;saveHistory(url,albumName);
 $('capName').innerHTML=esc(albumName);$('loaded').innerHTML=esc(t('items')+photos.length);
-bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()},function(){attempt(i+1)})}
+bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()},
+function(){attempt(i+1)},relays[i].ms)}
 attempt(0)}
 function refillBag(){bag=[];for(var i=0;i<photos.length;i++)bag.push(i);
 for(var j=bag.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),tmp=bag[j];bag[j]=bag[k];bag[k]=tmp}}

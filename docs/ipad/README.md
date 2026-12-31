@@ -30,3 +30,11 @@ Bản nháp một file `index.html`, JavaScript ES5, không thư viện ngoài. 
 ## Dùng thử
 
 Đưa `index.html` lên GitHub Pages (ví dụ thư mục `docs/ipad/`), mở bằng Safari trên iPad, Chia sẻ → Thêm vào Màn hình chính. Chưa kiểm chứng trên iPad 2 thật.
+
+## Relay CORS (kiểm chứng 31/12/2026 bằng album ví dụ công khai)
+
+Nguyên nhân lỗi “Không đọc được album” trên PC: hai relay cũ đều chết — `api.allorigins.win` trả 408/500/520/522 (timeout ~10–20 giây), `corsproxy.io` trả 401 (nay bắt API key, bản free chỉ cho localhost/dev). Parser không lỗi: đọc HTML trực tiếp thấy đủ ảnh.
+
+Thứ tự relay hiện tại trong `index.html`: `corsproxy.link` → `corsproxy.site` (cả hai kiểm chứng 2 lần: HTTP 200, `Access-Control-Allow-Origin: *`, ~2 giây, parser thấy 40/40 ảnh của album ví dụ) → `allorigins` raw → `allorigins` get (JSON `contents`) → `codetabs`. Relay thành công gần nhất được nhớ (`gf_relay_ok`) và thử đầu tiên lần sau; dòng trạng thái hiện tên relay + thứ tự đang thử. Các relay đã thử và loại: cors.lol/corsfix (bắt key/đăng ký domain), codetabs (521), cors.eu.org (429), whateverorigin (500/trang lạ), corsproxy.org (chuyển sang trang VPN), thingproxy/jsonp.afeld/yacdn/proxy.cors.sh (không kết nối), r.jina.ai (401), Microlink (chỉ lấy được metadata, không trích được danh sách ảnh).
+
+Relay công cộng có thể chết bất cứ lúc nào và thấy link album; muốn chắc chắn lâu dài nên dùng relay riêng (ví dụ Cloudflare Worker của Terry, chỉ cho phép host Google Photos + CORS `*`).
