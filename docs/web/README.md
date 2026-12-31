@@ -6,9 +6,9 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js` + `manifest.webmanifest` 
 
 ## Đã dựng (khả thi)
 
-- Cài đặt giống GFrame: tiêu đề + “Phát triển bởi Terry”, ô link album + ▾ lịch sử 20 album (tên album, ✓ album hiện tại, ✕ xoá), Dán/Xoá, ghi chú chia sẻ, chuyển Tiếng Việt/English, 3 chế độ phát (Chỉ hình / Hình và video ngẫu nhiên / Chỉ video), công tắc Giờ & thời tiết, nút Khóa trình chiếu, Hướng dẫn, Kiểm tra cập nhật, Ủng hộ Terry.
+- Cài đặt giống GFrame: tiêu đề + “Phát triển bởi Terry”, ô link album + ▾ lịch sử 20 album (tên album, ✓ album hiện tại, ✕ xoá), Dán/Xoá (không còn nút Phát), ghi chú chia sẻ, chuyển Tiếng Việt/English, 3 chế độ phát (Chỉ hình / Hình và video ngẫu nhiên / Chỉ video), công tắc Giờ & thời tiết, nút Khóa trình chiếu, Hướng dẫn, Kiểm tra cập nhật, Ủng hộ Terry.
 - Trình chiếu: ảnh ngẫu nhiên không lặp (túi shuffle), 30 giây/ảnh, crossfade 1,1 giây, pan/zoom Ken Burns 6 hướng ngẫu nhiên không lặp hướng liền trước, zoom 2–17% ease-in-out mượt đầu/cuối, ảnh tải theo bề ngang màn hình (1024–1920px) để zoom không mờ, tải trước 3 ảnh, tự đọc lại album mỗi giờ, tự phát album gần nhất khi mở.
-- Thao tác: nút ☰ góc dưới bên phải = cài đặt (nhấn giữ màn hình cũng vào cài đặt), chạm 1 lần = tiếp, chạm đúp = quay lại (có lịch sử quay lại). Không dùng vuốt. Nút ☰ ẩn khi khóa trình chiếu và khi đang mở panel cài đặt/PIN/hướng dẫn/ghép QR.
+- Thao tác: nút ☰ góc dưới bên phải = cài đặt (nhấn giữ màn hình cũng vào cài đặt); nút ✕ góc trên bên phải của menu = lưu mọi cài đặt (album, chế độ phát, Giờ & thời tiết, ngôn ngữ, Worker dự phòng), thoát menu và bắt đầu trình chiếu — link album/Worker sai định dạng thì báo lỗi và ở lại menu; chọn chế độ phát hay album trong lịch sử chỉ chọn, chưa thoát menu, chạm 1 lần = tiếp, chạm đúp = quay lại (có lịch sử quay lại). Không dùng vuốt. Nút ☰ ẩn khi khóa trình chiếu và khi đang mở panel cài đặt/PIN/hướng dẫn/ghép QR.
 - Cụm giờ/ngày/thời tiết/địa điểm góc phải, tự co giãn theo chiều rộng màn hình ngang/dọc, giờ không bị cắt; GPS tối đa mỗi giờ, thời tiết Open-Meteo (mưa phùn ≤0,1 mm hiện Nhiều mây), tên địa điểm lưu cache.
 - Khóa trình chiếu: PIN 4–8 số nhập 2 lần, mã khôi phục 8 ký tự hiện một lần, sai 10 lần tạm khóa 5 phút, đổi/xoá PIN cần PIN hiện tại; khi khóa nút ☰ ẩn, chạm = sau, chạm đúp = trước, nhấn giữ đòi PIN. Hướng dẫn HHMM chỉ ở màn hình đặt PIN, trang Quên PIN chỉ ghi nhập mã khôi phục.
 - Video: thử phát muted/playsinline tối đa 40 giây (chế độ kết hợp sau ≥10 ảnh), lỗi thì quay về ảnh. **Chưa chắc chắn trên trình duyệt cũ như iOS 9** (xem dưới).
@@ -33,7 +33,7 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js` + `manifest.webmanifest` 
 
 ## Dùng thử
 
-Mở https://zajbin.github.io/GFrame-Memories/web/ bằng trình duyệt của bất kỳ thiết bị nào có web (máy tính bảng đời thấp, iOS đời thấp, Android, máy tính, TV có trình duyệt), dán link album là phát. Bấm ⛶ để phóng toàn màn hình; hoặc Cài đặt → **Cài GWeb như ứng dụng** (trình duyệt hiện đại hiện hộp thoại cài; iOS dùng Safari → Chia sẻ → Thêm vào Màn hình chính) rồi mở từ biểu tượng GWeb để không còn thanh địa chỉ. Chưa kiểm chứng trên iPad 2 thật.
+Mở https://zajbin.github.io/GFrame-Memories/web/ bằng trình duyệt của bất kỳ thiết bị nào có web (máy tính bảng đời thấp, iOS đời thấp, Android, máy tính, TV có trình duyệt), dán link album rồi bấm ✕ góc trên bên phải menu để lưu và phát. Bấm ⛶ để phóng toàn màn hình; hoặc Cài đặt → **Cài GWeb như ứng dụng** (trình duyệt hiện đại hiện hộp thoại cài; iOS dùng Safari → Chia sẻ → Thêm vào Màn hình chính) rồi mở từ biểu tượng GWeb để không còn thanh địa chỉ. Chưa kiểm chứng trên iPad 2 thật.
 
 ## Relay CORS (kiểm chứng 31/12/2026 bằng album ví dụ công khai)
 
