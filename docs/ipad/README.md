@@ -38,3 +38,10 @@ Nguyên nhân lỗi “Không đọc được album” trên PC: hai relay cũ �
 Thứ tự relay hiện tại trong `index.html`: `corsproxy.link` → `corsproxy.site` (cả hai kiểm chứng 2 lần: HTTP 200, `Access-Control-Allow-Origin: *`, ~2 giây, parser thấy 40/40 ảnh của album ví dụ) → `allorigins` raw → `allorigins` get (JSON `contents`) → `codetabs`. Relay thành công gần nhất được nhớ (`gf_relay_ok`) và thử đầu tiên lần sau; dòng trạng thái hiện tên relay + thứ tự đang thử. Các relay đã thử và loại: cors.lol/corsfix (bắt key/đăng ký domain), codetabs (521), cors.eu.org (429), whateverorigin (500/trang lạ), corsproxy.org (chuyển sang trang VPN), thingproxy/jsonp.afeld/yacdn/proxy.cors.sh (không kết nối), r.jina.ai (401), Microlink (chỉ lấy được metadata, không trích được danh sách ảnh).
 
 Relay công cộng có thể chết bất cứ lúc nào và thấy link album; muốn chắc chắn lâu dài nên dùng relay riêng (ví dụ Cloudflare Worker của Terry, chỉ cho phép host Google Photos + CORS `*`).
+
+## Hai phương án relay (31/12/2026)
+
+1. **Mặc định — relay công cộng miễn phí** (`corsproxy.link` → `corsproxy.site` → allorigins → codetabs): ưu tiên free, không tốn quota của ai. Nhược: có thể chậm/chết, thấy link album.
+2. **Dự phòng — Cloudflare Worker riêng của từng nhà** (`relay-worker/worker.js`): chỉ chạy khi toàn bộ relay công cộng thất bại, nên gần như không tốn quota Cloudflare miễn phí. Nếu relay công cộng vừa chết trong 6 giờ qua, trang thử Worker trước để khỏi chờ timeout; sau 6 giờ lại ưu tiên relay công cộng.
+
+Ghép nối ngay trong trang: Cài đặt → “Relay dự phòng (Cloudflare Worker riêng)” → **Hướng dẫn tạo Worker** (5 bước chi tiết VI/EN, kèm ô code để sao chép) → dán địa chỉ `https://…workers.dev` + `DEVICE_TOKEN` → **Lưu & kiểm tra** (trang gọi `/health` kèm header `X-GFrame-Token` trước khi lưu). Worker chỉ cho phép host album Google Photos, bắt buộc token ≥16 ký tự (so sánh hằng-thời-gian), giới hạn mềm 30 lượt/phút/IP, timeout 15 giây, trần 10 MB. Token lưu localStorage trên thiết bị. Mỗi nhà tự tạo Worker riêng, không dùng chung.
