@@ -1,4 +1,4 @@
-/* GFrame Web iPad - reverse QR pairing library (ES5, iOS 9).
+/* GFrame Web - reverse QR pairing library (ES5, old browsers incl. iOS 9).
    QR encoder: byte mode, ECC M, versions 1-10, mask chosen by simple
    penalty; tables/formulas follow QR spec (cf. Nayuki qrcodegen, MIT).
    Crypto: XSalsa20-Poly1305 secretbox + SHA-256 key derivation,

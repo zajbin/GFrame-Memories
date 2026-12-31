@@ -1,6 +1,8 @@
-# GFrame Memories Web — iPad 2 / iOS 9
+# GFrame Memories Web — chạy trên trình duyệt, mọi thiết bị có web
 
-Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không thư viện ngoài (QR/mã hoá/MQTT tự viết trong `pair-lib.js`). Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng Safari iOS 9.
+GFrame Web không phải app riêng cho một máy nào: nó chạy ngay trên trình duyệt của **mọi thiết bị có web** — máy tính bảng đời thấp, iPad/iPhone iOS đời thấp (kể cả iPad 2 / iOS 9), điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app: mở link, dán link album là trình chiếu.
+
+Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không thư viện ngoài (QR/mã hoá/MQTT tự viết trong `pair-lib.js`) để trình duyệt cũ cũng chạy được. Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng của trình duyệt; thiết bị càng cũ thì các giới hạn ở bảng dưới càng rõ.
 
 ## Đã dựng (khả thi)
 
@@ -9,27 +11,27 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không t
 - Thao tác: chạm/vuốt trái = tiếp, chạm đúp/vuốt phải = quay lại (có lịch sử quay lại), nhấn giữ = cài đặt.
 - Cụm giờ/ngày/thời tiết/địa điểm góc phải, tự co giãn theo chiều rộng màn hình ngang/dọc, giờ không bị cắt; GPS tối đa mỗi giờ, thời tiết Open-Meteo (mưa phùn ≤0,1 mm hiện Nhiều mây), tên địa điểm lưu cache.
 - Khóa trình chiếu: PIN 4–8 số nhập 2 lần, mã khôi phục 8 ký tự hiện một lần, sai 10 lần tạm khóa 5 phút, đổi/xoá PIN cần PIN hiện tại; khi khóa vuốt bị bỏ qua, chạm = sau, chạm đúp = trước, nhấn giữ đòi PIN. Hướng dẫn HHMM chỉ ở màn hình đặt PIN, trang Quên PIN chỉ ghi nhập mã khôi phục.
-- Video: thử phát muted/playsinline tối đa 40 giây (chế độ kết hợp sau ≥10 ảnh), lỗi thì quay về ảnh. **Chưa chắc chắn trên iOS 9** (xem dưới).
+- Video: thử phát muted/playsinline tối đa 40 giây (chế độ kết hợp sau ≥10 ảnh), lỗi thì quay về ảnh. **Chưa chắc chắn trên trình duyệt cũ như iOS 9** (xem dưới).
 
-## Không khả thi trên iPad 2 / Safari iOS 9 — cần Terry nghĩ cách khác
+## Giới hạn của bản web (rõ nhất trên thiết bị/trình duyệt cũ như iPad 2 / iOS 9)
 
 | Chức năng GFrame | Vì sao không làm được | Cách thay thế hiện tại |
 |---|---|---|
-| Chặn vuốt/nút Home tuyệt đối (ghim màn hình Android) | Trang web không chặn được nút Home/đa nhiệm của iOS | Guided Access của iOS (hướng dẫn trong app): bấm Home 3 lần |
-| Tự giữ màn hình luôn sáng | iOS 9 không có Wake Lock cho web | Cài đặt → Tự động khóa = Không bao giờ |
-| Quét QR ghép album bằng camera iPad | Safari iOS 9 không có camera API (getUserMedia) | Ghép QR ngược: iPad hiện QR, điện thoại quét và gửi (xem dưới) |
+| Chặn vuốt/nút Home tuyệt đối (ghim màn hình Android) | Trang web không chặn được nút Home/đa nhiệm của hệ điều hành | iOS: Guided Access (bấm Home 3 lần); Android: Ghim màn hình; máy tính/TV: toàn màn hình trình duyệt |
+| Tự giữ màn hình luôn sáng | Trình duyệt cũ (iOS 9) không có Wake Lock cho web | Đặt tự động khóa màn hình = Không bao giờ / tắt trình tiết kiệm màn hình |
+| Quét QR ghép album bằng camera của thiết bị | Trình duyệt cũ (Safari iOS 9) không có camera API (getUserMedia) | Ghép QR ngược: thiết bị hiện QR, điện thoại quét và gửi (xem dưới) |
 | Đọc toàn bộ album lớn (phân trang) | CORS: phải đọc HTML qua relay công cộng, chỉ lấy ảnh ở trang đầu; relay có thể chậm/chết và thấy link album | Chỉ dùng link sẵn sàng chia sẻ; muốn chắc chắn cần server relay riêng |
 | Caption ngày chụp + địa điểm từng ảnh | Ngày lấy từ dữ liệu cấu trúc album (ds:1, như bản Android/TV); địa điểm đọc GPS EXIF từ 64 KB đầu file gốc rồi tra tên qua Nominatim (cache theo toạ độ) | Không có ngày/GPS hoặc lỗi mạng/CORS thì ẩn dòng đó; không hiện tên album/trạng thái relay trên ảnh. Video không đọc GPS |
-| Video chắc chắn phát tự động tắt tiếng, cắt 40 giây, cache 3 clip | iOS 9 thường đòi chạm để phát video, không hỗ trợ autoplay muted (iOS 10+ mới có); URL video Google không ổn định; bộ nhớ iPad 2 chỉ 512 MB | Thử phát, lỗi thì về ảnh; chế độ Chỉ hình là chính |
-| Cache 10 ảnh + 3 video bền vững, chạy nền | localStorage ~5 MB, không có Service Worker trên iOS 9, tab nền bị đóng băng | Tải trước 3 ảnh trong RAM; mở lại tự phát tiếp |
+| Video chắc chắn phát tự động tắt tiếng, cắt 40 giây, cache 3 clip | Trình duyệt cũ (iOS 9) thường đòi chạm để phát video, không hỗ trợ autoplay muted (iOS 10+ mới có); URL video Google không ổn định; máy đời thấp RAM ít (iPad 2 chỉ 512 MB) | Thử phát, lỗi thì về ảnh; chế độ Chỉ hình là chính |
+| Cache 10 ảnh + 3 video bền vững, chạy nền | localStorage ~5 MB, trình duyệt cũ không có Service Worker, tab nền bị đóng băng | Tải trước 3 ảnh trong RAM; mở lại tự phát tiếp |
 | OTA/tự cập nhật, kiểm tra phiên bản | Web không cài APK; trang tự mới khi tải lại | Link Kiểm tra cập nhật mở trang GFrame |
-| Bảo mật PIN mạnh (Keystore, hash chuẩn) | Web chỉ lưu localStorage, ai mở được máy/trang đều đọc được hash; không có Secure Enclave cho web | Hash lặp + salt + tạm khóa; khóa thật dựa vào Guided Access + mật mã máy |
-| Nhận diện khuôn mặt/zoom mặt, địa danh lân cận chi tiết | Cần xử lý ảnh/metadata nặng, iPad 2 không kham nổi | Pan/zoom đều |
-| Chạy 24/24 như khung ảnh chuyên dụng | Safari có thể bị iOS giết khi hết RAM, pin/màn hình iPad 2 đã cũ | Cắm sạc, Guided Access, Tự động khóa = Không bao giờ |
+| Bảo mật PIN mạnh (Keystore, hash chuẩn) | Web chỉ lưu localStorage, ai mở được máy/trang đều đọc được hash; không có Secure Enclave/Keystore cho web | Hash lặp + salt + tạm khóa; khóa thật dựa vào Guided Access/Ghim màn hình + mật mã máy |
+| Nhận diện khuôn mặt/zoom mặt, địa danh lân cận chi tiết | Cần xử lý ảnh/metadata nặng, thiết bị đời thấp không kham nổi | Pan/zoom đều |
+| Chạy 24/24 như khung ảnh chuyên dụng | Trình duyệt có thể bị hệ điều hành giết khi hết RAM, pin/màn hình máy cũ đã yếu | Cắm sạc, Guided Access/Ghim màn hình, tự động khóa = Không bao giờ |
 
 ## Dùng thử
 
-Đưa `index.html` lên GitHub Pages (ví dụ thư mục `docs/web/`), mở bằng Safari trên iPad, Chia sẻ → Thêm vào Màn hình chính. Chưa kiểm chứng trên iPad 2 thật.
+Mở https://zajbin.github.io/GFrame-Memories/web/ bằng trình duyệt của bất kỳ thiết bị nào có web (máy tính bảng đời thấp, iOS đời thấp, Android, máy tính, TV có trình duyệt), dán link album là phát. Nếu máy hỗ trợ, thêm vào Màn hình chính để chạy toàn màn hình. Chưa kiểm chứng trên iPad 2 thật.
 
 ## Relay CORS (kiểm chứng 31/12/2026 bằng album ví dụ công khai)
 
@@ -46,25 +48,25 @@ Relay công cộng có thể chết bất cứ lúc nào và thấy link album; 
 
 Ghép nối ngay trong trang: Cài đặt → “Relay dự phòng (Cloudflare Worker riêng)” → **Hướng dẫn tạo Worker** (5 bước chi tiết VI/EN, kèm ô code để sao chép) → dán địa chỉ `https://…workers.dev` + `DEVICE_TOKEN` → **Lưu & kiểm tra** (trang gọi `/health` kèm header `X-GFrame-Token` trước khi lưu). Worker chỉ cho phép host album Google Photos, bắt buộc token ≥16 ký tự (so sánh hằng-thời-gian), giới hạn mềm 30 lượt/phút/IP, timeout 15 giây, trần 10 MB. Token lưu localStorage trên thiết bị. Mỗi nhà tự tạo Worker riêng, không dùng chung.
 
-## Ghép nối QR ngược (đã triển khai trong bản nháp, chưa test iPad thật)
+## Ghép nối QR ngược (đã triển khai trong bản nháp, chưa test máy thật)
 
-Cài đặt → **Ghép bằng điện thoại (quét QR)** → iPad hiện QR + đếm ngược 5 phút →
+Cài đặt → **Ghép bằng điện thoại (quét QR)** → thiết bị hiện QR + đếm ngược 5 phút →
 điện thoại quét mở `pair.html`, dán link album và/hoặc địa chỉ Worker +
 `DEVICE_TOKEN` → Gửi. Dữ liệu mã hoá đầu-cuối XSalsa20-Poly1305 (khoá nằm
 trong QR, fragment `#` không gửi lên GitHub Pages), truyền qua MQTT công cộng
 WSS (EMQX → HiveMQ → Mosquitto, broker nào nối được thì QR ghi broker đó để
 điện thoại dùng đúng broker), publish retained + ack mã hoá + xoá retained.
-iPad hiện màn hình xác nhận (album, host Worker, token che `••••1234`) rồi mới
+Thiết bị hiện màn hình xác nhận (album, host Worker, token che `••••1234`) rồi mới
 lưu `gf_album`/`gf_worker_url`/`gf_worker_token` và tải album. Không cần cùng
 Wi-Fi, không tốn quota Cloudflare. QR là mật khẩu tạm 5 phút, dùng một lần.
 
-Rủi ro chưa kiểm chứng: chứng chỉ TLS của broker WSS trên iOS 9.3.5 có thể bị
-Safari từ chối — phải test thật trên iPad 2; nếu cả 3 broker lỗi thì cần
+Rủi ro chưa kiểm chứng: chứng chỉ TLS của broker WSS trên trình duyệt cũ
+(iOS 9.3.5) có thể bị Safari từ chối — phải test thật trên máy cũ; nếu cả 3 broker lỗi thì cần
 Worker ghép nối dùng chung làm hộp thư (chỉ lưu bản mã). Broker công cộng
 không cam kết uptime; topic công khai nhưng chỉ lộ bản mã.
 
 Kiểm chứng tại máy: SHA-256 vector `abc`, Poly1305 RFC 8439 vector + đối
 chiếu 0–256 byte với bản tham chiếu, seal/unseal + sửa gói/sai khoá bị loại,
 QR giải mã ngược + syndrome Reed-Solomon = 0 ở version 1/7/10, luồng MQTT
-giả lập iPad↔điện thoại (spam bị bỏ, ack, xoá retained) PASS, HTTP local 200
+giả lập thiết bị↔điện thoại (spam bị bỏ, ack, xoá retained) PASS, HTTP local 200
 cả 3 file, không arrow/`let`/`const`/`fetch`/template string.
