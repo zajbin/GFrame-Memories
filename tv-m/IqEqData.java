@@ -95,7 +95,8 @@ final class IqEqData{
   in.close();return out.toByteArray();
  }
  // Strict validation: schema v1, IQ/EQ only, age 4-18,
- // exactly 3 distinct wrong options, concept+source+license
+ // 3-5 distinct wrong options (4-5 feed yellow/red
+ // 5/6-answer variants), concept+source+license
  // required on every row so unattributed items never enter.
  static void parse(String body,List<String[]> iq,
                    List<String[]> eq)throws Exception{
@@ -121,14 +122,16 @@ final class IqEqData{
       ||!seen.add(concept))
     throw new IOException("row");
    JSONArray w=q.getJSONArray("wrong");
-   if(w.length()!=3)throw new IOException("wrong");
-   String[] row=new String[8];
+   if(w.length()<3||w.length()>5)throw new IOException("wrong");
+   String[] row=new String[10];
+   java.util.Arrays.fill(row,"");
    row[0]=String.valueOf(age);row[1]=text;row[2]=ok;
    Set<String> opts=new HashSet<>();opts.add(ok.toLowerCase());
-   for(int j=0;j<3;j++){
-    row[3+j]=w.getString(j).trim();
-    if(row[3+j].isEmpty()||row[3+j].length()>160
-       ||!opts.add(row[3+j].toLowerCase()))
+   for(int j=0;j<w.length();j++){
+    row[j<3?3+j:8+(j-3)]=w.getString(j).trim();
+    String opt=row[j<3?3+j:8+(j-3)];
+    if(opt.isEmpty()||opt.length()>160
+       ||!opts.add(opt.toLowerCase()))
      throw new IOException("option");
    }
    row[6]=concept;row[7]=why;

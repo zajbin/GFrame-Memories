@@ -106,12 +106,14 @@ final class PairServerTv implements Closeable{
  private String page(boolean error){
   if(aiPair)return (error?(vi?"Địa chỉ Worker hoặc mã ghép nối không hợp lệ. Địa chỉ phải bắt đầu https:// và mã dài ít nhất 16 ký tự."
     :"Invalid Worker URL or pairing token. URL must start https:// and token be at least 16 characters."):"")
-   +"<form method=post><label>Cloudflare Worker URL<input required maxlength=300 name=endpoint "
+   +"<p>"+(vi?"QR 2 · Ghép với TV. Chưa có code Worker? Mở <a href='https://github.com/zajbin/GFrame-Memories/blob/main/iqeq-data/ai-proxy/worker.js'>worker.js trên GitHub</a> để sao chép."
+    :"QR 2 · Pair with TV. Need the Worker code? Open <a href='https://github.com/zajbin/GFrame-Memories/blob/main/iqeq-data/ai-proxy/worker.js'>worker.js on GitHub</a> to copy it.")+"</p>"
+   +"<form method=post><label>"+(vi?"Đường dẫn Cloudflare Worker":"Cloudflare Worker URL")+"<input required maxlength=300 name=endpoint "
    +"placeholder='https://gframetv-ai.…workers.dev' autocomplete=off autocapitalize=off spellcheck=false></label>"
-   +"<label>"+(vi?"Mã ghép nối (DEVICE_TOKEN)":"Pairing token (DEVICE_TOKEN)")
+   +"<label>"+(vi?"Mật khẩu ghép nối (DEVICE_TOKEN)":"Pairing password (DEVICE_TOKEN)")
    +"<input required minlength=16 maxlength=200 type=password name=token autocomplete=off></label>"
-   +"<p>"+(vi?"Gửi trực tiếp qua Wi-Fi nhà bạn, chỉ lưu mã hoá trên TV. Không nhập API key của nhà cung cấp AI."
-    :"Sent over your local Wi-Fi and stored encrypted on the TV. Never enter an AI provider API key.")+"</p>"
+   +"<p>"+(vi?"TV sẽ kiểm tra Worker trước, thành công mới lưu mã hoá. Gửi trực tiếp qua Wi-Fi nhà bạn. Không nhập API key của nhà cung cấp AI."
+    :"The TV checks the Worker first and only saves encrypted after success. Sent over your local Wi-Fi. Never enter an AI provider API key.")+"</p>"
    +"<button>"+(vi?"Ghép nối với TV":"Pair with TV")+"</button></form>";
   return (error?(vi?"Liên kết không hợp lệ. Hãy dán link chia sẻ album Google Photos."
     :"Invalid link. Paste a Google Photos shared album link."):"")
@@ -125,7 +127,7 @@ final class PairServerTv implements Closeable{
   byte[] content=("<!doctype html><meta charset=utf-8>"
    +"<meta name=viewport content='width=device-width,initial-scale=1'><title>GFrameTV Memories</title>"
    +"<style>body{font:17px system-ui;color:white;background:#050807;max-width:420px;margin:12vh auto;padding:24px}"
-   +"h2{color:#00f4ff}p{color:#bbcccf}input,button{width:100%;box-sizing:border-box;padding:16px;border:0;"
+   +"h2{color:#00f4ff}p{color:#bbcccf}a{color:#aeff62}input,button{width:100%;box-sizing:border-box;padding:16px;border:0;"
    +"border-radius:16px;font:inherit;margin:12px 0}button{background:linear-gradient(90deg,#aeff62,#00f4ff);"
    +"font-weight:bold;color:#032d34}</style><h2>GFrameTV Memories</h2>"+html).getBytes(StandardCharsets.UTF_8);
   OutputStream out=s.getOutputStream();

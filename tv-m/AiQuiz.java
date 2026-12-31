@@ -27,9 +27,58 @@ final class AiQuiz{
  // token only; provider keys stay as proxy/VPS secrets.
  static boolean configure(Context c,String endpoint,String deviceToken){
   if(!AiEnglish.configure(c,endpoint,deviceToken))return false;
-  p(c).edit().putBoolean("ai_quiz_enabled",true).commit();return true;}
+  // Clear the 6h fetch throttle so a fresh pairing fetches
+  // its first AI batch immediately instead of waiting.
+  p(c).edit().putBoolean("ai_quiz_enabled",true)
+   .remove("ai_quiz_checked").putString("ai_quiz_status","paired")
+   .remove("ai_quiz_error").commit();return true;}
  static void disable(Context c){cancel();
-  p(c).edit().putBoolean("ai_quiz_enabled",false).commit();}
+  p(c).edit().putBoolean("ai_quiz_enabled",false)
+   .putString("ai_quiz_status","off").commit();}
+ // Parent-visible diagnostics (no token/endpoint shown):
+ // last fetch outcome, cached/unused counts, last AI use.
+ static void noteStatus(Context c,String status,String error){
+  SharedPreferences.Editor e=p(c).edit()
+   .putString("ai_quiz_status",status);
+  if(error==null)e.remove("ai_quiz_error");
+  else e.putString("ai_quiz_error",error);
+  e.commit();}
+ static void noteServed(Context c,String subj){
+  p(c).edit().putLong("ai_quiz_last_used",System.currentTimeMillis())
+   .putString("ai_quiz_last_used_subject",subj)
+   .putInt("ai_quiz_used_count",
+    p(c).getInt("ai_quiz_used_count",0)+1).commit();}
+ static String fmtTime(long t){
+  if(t<=0)return "-";
+  return new java.text.SimpleDateFormat("dd/MM HH:mm",Locale.US)
+   .format(new Date(t));}
+ static String diagnosticText(Context c,boolean vi){
+  loadCached(c);SharedPreferences q=p(c);
+  int cached=rows("IQ").size()+rows("EQ").size();
+  int unused=unused(c,"IQ")+unused(c,"EQ");
+  String st=q.getString("ai_quiz_status",
+   enabled(c)?"paired":"off");
+  String err=q.getString("ai_quiz_error","");
+  String status;
+  if(!enabled(c))status=vi?"chưa ghép nối / đang tắt":"not paired / off";
+  else if("ok".equals(st))status=vi?"tải thành công":"fetch OK";
+  else if("fetching".equals(st))status=vi?"đang tải câu AI":"fetching AI questions";
+  else if("paired".equals(st))status=vi?"đã ghép nối, chờ tải câu đầu tiên":"paired, waiting for first fetch";
+  else if("waiting".equals(st))status=vi?"đã có đủ câu trong bộ nhớ, chờ lượt tải sau":"cache sufficient, waiting for next fetch";
+  else if("quota".equals(st))status=vi?"hết hạn mức hôm nay / bị giới hạn (429)":"daily quota / rate limit (429)";
+  else if("auth".equals(st))status=vi?"Worker từ chối mã ghép nối (401/403) - kiểm tra DEVICE_TOKEN":"Worker rejected pairing code (401/403) - check DEVICE_TOKEN";
+  else if("error".equals(st))status=(vi?"lỗi tải: ":"fetch error: ")+err;
+  else status=st;
+  long fetch=q.getLong("ai_quiz_last_fetch",0);
+  long used=q.getLong("ai_quiz_last_used",0);
+  String usedSubj=q.getString("ai_quiz_last_used_subject","");
+  return (vi?"Trạng thái AI: ":"AI status: ")+status
+   +(vi?" · câu AI trong máy: ":" · AI questions on TV: ")
+   +cached+(vi?" (chưa dùng ":" (unused ")+unused+")"
+   +(vi?" · tải gần nhất: ":" · last fetch: ")+fmtTime(fetch)
+   +(vi?" · câu AI gần nhất: ":" · last AI question: ")
+   +(used>0?fmtTime(used)+(usedSubj.isEmpty()?"":" ("+usedSubj+")")
+     :(vi?"chưa xuất hiện":"none yet"));}
  static void cancel(){generation++;HttpURLConnection c=active;active=null;
   if(c!=null)c.disconnect();}
  static boolean subjectOk(String s){
@@ -66,7 +115,7 @@ final class AiQuiz{
   if(!cache.isEmpty())return;
   try{File f=cacheFile(c);if(!f.exists()||f.length()>2*1024*1024)return;
    cache=parse(new String(readAll(f),"UTF-8"),null);
-  }catch(Exception ignored){}}
+  }catch(Exception e){noteStatus(c,"error","cache");}}
  static byte[] readAll(File f)throws Exception{
   ByteArrayOutputStream o=new ByteArrayOutputStream();
   InputStream in=new FileInputStream(f);byte[] b=new byte[8192];int n;
@@ -82,15 +131,21 @@ final class AiQuiz{
  static void checkAsync(final Context ctx){
   final Context c=ctx.getApplicationContext();loadCached(c);
   if(!enabled(c)||busy)return;
+  // Record the attempt time up front so the parent status
+  // line shows a fetch was tried even when it fails.
+  p(c).edit().putLong("ai_quiz_last_fetch",
+   System.currentTimeMillis()).commit();
   SharedPreferences q=p(c);long now=System.currentTimeMillis();
   if(now-q.getLong("ai_quiz_checked",0)<6*3600*1000L)return;
   String day=new java.text.SimpleDateFormat("yyyyMMdd",Locale.US)
    .format(new Date(now));
   int today=day.equals(q.getString("ai_quiz_day",""))
    ?q.getInt("ai_quiz_today",0):0;
-  if(today>=4)return;
+  if(today>=4){noteStatus(c,"quota",null);return;}
   if(unused(c,"IQ")>=8&&unused(c,"EQ")>=8
-     &&now-q.getLong("ai_quiz_checked",0)<7*24*3600*1000L)return;
+     &&now-q.getLong("ai_quiz_checked",0)<7*24*3600*1000L){
+   noteStatus(c,"waiting",null);return;}
+  noteStatus(c,"fetching",null);
   busy=true;final int gen=generation;final int todayF=today;
   final String dayF=day;
   new Thread(()->{
@@ -113,7 +168,7 @@ final class AiQuiz{
       if(id.startsWith("ai-"))avoid.put(hash(id));
      o.put("avoid_concept_hashes",avoid);subs.put(o);}
     req.put("subjects",subs);
-    req.put("rules","Original Vietnamese questions only; no copied tests, no personal data, no medical/psychological diagnosis or IQ/EQ score claims. JSON only.");
+    req.put("rules","Original Vietnamese questions only; no copied tests, no personal data, no medical/psychological diagnosis or IQ/EQ score claims. Each question: exactly 5 distinct plausible wrong options (for harder 5/6-answer variants). JSON only.");
     JSONObject r=post(c,req,gen);
     Map<String,List<String[]>> got=parse(r.toString(),want);
     if(got.isEmpty()||gen!=generation)throw new IOException("empty");
@@ -135,7 +190,10 @@ final class AiQuiz{
       JSONObject o=new JSONObject();o.put("subject",e.getKey());
       o.put("age",Integer.parseInt(row[0]));o.put("question",row[1]);
       o.put("correct",row[2]);JSONArray w=new JSONArray();
-      w.put(row[3]);w.put(row[4]);w.put(row[5]);o.put("wrong",w);
+      w.put(row[3]);w.put(row[4]);w.put(row[5]);
+      if(row.length>8&&!row[8].isEmpty())w.put(row[8]);
+      if(row.length>9&&!row[9].isEmpty())w.put(row[9]);
+      o.put("wrong",w);
       o.put("concept",row[6]);o.put("why",row.length>7?row[7]:"");
       o.put("source","AI-generated original");
       o.put("license","original-generated");qs.put(o);}
@@ -148,9 +206,17 @@ final class AiQuiz{
     cache=merged;
     q.edit().putLong("ai_quiz_checked",System.currentTimeMillis())
      .putString("ai_quiz_day",dayF).putInt("ai_quiz_today",todayF+1)
+     .putString("ai_quiz_status","ok").remove("ai_quiz_error")
      .commit();
-   }catch(Exception ignored){
-    // Offline/open pack fallback; retry next foreground window.
+   }catch(Exception e){
+    // Offline/open pack fallback; retry next foreground
+    // window. Record why, for the parent status line.
+    if(gen==generation){
+     String m=String.valueOf(e.getMessage());
+     if(m.contains("HTTP 401")||m.contains("HTTP 403"))
+      noteStatus(c,"auth",m);
+     else if(m.contains("HTTP 429"))noteStatus(c,"quota",m);
+     else noteStatus(c,"error",m.length()>60?m.substring(0,60):m);}
    }finally{busy=false;}
   },"ai-quiz").start();}
  static int unused(Context c,String subj){
@@ -235,13 +301,17 @@ final class AiQuiz{
       &&Math.abs(age-want.get(subj))>1.5)
     throw new IOException("level");
    JSONArray w=q.getJSONArray("wrong");
-   if(w.length()!=3)throw new IOException("wrong");
-   String[] row=new String[8];
+   // 3 wrong = white; 4-5 wrong feed yellow/red variants.
+   if(w.length()<3||w.length()>5)throw new IOException("wrong");
+   String[] row=new String[10];
+   java.util.Arrays.fill(row,"");
    row[0]=String.valueOf(age);row[1]=text;row[2]=ok;
    Set<String> opts=new HashSet<>();opts.add(ok.toLowerCase());
-   for(int j=0;j<3;j++){row[3+j]=w.getString(j).trim();
-    if(row[3+j].isEmpty()||row[3+j].length()>160
-       ||!opts.add(row[3+j].toLowerCase()))
+   for(int j=0;j<w.length();j++){
+    row[j<3?3+j:8+(j-3)]=w.getString(j).trim();
+    String opt=row[j<3?3+j:8+(j-3)];
+    if(opt.isEmpty()||opt.length()>160
+       ||!opts.add(opt.toLowerCase()))
      throw new IOException("option");}
    row[6]=concept;row[7]=why;
    if(!out.containsKey(subj))out.put(subj,new ArrayList<String[]>());

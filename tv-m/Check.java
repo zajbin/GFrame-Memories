@@ -53,6 +53,9 @@ class Check{
   .equals(java.util.Arrays.asList("Hello world.","How are you?")));
  ok(KidsBlock.splitSentences("apple").size()==1);
  ok(KidsBlock.splitSentences("  ").isEmpty());
+ // Listening start delay (Terry 2026-12-31): first sound
+ // waits 1s so the start is not clipped.
+ ok(KidsBlock.ENG_AUDIO_START_DELAY_MS==1000);
  // Wake home-first decision (Terry 2026-12-31): inside the
  // armed boot/wake window launch over stock/app/unknown;
  // rollback (disabled), expired window, OTA, own package and
@@ -96,6 +99,14 @@ class Check{
  ok(AiQuiz.pairValueOk("https://x.workers.dev\t1234567890abcdef"));
  ok(!AiQuiz.pairValueOk("http://x.workers.dev\t1234567890abcdef"));
  ok(!AiQuiz.pairValueOk("https://x.workers.dev\tshort"));
+ // AI setup QR 1 must open Terry's exact GitHub worker.js page.
+ ok(Main.AI_WORKER_CODE_URL.equals(
+  "https://github.com/zajbin/GFrame-Memories/blob/main/iqeq-data/ai-proxy/worker.js"));
+ // AI badge flag: ai-* concept identities are AI, bank
+ // concepts are not (snapshot round-trip keeps the flag).
+ ok(KidsQuiz.aiFromId("IQ|ai-test-1"));
+ ok(!KidsQuiz.aiFromId("EQ|eq:share"));
+ ok(!KidsQuiz.aiFromId(""));
  // Quiz history rules (Terry 2026-12-31): stop at 5 wrong,
  // wrong repeats due after exactly 20 more answered questions,
  // math identity canonicalises commutative operands.
@@ -112,5 +123,38 @@ class Check{
   new String[]{"cat","dog","bird","fish"},0);
  eq2.english=true;eq2.kind="choice";
  ok(!KidsQuiz.identity(eq1).equals(KidsQuiz.identity(eq2)));
+ // Gamification: tiers, rewards, Lucky Star payout, rolls.
+ ok(KidsQuiz.reward(0)==1&&KidsQuiz.reward(1)==2
+  &&KidsQuiz.reward(2)==3);
+ ok(KidsQuiz.optionCount(0)==4&&KidsQuiz.optionCount(1)==5
+  &&KidsQuiz.optionCount(2)==6);
+ ok(KidsQuiz.payout(0,true,true)==2&&KidsQuiz.payout(0,false,true)==-1);
+ ok(KidsQuiz.payout(1,true,true)==4&&KidsQuiz.payout(1,false,true)==-2);
+ ok(KidsQuiz.payout(2,true,true)==6&&KidsQuiz.payout(2,false,true)==-3);
+ ok(KidsQuiz.payout(1,true,false)==2&&KidsQuiz.payout(2,false,false)==0);
+ // Lucky Star supply: fresh app-process start grants 1;
+ // reopening in same process does not refill a spent star;
+ // only a run ending at 5 wrong regains exactly one use;
+ // never stacks; voluntary stop grants none.
+ ok(KidsQuiz.clampStars(-1)==0&&KidsQuiz.clampStars(9)==1);
+ ok(KidsQuiz.starsAtProcessStart(0,true)==1);
+ ok(KidsQuiz.starsAtProcessStart(1,true)==1);
+ ok(KidsQuiz.starsAtProcessStart(0,false)==0);
+ ok(KidsQuiz.starsAtProcessStart(1,false)==1);
+ ok(KidsQuiz.starsAfterRunEnd(0,true)==1);
+ ok(KidsQuiz.starsAfterRunEnd(0,false)==0);
+ ok(KidsQuiz.starsAfterRunEnd(1,false)==1);
+ ok(KidsQuiz.starsAfterRunEnd(1,true)==1);
+ int reds=0,yellows=0;
+ for(int i=0;i<27;i++){int t=KidsQuiz.tierForRoll(i);
+  if(t==2)reds++;else if(t==1)yellows++;}
+ ok(reds==1&&yellows==3);
+ KidsQuiz.Q nq=new KidsQuiz.Q("Toán","6 × 7 = ?",
+  new String[]{"42","36","40","48"},0);
+ ok(KidsQuiz.expandOptions(nq,2)&&nq.opts.length==6
+  &&nq.opts[nq.ok].equals("42")&&nq.tier==2);
+ java.util.Set<String> uniq=new java.util.HashSet<>(
+  java.util.Arrays.asList(nq.opts));
+ ok(uniq.size()==6);
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}

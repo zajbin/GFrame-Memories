@@ -34,12 +34,108 @@ final class KidsQuiz{
  static final int WRONG_LIMIT=5;
  static final int REPEAT_AFTER=20;
  static long dueAfterAnswered(long seq){return seq+REPEAT_AFTER;}
+ static int reward(int tier){return tier+1;}
+ static int optionCount(int tier){return 4+tier;}
+ // Lucky Star payout: bet doubles the reward when correct,
+ // subtracts half the base reward when wrong (white +2/-1,
+ // yellow +4/-2, red +6/-3). No bet: +reward / 0.
+ static int payout(int tier,boolean correct,boolean bet){
+  if(correct)return reward(tier)*(bet?2:1);
+  return bet?-reward(tier):0;}
+ // Lucky Star supply (Terry 2026-12-31 corrections): one
+ // star is available when a fresh app process first reaches
+ // Home or the quiz (normally TV boot / first app open), and
+ // after it is spent it is regained only when a run ends by
+ // reaching 5 wrong. No earn-by-correct; voluntary stop
+ // grants none. At most one star/use is ever stored: every
+ // grant replenishes it to 1, never stacks. The static flag
+ // below lives only for this Android process, so reopening
+ // Settings or the quiz in the same process cannot refill a
+ // spent star; process death / TV reboot resets it.
+ static final int STAR_MAX=1;
+ static int clampStars(int n){return Math.max(0,Math.min(STAR_MAX,n));}
+ static int starsAtProcessStart(int stars,boolean firstStart){
+  return firstStart?STAR_MAX:clampStars(stars);}
+ static int starsAfterRunEnd(int stars,boolean endedByFiveWrong){
+  return clampStars(stars+(endedByFiveWrong?1:0));}
+ private static volatile boolean starProcessStartDone;
+ static synchronized int ensureStarAtProcessStart(Context c){
+  SharedPreferences p=Kids.p(c);
+  int stars=clampStars(p.getInt("kids_quiz_stars_v2",0));
+  if(starProcessStartDone)return stars;
+  starProcessStartDone=true;
+  stars=starsAtProcessStart(stars,true);
+  p.edit().putInt("kids_quiz_stars_v2",stars).commit();
+  return stars;}
+ static int tierForRoll(int roll){ // roll 0..26
+  return roll==0?2:roll<=3?1:0;}
+ static int rollTier(Context c,int asked){
+  if(asked<4)return 0;
+  long last=Kids.p(c).getLong("kids_quiz_last_special",-100);
+  if(answeredSeq(c)-last<5)return 0;
+  return tierForRoll(R.nextInt(27));}
+ static void noteTier(Context c,int tier){
+  if(tier>0)Kids.p(c).edit().putLong(
+   "kids_quiz_last_special",answeredSeq(c)).commit();}
+ // Grow a 4-option choice question to 5/6 options with
+ // plausible extra distractors: nearby numbers for numeric
+ // answers, same-subject bank wrong options otherwise
+ // (script-matched so English words get English words and
+ // Vietnamese meanings get Vietnamese meanings), VOCAB pools
+ // for English. Returns false when no safe extra exists.
+ static boolean asciiOnly(String t){
+  for(int i=0;i<t.length();i++)if(t.charAt(i)>127)return false;
+  return true;}
+ static boolean expandOptions(Q q,int tier){
+  if(tier<=0)return true;
+  if(!"choice".equals(q.kind)&&!"listen".equals(q.kind))
+   return false;
+  int want=optionCount(tier);
+  List<String> opts=new ArrayList<>(Arrays.asList(q.opts));
+  Set<String> seen=new HashSet<>();
+  for(String o:opts)seen.add(o.toLowerCase());
+  String ans=q.opts[q.ok];
+  List<String> cand=new ArrayList<>();
+  try{
+   long v=Long.parseLong(ans.replace(".","").replace(",",""));
+   for(long d:new long[]{1,-1,2,-2,10,-10,3,-3,5,-5,20,-20})
+    if(v+d>=0)cand.add(String.valueOf(v+d));
+  }catch(Exception ignored){}
+  if(q.english){
+   boolean en=asciiOnly(ans);
+   for(String pair:VOCAB){String[] kv=pair.split("\\|",2);
+    cand.add(en?kv[0]:kv[1]);}
+  }
+  try{
+   for(String[] e:bankOf(q.subject)){
+    for(int j=2;j<e.length&&j<=5;j++)cand.add(e[j]);
+    if(e.length>8){cand.add(e[8]);}
+    if(e.length>9){cand.add(e[9]);}}
+  }catch(Exception ignored){}
+  Collections.shuffle(cand,R);
+  boolean ansAscii=asciiOnly(ans);
+  for(String candOpt:cand){
+   if(opts.size()>=want)break;
+   if(candOpt==null||candOpt.isEmpty()||candOpt.length()>160)
+    continue;
+   if(asciiOnly(candOpt)!=ansAscii)continue;
+   if(seen.add(candOpt.toLowerCase()))opts.add(candOpt);}
+  if(opts.size()<want)return false;
+  String[] arr=opts.toArray(new String[0]);
+  q.ok=shuffle(arr);
+  if(!ans.equals(arr[q.ok]))q.ok=Arrays.asList(arr).indexOf(ans);
+  // shuffle() tracks index 0; rebuild ok by value to be safe.
+  q.ok=Arrays.asList(arr).indexOf(ans);
+  q.opts=arr;q.tier=tier;
+  return true;}
  static final class Q{
-  final String subject,text;final String[] opts;int ok;final int level,minutes;
+  final String subject,text;String[] opts;int ok;final int level,minutes;
   // English curriculum extras (KidsEnglish); defaults keep
   // every other subject a plain 4-choice question.
   String kind="choice",label="",speak="",explain="",answerText="",why="",id="";
   boolean repeat=false;
+  boolean ai=false; // AI-generated (badge shown)
+  int tier=0; //0 white +1m, 1 yellow +2m, 2 red +3m
   String[] concepts,matchWords;int[] matchOk;int unitIdx=-1;
   boolean english=false;
   Q(String s,String t,String[] o,int ok){this(s,t,o,ok,1,10);}
@@ -155,7 +251,8 @@ final class KidsQuiz{
    o.put("kind",q.kind);o.put("label",q.label);o.put("speak",q.speak);
    o.put("explain",q.explain);o.put("answerText",q.answerText);
    o.put("why",q.why);o.put("id",identity(q));
-   o.put("english",q.english);o.put("unitIdx",q.unitIdx);
+   o.put("english",q.english);o.put("unitIdx",q.unitIdx);o.put("tier",q.tier);
+   o.put("ai",q.ai);
    if(q.concepts!=null)o.put("concepts",
     new org.json.JSONArray(Arrays.asList(q.concepts)));
    if(q.matchWords!=null)o.put("matchWords",
@@ -179,7 +276,10 @@ final class KidsQuiz{
    q.speak=o.optString("speak","");q.explain=o.optString("explain","");
    q.answerText=o.optString("answerText","");q.why=o.optString("why","");
    q.id=o.optString("id","");q.english=o.optBoolean("english",false);
-   q.unitIdx=o.optInt("unitIdx",-1);
+   q.unitIdx=o.optInt("unitIdx",-1);q.tier=o.optInt("tier",0);
+   // Legacy snapshots predate the ai flag: infer from the
+   // ai-* concept inside the identity.
+   q.ai=o.optBoolean("ai",aiFromId(q.id));
    q.concepts=jsonStrings(o,"concepts");
    q.matchWords=jsonStrings(o,"matchWords");
    org.json.JSONArray a=o.optJSONArray("matchOk");
@@ -187,12 +287,15 @@ final class KidsQuiz{
     for(int i=0;i<a.length();i++)q.matchOk[i]=a.optInt(i,0);}
    return q;
   }catch(Exception e){return null;}}
+ static boolean aiFromId(String id){
+  return id!=null&&id.contains("|ai-");}
  static Q pendingQ(Context c){
   try{return qFromJson(new org.json.JSONObject(
    Kids.p(c).getString("kids_quiz_pending_v2","{}")));}
   catch(Exception e){return null;}}
  static Q serve(Context c,Q q,boolean repeat){
   q.id=identity(q);q.repeat=repeat;
+  if(!repeat)noteTier(c,q.tier);
   lastText=q.text;lastConcept=q.id;
   // Persist the unanswered question: process death / leaving
   // before answering returns the same question, uncounted.
@@ -230,7 +333,8 @@ final class KidsQuiz{
   SharedPreferences.Editor e=Kids.p(c).edit();
   for(String subj:ALL_SUBJECTS)e.remove(usedKey(subj));
   e.remove("kids_quiz_correct_v2").remove("kids_quiz_wrong_v2")
-   .remove("kids_quiz_pending_v2").remove("kids_quiz_seq_v2");
+   .remove("kids_quiz_pending_v2").remove("kids_quiz_seq_v2")
+   .remove("kids_quiz_last_special").remove("kids_quiz_ai_slot");
   e.commit();lastText="";lastConcept="";queuedCacheKey=null;queuedCache.clear();}
  static int usedCount(Context c){
   int n=correctIds(c).size()+wrongQueue(c).size();
@@ -273,6 +377,22 @@ final class KidsQuiz{
    if(!isBlocked(c,q))return q;}
   Q m=math(target,correct);
   return new Q(m.subject,m.text,m.opts,m.ok,step,2);}
+ // AI rotation guarantee: AI rows used to be appended after
+ // the whole offline/online bank and only entered the
+ // nearest-level pool by luck, so a paired TV could go a
+ // whole run without one AI question. Now every other new
+ // IQ/EQ slot (the first one included) serves an unused AI
+ // question when the cache has one: about 1 AI question per
+ // 20 asked, without changing subject proportions. When the
+ // cache is empty the slot stays due, so the next IQ/EQ slot
+ // tries AI again instead of skipping a turn.
+ static boolean aiSlotDue(Context c){
+  return Kids.p(c).getInt("kids_quiz_ai_slot",0)%2==0;}
+ static void noteAiSlot(Context c,boolean servedAi){
+  int n=Kids.p(c).getInt("kids_quiz_ai_slot",0);
+  // Advance only when the slot was actually consumed by an
+  // AI question or by an offline question on an off turn.
+  Kids.p(c).edit().putInt("kids_quiz_ai_slot",n+1).commit();}
  static Q nextRun(Context c,int age,int correct,int asked){
   Q pending=pendingQ(c);
   if(pending!=null&&!pending.text.isEmpty())
@@ -289,7 +409,8 @@ final class KidsQuiz{
      if(!ans.equals(q.opts[q.ok]))q.ok=Arrays.asList(q.opts).indexOf(ans);}
     return serve(c,q,true);}}
   int step=correct;
-  double level=Math.max(4,age+1+correct/2.0);
+  int tier=rollTier(c,asked);
+  double level=Math.max(4,age+1+correct/2.0)+tier;
   int target=(int)Math.floor(level);
   boolean english=asked%20==1||asked%20==3||asked%20==5||asked%20==7
    ||asked%20==11||asked%20==13||asked%20==15||asked%20==17;
@@ -324,10 +445,17 @@ final class KidsQuiz{
     boolean heldInMatch=false;
     if(eq.concepts!=null)for(String concept:eq.concepts)
      if(held.contains(concept))heldInMatch=true;
-    if(!heldInMatch&&!isBlocked(c,eq))return serve(c,eq,false);}
+    if(heldInMatch||isBlocked(c,eq))continue;
+    // Yellow/red need 5/6 answers: choice/listen exercises
+    // only (order/match keep their shape as white questions
+    // on a later slot); extra distractors from VOCAB pools.
+    if(tier>0&&!expandOptions(eq,tier))continue;
+    return serve(c,eq,false);}
    // Every reachable exact English exercise is correct/
    // queued: fall back to new math, never repeat a correct.
-   return serve(c,newMath(c,target,correct,step),false);
+   Q mq=newMath(c,target,correct,step);
+   expandOptions(mq,tier);
+   return serve(c,mq,false);
   }
   if(!subj.equals("Toán")&&!hasUnused(c,subj)){
    // Fixed-slot bank exhausted (all correct/queued/legacy):
@@ -337,16 +465,27 @@ final class KidsQuiz{
     if(!s2.equals("Toán")&&hasUnused(c,s2))open.add(s2);
    subj=open.isEmpty()?"Toán":open.get(R.nextInt(open.size()));
   }
-  if(subj.equals("Toán"))
-   return serve(c,newMath(c,target,correct,step),false);
+  if(subj.equals("Toán")){
+   Q mq=newMath(c,target,correct,step);
+   expandOptions(mq,tier);
+   return serve(c,mq,false);}
   String[][] bank=bankOf(subj);
   List<String[]> elig=new ArrayList<>();
+  List<String[]> aiElig=new ArrayList<>();
   for(String[] e:bank){
    Q probe=new Q(subj,e[1],new String[]{e[2],e[3],e[4],e[5]},0,step,2);
    probe.id=subj+"|"+concept(e);
-   if(!isBlocked(c,probe))elig.add(e);}
-  if(elig.isEmpty())
-   return serve(c,newMath(c,target,correct,step),false);
+   if(!isBlocked(c,probe)){
+    elig.add(e);
+    if(concept(e).startsWith("ai-"))aiElig.add(e);}}
+  boolean aiSlot=(iq||eqSlot);
+  boolean serveAi=aiSlot&&aiSlotDue(c)&&!aiElig.isEmpty();
+  if(aiSlot&&(serveAi||!aiSlotDue(c)))noteAiSlot(c,serveAi);
+  if(serveAi)elig=aiElig;
+  if(elig.isEmpty()){
+   Q mq=newMath(c,target,correct,step);
+   expandOptions(mq,tier);
+   return serve(c,mq,false);}
   final double t=Math.min(18,level);
   elig.sort((a,b)->Double.compare(
    Math.abs(t-Integer.parseInt(a[0])),
@@ -355,10 +494,20 @@ final class KidsQuiz{
   int pool=0;while(pool<elig.size()&&pool<16
    &&Math.abs(t-Integer.parseInt(elig.get(pool)[0]))<=best+1.0)pool++;
   String[] e=elig.get(R.nextInt(Math.max(1,pool)));
-  String[] opts={e[2],e[3],e[4],e[5]};
+  List<String> optList=new ArrayList<>(
+   Arrays.asList(e[2],e[3],e[4],e[5]));
+  // AI/online rows may carry authored 4th/5th wrong options
+  // (fields 8/9); prefer those for yellow/red.
+  if(tier>=1&&e.length>8&&!e[8].isEmpty())optList.add(e[8]);
+  if(tier>=2&&e.length>9&&!e[9].isEmpty())optList.add(e[9]);
+  String[] opts=optList.toArray(new String[0]);
   Q q=new Q(subj,e[1],opts,shuffle(opts),step,2);
   if(e.length>7)q.why=e[7];
   q.id=subj+"|"+concept(e);
+  q.ai=concept(e).startsWith("ai-");
+  if(q.ai)AiQuiz.noteServed(c,subj);
+  if(q.opts.length<optionCount(tier))expandOptions(q,tier);
+  else q.tier=tier;
   return serve(c,q,false);
  }
  static String[][] bankOf(String subj){

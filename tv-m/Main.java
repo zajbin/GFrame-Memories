@@ -35,7 +35,9 @@ public class Main extends Activity{
  Button idleBtn,qrBtn,setupBtn,tvSettingsBtn,uninstallSelfBtn,wxBtn,kidsBtn,modeBtn;
  boolean selfUninstallPending; // restore done, system uninstall dialog shown
  String lastPermResult="";
- boolean qrOpen;PairServerTv pairServer;Thread pairThread;String qrDraft;
+ boolean qrOpen,aiSetupOpen;PairServerTv pairServer;Thread pairThread;String qrDraft;
+ static final String AI_WORKER_CODE_URL=
+  "https://github.com/zajbin/GFrame-Memories/blob/main/iqeq-data/ai-proxy/worker.js";
  boolean dreamInfoOpen;String dreamDraft;
  static volatile boolean panOnly; // photo motion: false=Pan & Zoom (face), true=Pan only
  static volatile String weatherText="";static volatile long weatherAt;static volatile int weatherCode=-1;
@@ -719,7 +721,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.33");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.34");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -2104,8 +2106,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
     tr("• English data is online/cache and updates without an APK. Sources: NGSL/TSL/NAWL 1.2 by Browne, Culligan & Phillips (CC BY-SA 4.0, derived selection shared alike); CEFR-J Wordlist 1.5 compiled by Yukio Tono, Tokyo University of Foreign Studies (free research/commercial use with citation); Tatoeba sentences (CC BY 2.0 FR, part CC0). Vietnamese meanings, grammar and reading are original.\n• IQ/EQ questions also update online/cache without an APK from iqeq-data/questions.json; every added row must name a verified open/free source and licence (see iqeq-data/LICENSES.md: IPIP public domain, Open Trivia DB CC BY-SA 4.0), with the built-in set as offline fallback.\n• TOEIC/TOEFL/IELTS tracks are gradual cert-style practice only — no official or copied exam questions, no score promise, not affiliated with ETS or IELTS partners.\n• Optional AI is off by default and no API key is embedded. A parent may configure an HTTPS endpoint/key (stored encrypted with Android Keystore, never in the APK/repo); generated/evaluated items must pass schema, answer, level and safety validation or the offline open-data pack is used. Adaptive AI questions (IQ/EQ) send only aggregate progress buckets (subject, target level, accuracy/streak) to the parent proxy/VPS AI team — never name or birth date — and fall back to the built-in/open packs on any failure.",
        "• Dữ liệu English tải online/cache, cập nhật không cần APK. Nguồn: NGSL/TSL/NAWL 1.2 của Browne, Culligan & Phillips (CC BY-SA 4.0, danh sách phái sinh chia sẻ cùng giấy phép); CEFR-J Wordlist 1.5 do Yukio Tono, Tokyo University of Foreign Studies biên soạn (dùng nghiên cứu/thương mại miễn phí kèm trích dẫn); câu Tatoeba (CC BY 2.0 FR, một phần CC0). Nghĩa tiếng Việt, ngữ pháp và đọc hiểu là nội dung gốc.\n• Câu hỏi IQ/EQ cũng cập nhật online/cache không cần APK từ iqeq-data/questions.json; mỗi câu thêm vào phải ghi nguồn mở/miễn phí đã kiểm chứng và giấy phép (xem iqeq-data/LICENSES.md: IPIP public domain, Open Trivia DB CC BY-SA 4.0), bộ câu trong app là dự phòng offline.\n• TOEIC/TOEFL/IELTS chỉ là lộ trình luyện tập kiểu chứng chỉ tăng dần — không dùng đề chính thức/sao chép, không hứa điểm, không liên kết ETS hay đối tác IELTS.\n• AI tùy chọn mặc định tắt và không nhúng API key. Phụ huynh có thể cấu hình endpoint HTTPS/key (lưu mã hóa bằng Android Keystore, không nằm trong APK/repo); câu AI tạo/chấm phải qua kiểm tra schema, đáp án, trình độ và an toàn, nếu không sẽ dùng gói dữ liệu mở offline.")},
    {tr("11. Create your own Cloudflare AI (optional)","11. Tự tạo Cloudflare AI (tùy chọn)"),
-    tr("Each family uses its own free Cloudflare account/quota; no shared key is built into GFrameTV.\n1. On a computer/phone open dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!, name it gframetv-ai-questions and Deploy.\n2. Open Edit code, select all, replace it with iqeq-data/ai-proxy/worker.js from the GFrame-Memories GitHub repo, then Deploy.\n3. Back in the Worker: Settings → Bindings → Add binding → Workers AI; set the variable name exactly to AI and save/deploy.\n4. Settings → Runtime variables and secrets → Add variable → Secret; name it DEVICE_TOKEN and invent a private code of at least 16 characters. Never share it or put it in chat/GitHub.\n5. Copy the Worker address (https://gframetv-ai-questions.<your-subdomain>.workers.dev). On TV: Settings → Kids mode (admin PIN) → AI questions (Cloudflare) → scan the QR with a phone on the same Wi-Fi, paste the Worker address + DEVICE_TOKEN and pair. No AI provider API key is needed; if pairing/quota fails, offline/open questions still work.",
-       "Mỗi gia đình dùng tài khoản/quota Cloudflare miễn phí riêng; GFrameTV không gắn sẵn khóa dùng chung.\n1. Trên máy tính/điện thoại mở dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!, đặt tên gframetv-ai-questions rồi Deploy.\n2. Mở Edit code, chọn tất cả, thay bằng nội dung iqeq-data/ai-proxy/worker.js trong repo GitHub GFrame-Memories, rồi Deploy.\n3. Quay lại Worker: Settings → Bindings → Add binding → Workers AI; đặt tên biến đúng là AI rồi lưu/deploy.\n4. Settings → Runtime variables and secrets → Add variable → Secret; đặt tên DEVICE_TOKEN và tự nghĩ mã riêng ít nhất 16 ký tự. Không chia sẻ mã, không đưa vào chat/GitHub.\n5. Copy địa chỉ Worker (https://gframetv-ai-questions.<subdomain-của-bạn>.workers.dev). Trên TV: Cài đặt → Chế độ trẻ em (mật khẩu admin) → Câu hỏi AI (Cloudflare) → dùng điện thoại cùng Wi-Fi quét QR, dán địa chỉ Worker + DEVICE_TOKEN rồi ghép nối. Không cần API key của nhà cung cấp AI; ghép nối/quota lỗi thì câu hỏi offline/nguồn mở vẫn chạy.")},
+    tr("Each family uses its own free Cloudflare account/quota; no shared key is built into GFrameTV. There are two different QR codes:\nQR 1 - GET THE CODE (no expiry): On TV open Settings → Kids mode (admin PIN), then press “AI setup guide” right beside “AI questions (Cloudflare)”. Scan QR 1 with your phone to open the worker.js file directly:\n"+AI_WORKER_CODE_URL+"\nOn GitHub mobile, tap the copy icon for the file (or Raw, then Select all → Copy).\n1. On the phone/computer open dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!, name it gframetv-ai-questions and Deploy.\n2. Open Edit code, select all, paste the copied worker.js code, then Deploy.\n3. Back in the Worker: Settings → Bindings → Add binding → Workers AI; set the variable name exactly to AI and save/deploy.\n4. Settings → Runtime variables and secrets → Add variable → Secret; name it DEVICE_TOKEN and invent a private pairing password of at least 16 characters. Never share it or put it in chat/GitHub.\n5. Copy the Worker address (https://gframetv-ai-questions.<your-subdomain>.workers.dev).\nQR 2 - PAIR WITH TV (5 minutes, same Wi-Fi): return to the TV setup screen and press “Worker ready - show QR 2”. Scan QR 2 with the phone, enter the Cloudflare Worker URL + DEVICE_TOKEN password, then Pair with TV. The TV checks /health first and only saves after success. AI questions carry a ✦ AI label in the question header and appear in about 1 of every 20 questions (every other IQ/EQ slot) when the cache has unused AI questions; the status line under the AI row in Kids mode shows pairing/fetch outcome, how many AI questions are on the TV and when the last AI question appeared. No AI provider API key is needed; if pairing/quota fails, offline/open questions still work.",
+       "Mỗi gia đình dùng tài khoản/quota Cloudflare miễn phí riêng; GFrameTV không gắn sẵn khóa dùng chung. Có hai mã QR khác nhau:\nQR 1 - LẤY CODE (không hết hạn): Trên TV mở Cài đặt → Chế độ trẻ em (mật khẩu admin), rồi bấm “Hướng dẫn nhập AI” ngay cạnh “Câu hỏi AI (Cloudflare)”. Dùng điện thoại quét QR 1 để mở trực tiếp file worker.js:\n"+AI_WORKER_CODE_URL+"\nTrên GitHub điện thoại, bấm biểu tượng sao chép của file (hoặc Raw → Chọn tất cả → Sao chép).\n1. Trên điện thoại/máy tính mở dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!, đặt tên gframetv-ai-questions rồi Deploy.\n2. Mở Edit code, chọn tất cả, dán code worker.js đã sao chép, rồi Deploy.\n3. Quay lại Worker: Settings → Bindings → Add binding → Workers AI; đặt tên biến đúng là AI rồi lưu/deploy.\n4. Settings → Runtime variables and secrets → Add variable → Secret; đặt tên DEVICE_TOKEN và tự nghĩ mật khẩu ghép nối riêng ít nhất 16 ký tự. Không chia sẻ mật khẩu, không đưa vào chat/GitHub.\n5. Sao chép địa chỉ Worker (https://gframetv-ai-questions.<subdomain-của-bạn>.workers.dev).\nQR 2 - GHÉP VỚI TV (5 phút, cùng Wi-Fi): quay lại màn hình thiết lập trên TV, bấm “Đã tạo Worker - hiện QR 2”. Dùng điện thoại quét QR 2, nhập đường dẫn Cloudflare Worker + mật khẩu DEVICE_TOKEN, rồi bấm Ghép nối với TV. TV kiểm tra /health trước, thành công mới lưu. Câu AI có nhãn ✦ Câu AI ở góc câu hỏi và xuất hiện khoảng 1/20 câu (cứ hai lượt IQ/EQ thì một lượt là câu AI) khi trong máy còn câu AI chưa dùng; dòng trạng thái ngay dưới mục AI trong Chế độ trẻ em cho biết ghép nối/tải thành công hay lỗi, số câu AI trong máy và lần gần nhất câu AI xuất hiện. Không cần API key của nhà cung cấp AI; ghép nối/quota lỗi thì câu hỏi offline/nguồn mở vẫn chạy.")},
    {tr("9. Safe uninstall","9. Gỡ cài đặt an toàn"),
     tr("• Use “Uninstall GFrameTV” in Settings: it first restores the stock launcher and turns off Home/screensaver, then opens the system uninstall screen.\n• Do not uninstall from the TV app list before restoring the stock launcher, or Home may be left with no launcher.",
        "• Hãy dùng nút “Gỡ GFrameTV” trong Cài đặt: app khôi phục launcher gốc, tắt Home/màn hình chờ trước, rồi mới mở màn hình gỡ của hệ thống.\n• Đừng gỡ thẳng từ danh sách app của TV trước khi khôi phục launcher gốc, kẻo Home không còn launcher nào.")},
@@ -3216,6 +3218,80 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   });
   pairThread.setDaemon(true);pairThread.start();
  }
+ View qrCodeView(io.nayuki.qrcodegen.QrCode qr){
+  return new View(this){
+   protected void onDraw(Canvas c){
+    int n=qr.size,quiet=4,total=n+quiet*2;
+    float cell=Math.min(getWidth(),getHeight())/(float)total;
+    float ox=(getWidth()-cell*total)/2,oy=(getHeight()-cell*total)/2;
+    Paint paint=new Paint();paint.setColor(Color.WHITE);
+    c.drawRect(ox,oy,ox+cell*total,oy+cell*total,paint);
+    paint.setColor(Color.BLACK);
+    for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+     if(qr.getModule(x,y))
+      c.drawRect(ox+(x+quiet)*cell,oy+(y+quiet)*cell,
+       ox+(x+quiet+1)*cell+1,oy+(y+quiet+1)*cell+1,paint);}};
+ }
+ // Step 1 of AI setup (Terry 2026-12-31): QR 1 opens the
+ // exact GitHub worker.js page on the phone so the parent can
+ // copy the code. It never expires and needs no same Wi-Fi.
+ // The 5-minute pairing server (QR 2) starts only after the
+ // parent presses the ready button, so creating the Worker
+ // cannot make the pairing QR expire.
+ void aiSetupPage(){
+  qrDraft=link;aiSetupOpen=true;playing=false;rowOpen=false;
+  getWindow().getDecorView().setSystemUiVisibility(0);
+  LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+  col.setGravity(Gravity.CENTER);col.setBackgroundColor(0xff050807);
+  col.setPadding(dp(48),dp(24),dp(48),dp(24));
+  col.addView(heading(tr("AI questions - Step 1: get worker.js",
+   "Câu hỏi AI - Bước 1: lấy file worker.js"),24));
+  LinearLayout row=new LinearLayout(this);row.setOrientation(0);
+  row.setGravity(Gravity.CENTER_VERTICAL);
+  LinearLayout left=new LinearLayout(this);left.setOrientation(1);
+  left.setGravity(Gravity.CENTER);
+  TextView qr1=label(tr("QR 1 · WORKER CODE","QR 1 · CODE WORKER"),17,LIME);
+  qr1.setGravity(Gravity.CENTER);left.addView(qr1);
+  int side=Math.min(getResources().getDisplayMetrics().heightPixels*48/100,dp(380));
+  LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(side,side);
+  qp.topMargin=dp(6);qp.bottomMargin=dp(8);
+  left.addView(qrCodeView(io.nayuki.qrcodegen.QrCode.encodeText(
+   AI_WORKER_CODE_URL,io.nayuki.qrcodegen.QrCode.Ecc.MEDIUM)),qp);
+  TextView direct=label(AI_WORKER_CODE_URL,13,CYAN);
+  direct.setGravity(Gravity.CENTER);left.addView(direct);
+  row.addView(left,new LinearLayout.LayoutParams(0,-2,1.05f));
+  LinearLayout right=new LinearLayout(this);right.setOrientation(1);
+  right.setPadding(dp(36),0,0,0);
+  TextView steps=label(tr(
+   "1. Scan QR 1 with your phone. GitHub opens worker.js - tap its copy icon (or Raw → Select all → Copy).\n"
+   +"2. Open dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!; name it gframetv-ai-questions, then Deploy.\n"
+   +"3. Edit code → select all → paste worker.js → Deploy.\n"
+   +"4. Settings → Bindings → Add binding → Workers AI; variable name: AI.\n"
+   +"5. Settings → Runtime variables and secrets → Add variable → Secret; name DEVICE_TOKEN, invent a pairing password of 16+ characters.\n"
+   +"6. Copy the https://…workers.dev address, then press the button below for QR 2.",
+   "1. Quét QR 1 bằng điện thoại. GitHub mở worker.js - bấm biểu tượng sao chép của file (hoặc Raw → Chọn tất cả → Sao chép).\n"
+   +"2. Mở dash.cloudflare.com → Workers & Pages → Create application → Start with Hello World!; đặt tên gframetv-ai-questions, rồi Deploy.\n"
+   +"3. Edit code → chọn tất cả → dán worker.js → Deploy.\n"
+   +"4. Settings → Bindings → Add binding → Workers AI; tên biến: AI.\n"
+   +"5. Settings → Runtime variables and secrets → Add variable → Secret; tên DEVICE_TOKEN, tự nghĩ mật khẩu ghép nối từ 16 ký tự.\n"
+   +"6. Sao chép địa chỉ https://…workers.dev, rồi bấm nút dưới đây để hiện QR 2."),15,Color.WHITE);
+  steps.setLineSpacing(0,1.18f);right.addView(steps);
+  Button next=action(tr("Worker ready - show QR 2 to pair",
+   "Đã tạo Worker - hiện QR 2 để ghép nối"),LIME);
+  next.setId(View.generateViewId());auroraRing(next,PANEL,LIME);
+  next.setBackground(box(PANEL));
+  next.setOnClickListener(x->{aiSetupOpen=false;aiQrPage();});
+  LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(56));
+  np.topMargin=dp(12);right.addView(next,np);
+  TextView back=label(tr("Back to cancel · QR 1 never expires",
+   "Bấm Back để huỷ · QR 1 không hết hạn"),13,MUTED);
+  back.setGravity(Gravity.CENTER);right.addView(back);
+  row.addView(right,new LinearLayout.LayoutParams(0,-2,1.25f));
+  LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,0,1);
+  col.addView(row,rp);
+  setContentView(col);
+  next.post(next::requestFocus);
+ }
  // QR pairing for the Cloudflare AI-question Worker. Same
  // one-time LAN page as album pairing; phone sends Worker
  // URL + DEVICE_TOKEN, TV health-checks (no AI quota) and
@@ -3232,9 +3308,9 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   LinearLayout col=new LinearLayout(this);col.setOrientation(1);
   col.setGravity(Gravity.CENTER);col.setBackgroundColor(0xff050807);
   col.setPadding(dp(48),dp(32),dp(48),dp(32));
-  col.addView(heading(tr("Pair AI questions (Cloudflare)","Ghép nối câu hỏi AI (Cloudflare)"),24));
-  col.addView(label(tr("Scan with your phone (same Wi-Fi), paste the Worker URL and pairing token. Never enter an AI provider API key.",
-   "Quét bằng điện thoại (cùng Wi-Fi), dán địa chỉ Worker và mã ghép nối. Không nhập API key của nhà cung cấp AI."),16,Color.WHITE));
+  col.addView(heading(tr("AI questions - Step 2: scan QR 2 to pair","Câu hỏi AI - Bước 2: quét QR 2 để ghép nối"),24));
+  col.addView(label(tr("QR 2 · PAIR WITH TV - scan with your phone (same Wi-Fi), enter the Cloudflare Worker URL and DEVICE_TOKEN password. Never enter an AI provider API key.",
+   "QR 2 · GHÉP VỚI TV - quét bằng điện thoại (cùng Wi-Fi), nhập đường dẫn Cloudflare Worker và mật khẩu DEVICE_TOKEN. Không nhập API key của nhà cung cấp AI."),16,Color.WHITE));
   final io.nayuki.qrcodegen.QrCode qr=pairServer.qr();
   View qrView=new View(this){
    protected void onDraw(Canvas c){
@@ -3366,6 +3442,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   if(e.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A){
    e=new KeyEvent(e.getDownTime(),e.getEventTime(),e.getAction(),KeyEvent.KEYCODE_DPAD_CENTER,e.getRepeatCount());
   }
+  if(aiSetupOpen&&e.getAction()==KeyEvent.ACTION_DOWN&&e.getKeyCode()==KeyEvent.KEYCODE_BACK){
+   aiSetupOpen=false;form("",qrDraft);return true;}
   if(qrOpen&&e.getAction()==KeyEvent.ACTION_DOWN&&e.getKeyCode()==KeyEvent.KEYCODE_BACK){
    closeQr();form("",qrDraft);return true;}
   if(dreamInfoOpen&&e.getAction()==KeyEvent.ACTION_DOWN&&e.getKeyCode()==KeyEvent.KEYCODE_BACK){
@@ -3519,6 +3597,10 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  String tr(String en,String vn){return vi?vn:en;}
  protected void onCreate(Bundle b){
   super.onCreate(b);
+  // Lucky Star: exactly one at fresh app-process start
+  // (normally TV boot/first open). Static process flag in
+  // KidsQuiz prevents Settings/quiz reopen refills.
+  KidsQuiz.ensureStarAtProcessStart(this);
   mode=getPreferences(0).getInt("mediaMode",0);
   panOnly=getPreferences(0).getBoolean("photo_pan_only",false);
   vi=getPreferences(0).getBoolean("vietnamese","vi".equals(Locale.getDefault().getLanguage()));
@@ -3840,8 +3922,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  void childProfileDialog(Runnable done){
   LinearLayout box=new LinearLayout(this);box.setOrientation(1);
   box.setPadding(dp(22),dp(14),dp(22),dp(14));
-  box.addView(label(tr("Child name and birth date. Questions start one year above the child age, English 40% on its own CEFR path (A1-B2, placement, mastery and spaced review, listening via the TV speaker, no speaking/typing); other subjects rise in difficulty every correct answer, each correct answer earns +1 minute, 5 wrong ends the run keeping earned minutes. Topics: math, history, physics, biology, Vietnamese, geography, technology, life skills, safety, environment, arts, sports and logic. A correct question never repeats; a wrong question returns after 20 more answered questions and keeps returning until answered correctly, across runs and sessions. An admin can reset question history in Kids mode.",
-   "Tên và ngày sinh của bé. Câu hỏi ở trình độ tuổi bé +1, tiếng Anh 40% theo lộ trình CEFR riêng (A1–B2, kiểm tra trình độ, thành thạo và ôn lặp lại, nghe qua loa TV, không nói/gõ chữ); các môn khác mỗi câu đúng độ khó tăng dần, đúng mỗi câu +1 phút tích lũy, sai 5 câu dừng nhưng giữ phút đã đạt. Chủ đề: Toán, Lịch sử, Vật lý, Sinh học, Tiếng Việt, Địa lý, Công nghệ, Kỹ năng sống, An toàn, Môi trường, Nghệ thuật, Thể thao, Tư duy logic. Câu trả lời đúng sẽ không bao giờ lặp lại; câu trả lời sai sẽ lặp lại sau 20 câu nữa và tiếp tục quay lại cho tới khi bé trả lời đúng, kể cả qua lượt/phiên khác. Admin có thể đặt lại lịch sử câu hỏi trong Chế độ trẻ em."),14,MUTED));
+  box.addView(label(tr("Child name and birth date. Questions start one year above the child age, English 40% on its own CEFR path (A1-B2, placement, mastery and spaced review, listening via the TV speaker, no speaking/typing); other subjects rise in difficulty every correct answer; a white question (4 answers) earns +1 minute, an occasional harder yellow question (5 answers) +2 minutes and a rarer red question (6 answers) +3 minutes. A Lucky Star can be bet before answering: correct doubles the reward, wrong subtracts the base reward (white +2/-1, yellow +4/-2, red +6/-3); one star is available when the TV/app first opens; after it is spent, finishing a run with 5 wrong answers regains exactly 1 persistent Lucky Star use for the next run (never stacks, and reopening Settings/the quiz does not refill it); stopping voluntarily earns none. 5 wrong ends the run keeping earned minutes. Topics: math, history, physics, biology, Vietnamese, geography, technology, life skills, safety, environment, arts, sports and logic. A correct question never repeats; a wrong question returns after 20 more answered questions and keeps returning until answered correctly, across runs and sessions. An admin can reset question history in Kids mode.",
+   "Tên và ngày sinh của bé. Câu hỏi ở trình độ tuổi bé +1, tiếng Anh 40% theo lộ trình CEFR riêng (A1–B2, kiểm tra trình độ, thành thạo và ôn lặp lại, nghe qua loa TV, không nói/gõ chữ); các môn khác mỗi câu đúng độ khó tăng dần; câu trắng (4 đáp án) +1 phút, thỉnh thoảng có câu vàng khó hơn (5 đáp án) +2 phút và hiếm hơn nữa câu đỏ đặc biệt (6 đáp án) +3 phút. Bé có thể đặt Ngôi sao may mắn trước khi trả lời: đúng được gấp đôi, sai bị trừ bằng mức thưởng gốc (trắng +2/-1, vàng +4/-2, đỏ +6/-3); khi mới mở TV/app bé có sẵn 1 sao; dùng hết rồi thì sai đủ 5 câu để kết thúc một lượt sẽ nhận lại đúng 1 lượt dùng Ngôi sao may mắn lưu bền vững cho lượt sau (không cộng dồn, mở lại Cài đặt/câu hỏi không tự bổ sung); tự dừng giữa chừng không nhận sao. Sai 5 câu dừng nhưng giữ phút đã đạt. Chủ đề: Toán, Lịch sử, Vật lý, Sinh học, Tiếng Việt, Địa lý, Công nghệ, Kỹ năng sống, An toàn, Môi trường, Nghệ thuật, Thể thao, Tư duy logic. Câu trả lời đúng sẽ không bao giờ lặp lại; câu trả lời sai sẽ lặp lại sau 20 câu nữa và tiếp tục quay lại cho tới khi bé trả lời đúng, kể cả qua lượt/phiên khác. Admin có thể đặt lại lịch sử câu hỏi trong Chế độ trẻ em."),14,MUTED));
   EditText name=new EditText(this);name.setSingleLine();
   name.setHint(tr("Child name","Tên bé"));name.setText(Kids.childName(this));
   name.setTextColor(Color.WHITE);box.addView(name);
@@ -4021,17 +4103,17 @@ void addInputCand(java.util.List<android.content.Intent> cands,
   Runnable paintAi=()->aiQuiz.setText(AiQuiz.enabled(this)
    ?tr("AI questions (Cloudflare): ON - tap to re-pair or turn off",
        "Câu hỏi AI (Cloudflare): ĐANG BẬT - bấm để ghép lại hoặc tắt")
-   :tr("AI questions (Cloudflare): OFF - tap to pair by QR",
-       "Câu hỏi AI (Cloudflare): ĐANG TẮT - bấm để ghép nối bằng QR"));
+   :tr("AI questions (Cloudflare): OFF - tap for QR setup",
+       "Câu hỏi AI (Cloudflare): ĐANG TẮT - bấm để thiết lập bằng QR"));
   paintAi.run();
   aiQuiz.setOnClickListener(x->{
-   if(!AiQuiz.enabled(this)){if(dlg[0]!=null)dlg[0].dismiss();aiQrPage();return;}
+   if(!AiQuiz.enabled(this)){if(dlg[0]!=null)dlg[0].dismiss();aiSetupPage();return;}
    new android.app.AlertDialog.Builder(this)
     .setTitle(tr("AI questions","Câu hỏi AI"))
     .setMessage(tr("Re-pair with a new Worker/token, or turn AI questions off? Offline/open questions keep working either way.",
      "Ghép lại Worker/mã mới, hay tắt câu hỏi AI? Câu hỏi offline/nguồn mở vẫn dùng bình thường."))
     .setPositiveButton(tr("Re-pair by QR","Ghép lại bằng QR"),(d,w)->{
-     if(dlg[0]!=null)dlg[0].dismiss();aiQrPage();})
+     if(dlg[0]!=null)dlg[0].dismiss();aiSetupPage();})
     .setNegativeButton(tr("Turn off","Tắt"),(d,w)->{
      AiQuiz.disable(this);AiEnglish.disable(this);paintAi.run();
      Toast.makeText(this,tr("AI questions off","Đã tắt câu hỏi AI"),
@@ -4039,6 +4121,27 @@ void addInputCand(java.util.List<android.content.Intent> cands,
     .setNeutralButton(tr("Cancel","Huỷ"),null).show();});
   LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(52));
   alp.topMargin=dp(10);content.addView(aiQuiz,alp);
+  // Parent-visible AI diagnostics right under the AI row:
+  // pairing/fetch outcome, cached+unused AI count, last AI
+  // question used. No token or endpoint is shown.
+  TextView aiDiag=label(AiQuiz.diagnosticText(this,vi),13,MUTED);
+  LinearLayout.LayoutParams adlp=new LinearLayout.LayoutParams(-1,-2);
+  adlp.topMargin=dp(6);adlp.leftMargin=dp(16);adlp.rightMargin=dp(16);
+  content.addView(aiDiag,adlp);
+  // AI setup guide beside the AI row (Terry 2026-12-31):
+  // parents should not have to hunt through the general
+  // Guide. This opens the same Step 1 page (QR 1 worker.js
+  // link/copy + Cloudflare steps, then QR 2 pairing); Back
+  // cancels without changing the current AI pairing.
+  Button aiGuide=action(tr(
+   "AI setup guide - QR 1 code, Cloudflare steps, QR 2 pairing",
+   "Hướng dẫn nhập AI - QR 1 lấy code, các bước Cloudflare, QR 2 ghép nối"),LIME);
+  aiGuide.setId(View.generateViewId());auroraRing(aiGuide,PANEL,LIME);
+  aiGuide.setBackground(box(PANEL));
+  aiGuide.setOnClickListener(x->{
+   if(dlg[0]!=null)dlg[0].dismiss();aiSetupPage();});
+  LinearLayout.LayoutParams aglp=new LinearLayout.LayoutParams(-1,dp(52));
+  aglp.topMargin=dp(8);content.addView(aiGuide,aglp);
   Button remove=action(tr("Remove admin PIN and all limits","Xoá mật khẩu admin và mọi giới hạn"),0xffff9d8a);
   remove.setId(View.generateViewId());auroraRing(remove,PANEL,0xffff9d8a);remove.setBackground(box(PANEL));
   remove.setOnClickListener(x->{
@@ -4059,6 +4162,12 @@ void addInputCand(java.util.List<android.content.Intent> cands,
    master.setNextFocusDownId(first.getId());
    first.setNextFocusUpId(master.getId());
   }
+  engReset.setNextFocusDownId(aiQuiz.getId());
+  aiQuiz.setNextFocusUpId(engReset.getId());
+  aiQuiz.setNextFocusDownId(aiGuide.getId());
+  aiGuide.setNextFocusUpId(aiQuiz.getId());
+  aiGuide.setNextFocusDownId(remove.getId());
+  remove.setNextFocusUpId(aiGuide.getId());
   remove.setNextFocusDownId(close.getId());
   close.setNextFocusUpId(remove.getId());
   dlg[0]=darkDialog().setView(box).setCancelable(true).show();
@@ -4209,7 +4318,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  void form(String error){form(error,link);}
  void form(String error,String draft){
- cancel();if(qrOpen)closeQr();playing=false;rowOpen=false;stopAurora();formFocus=null;dreamInfoOpen=false;screen=null;displayed="";
+ cancel();if(qrOpen)closeQr();aiSetupOpen=false;playing=false;rowOpen=false;stopAurora();formFocus=null;dreamInfoOpen=false;screen=null;displayed="";
  getWindow().getDecorView().setSystemUiVisibility(0);
  int width=getResources().getDisplayMetrics().widthPixels;
  boolean wide=width>=dp(740)&&width>getResources().getDisplayMetrics().heightPixels;
@@ -4342,7 +4451,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.33",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.34",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);

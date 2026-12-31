@@ -33,6 +33,12 @@ public class KidsBlock extends Activity{
  TextView msg,sub,title,quizMsg,quizMeta;String quizFeedback="";LinearLayout root,right,padBox,extBox,pinBoxes,quizBox,choiceBox;PinCircle circle;ClockCluster clock;
  Button quizBtn,choicePin,choiceQuiz;KidsQuiz.Q quiz;int mode=2;boolean quizLevels=true; //2 quiz default 1 PIN
  int quizCorrect=0,quizWrong=0,quizAsked=0;boolean quizRunning=false;
+ // Gamification (Terry 2026-12-31): minutes are no longer
+ // 1-per-correct (yellow +2, red +3, Lucky Star bet doubles
+ // or subtracts). One Lucky Star is granted at fresh app
+ // process start; after it is spent, exactly one persistent
+ // star/use is regained only when a run ends at 5 wrong.
+ int quizMinutes=0,quizStars=0;boolean quizBet=false;
  boolean quizStarted=false;int quizPage=0;String quizResultText=""; //0 intro 1 question 2 confirm 3 result
  boolean quizReview=false,quizAdvancing=false;String quizPendingResult=null;
  int quizMarkIdx=-1;boolean quizSwallowUp=false;
@@ -42,6 +48,11 @@ public class KidsBlock extends Activity{
  MediaPlayer engPlayer;
  int engGen;final ArrayDeque<String> engQueue=new ArrayDeque<>();
  String engFullText="";
+ // Terry 2026-12-31: listening audio sounded clipped at the
+ // start (TV audio path waking up), so wait 1s before the
+ // first actual playback of every auto-play / Nghe press.
+ static final int ENG_AUDIO_START_DELAY_MS=1000;
+ Runnable engStartRunnable;
  final java.util.List<Integer> orderSel=new ArrayList<>();
  int matchSel=-1,matchErrors=0;boolean[] matchDone;
  final Handler h=new Handler(Looper.getMainLooper());
@@ -202,6 +213,7 @@ public class KidsBlock extends Activity{
   if(title!=null)title.setTextColor(0xffaeff62);
  }
  void showPin(){
+  stopEngAudio(); // leaving quiz: cancel pending delayed audio
   hideQuizMeta();
   setClockVisible(true);
   mode=1;choiceBox.setVisibility(View.GONE);quizBox.setVisibility(View.GONE);
@@ -257,6 +269,8 @@ public class KidsBlock extends Activity{
  // onPause cancels them, nothing loads behind another app.
  void stopEngAudio(){
   engGen++;engQueue.clear();
+  if(engStartRunnable!=null){
+   h.removeCallbacks(engStartRunnable);engStartRunnable=null;}
   releaseEngPlayer();
  }
  void releaseEngPlayer(){
@@ -296,9 +310,14 @@ public class KidsBlock extends Activity{
   stopEngAudio();
   engFullText=text;
   engQueue.addAll(splitSentences(text));
-  playNextSentence(engGen);
+  playNextSentence(engGen,true);
  }
- void playNextSentence(final int gen){
+ // delayStart applies only until the first sentence actually
+ // starts: the file is fetched/prepared during the 1s wait,
+ // then playback begins. Later sentences in the same passage
+ // start immediately (audio path already awake). A missing /
+ // broken first file keeps the delay for the next sentence.
+ void playNextSentence(final int gen,final boolean delayStart){
   if(gen!=engGen)return;
   final String text=engQueue.poll();
   if(text==null){releaseEngPlayer();return;}
@@ -309,23 +328,40 @@ public class KidsBlock extends Activity{
   EnglishData.audioAsync(this,text,f->h.post(()->{
    if(gen!=engGen)return;
    if(f==null){showAudioFallback(engFullText);
-    playNextSentence(gen);return;}
+    playNextSentence(gen,delayStart);return;}
    try{
     releaseEngPlayer();
-    engPlayer=new MediaPlayer();
-    engPlayer.setAudioAttributes(new AudioAttributes.Builder()
+    final MediaPlayer player=new MediaPlayer();
+    engPlayer=player;
+    player.setAudioAttributes(new AudioAttributes.Builder()
      .setUsage(AudioAttributes.USAGE_MEDIA)
      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-    engPlayer.setDataSource(f.getAbsolutePath());
-    engPlayer.setOnCompletionListener(mp->{
-     releaseEngPlayer();playNextSentence(gen);});
-    engPlayer.setOnErrorListener((mp,what,extra)->{
-     releaseEngPlayer();showAudioFallback(engFullText);
-     playNextSentence(gen);return true;});
-    engPlayer.prepare();
-    engPlayer.start();
+    player.setDataSource(f.getAbsolutePath());
+    player.setOnCompletionListener(mp->{
+     if(engPlayer==player)releaseEngPlayer();
+     playNextSentence(gen,false);});
+    player.setOnErrorListener((mp,what,extra)->{
+     if(engPlayer==player)releaseEngPlayer();
+     showAudioFallback(engFullText);
+     playNextSentence(gen,delayStart);return true;});
+    player.prepare();
+    if(!delayStart){player.start();return;}
+    // Cancellable 1s silence before first sound: answering,
+    // leaving, cover/onPause, a new question or another Nghe
+    // press all run stopEngAudio(), which removes this
+    // runnable and bumps engGen, so it can never double-play
+    // or fire over the next question.
+    engStartRunnable=()->{
+     engStartRunnable=null;
+     if(gen!=engGen||engPlayer!=player)return;
+     try{player.start();}
+     catch(Exception e){releaseEngPlayer();
+      showAudioFallback(engFullText);
+      playNextSentence(gen,true);}
+    };
+    h.postDelayed(engStartRunnable,ENG_AUDIO_START_DELAY_MS);
    }catch(Exception e){releaseEngPlayer();
-    showAudioFallback(engFullText);playNextSentence(gen);}
+    showAudioFallback(engFullText);playNextSentence(gen,delayStart);}
   }));
  }
  // singleTop: a lock for a DIFFERENT app while this page is open
@@ -720,6 +756,11 @@ public class KidsBlock extends Activity{
   if(Kids.hasChild(this)){
    if(!quizStarted){
     quizStarted=true;quizCorrect=0;quizWrong=0;quizAsked=0;quizRunning=true;
+    quizMinutes=0;quizBet=false;
+    // Fresh-process grant (once only): if KidsBlock is the
+    // first screen after TV boot/app start, this replenishes
+    // to 1. Reopening the quiz in the same process does not.
+    quizStars=KidsQuiz.ensureStarAtProcessStart(this);
     Kids.recordQuizOk(this); // clear any legacy quiz lock
     msg.setText("");showQuiz();
    }else if(quizPage==2)showQuizConfirm();
@@ -752,7 +793,7 @@ public class KidsBlock extends Activity{
   return lv==Math.floor(lv)?String.valueOf((int)lv)
    :(int)lv+(vi?",5":".5");}
  void showQuiz(){
-  quizReview=false;quizAdvancing=false;quizPendingResult=null;quizFeedback="";quizMarkIdx=-1;
+  quizReview=false;quizAdvancing=false;quizPendingResult=null;quizFeedback="";quizMarkIdx=-1;quizBet=false;
   quiz=KidsQuiz.nextRun(this,Kids.childAge(this),quizCorrect,quizAsked);
   renderQuiz();
  }
@@ -767,6 +808,20 @@ public class KidsBlock extends Activity{
  // ANY remote button press moves to the next question
  // (dispatchKeyEvent). chosenIdx is the A-D index or -1 for
  // order/match, where the pressed button itself is painted.
+ void saveStars(){
+  getSharedPreferences("Main",0).edit()
+   .putInt("kids_quiz_stars_v2",quizStars).commit();}
+ int tierColor(){
+  return quiz==null||quiz.tier==0?Color.WHITE
+   :quiz.tier==1?0xffffea00:0xffff6e63;}
+ String tierLabel(){
+  if(quiz==null||quiz.tier==0)
+   return tr("White question · +1 minute","Câu trắng · +1 phút");
+  if(quiz.tier==1)
+   return tr("Yellow question · 5 answers · +2 minutes",
+    "Câu vàng · 5 đáp án · +2 phút");
+  return tr("Red question · 6 answers · +3 minutes",
+   "Câu đỏ · 6 đáp án · +3 phút");}
  void answerQuiz(boolean correct,int chosenIdx,Button chosen){
   if(quizReview||quizAdvancing)return;
   stopEngAudio(); // cancel guard: no old audio over next question
@@ -783,28 +838,46 @@ public class KidsBlock extends Activity{
    :"\n"+tr("Why: ","Vì sao: ")
     +quiz.why.replace(". Ví dụ: ",".\nVí dụ: ")
      .replace(". Example: ",".\nExample: ");
+  boolean bet=quizBet;quizBet=false;
+  if(bet&&quizStars>0)quizStars--; // wagered star is spent
+  int delta=KidsQuiz.payout(quiz.tier,correct,bet);
   if(correct){
-   quizCorrect++;
+   quizCorrect++;quizMinutes+=delta;
+   if(bet)saveStars(); // only consumption changes balance here
    markAnswer(chosen,true);
-   setQuizMsg(tr("Correct! +1 minute (","Đúng! +1 phút (")
-    +(quizCorrect)+tr(" minutes earned)."," phút đã đạt).")+ex);
+   setQuizMsg(tr("Correct! +","Đúng! +")+delta
+    +tr(" minute(s) ("," phút (")
+    +(quizMinutes)+tr(" minutes earned)."," phút đã đạt).")
+    +ex);
    quizAdvancing=true;updateQuizTitle();
    h.postDelayed(()->{if(quizPage==1&&quizAdvancing)showQuiz();},1000);
   }else{
    quizWrong++;
+   if(bet){quizMinutes=Math.max(0,quizMinutes+delta);saveStars();}
    // Stay on SAME question with explanation below the answers
    // (Terry 2026-12-30); any remote button advances.
    quizReview=true;
    markAnswer(chosen,false);
-   setQuizMsg(tr("Correct answer: ","Đáp án đúng: ")
+   setQuizMsg((bet?tr("Lucky Star lost: ","Mất Ngôi sao may mắn: ")
+     +delta+tr(" minute(s). "," phút. "):"")
+    +tr("Correct answer: ","Đáp án đúng: ")
     +correctAns+"."+why
     +tr("\nThis question will return after 20 more questions until you answer it correctly.",
       "\nCâu này sẽ lặp lại sau 20 câu nữa, cho tới khi bé trả lời đúng."));
-   if(quizWrong>=KidsQuiz.WRONG_LIMIT){
+   if(quizWrong==KidsQuiz.WRONG_LIMIT){
     quizRunning=false;
+    int before=quizStars;
+    quizStars=KidsQuiz.starsAfterRunEnd(quizStars,true);
+    saveStars();
     quizPendingResult=tr("5 wrong answers. Run ended, you keep ",
-     "Sai 5 câu. Dừng tại mức đã đạt: ")+(quizCorrect)
-     +tr(" minutes."," phút.");
+     "Sai 5 câu. Dừng tại mức đã đạt: ")+(quizMinutes)
+     +tr(" minutes."," phút.")
+     +(quizStars>before
+      ?tr(" +1 Lucky Star for the next run (now ",
+          " +1 Ngôi sao may mắn cho lượt sau (hiện có ")
+       +quizStars+")."
+      :tr(" You already have your 1 Lucky Star use for the next run.",
+          " Bé đã có sẵn 1 lượt dùng Ngôi sao may mắn cho lượt sau."));
    }
    updateQuizTitle();
   }
@@ -845,13 +918,15 @@ public class KidsBlock extends Activity{
    +((quizReview||quizAdvancing)?quizAsked:quizAsked+1)+": ";
   SpannableString line=new SpannableString(prefix+quiz.text);
   line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
-  line.setSpan(new ForegroundColorSpan(Color.WHITE),
+  line.setSpan(new ForegroundColorSpan(tierColor()),
    prefix.length(),line.length(),0);
   title.setGravity(Gravity.LEFT);title.setText(line);title.setTextSize(26);
   // Secondary info small in the top-right corner.
   // Earned minutes live only under the Dừng button
   // (Terry 2026-12-30) — not repeated in the header info.
-  quizMeta.setText(head+"\n"
+  quizMeta.setText(head
+   +(quiz.ai?tr(" · ✦ AI question"," · ✦ Câu AI"):"")
+   +"\n"+tierLabel()+"\n"
    +tr("correct ","đúng ")+quizCorrect
    +" · "+tr("wrong ","sai ")+quizWrong+"/"+KidsQuiz.WRONG_LIMIT);
   quizMeta.setVisibility(View.VISIBLE);
@@ -1171,14 +1246,33 @@ public class KidsBlock extends Activity{
    // Back cancels the selection: repaint via this hook.
    quizBox.setTag(paintAll[0]);
   }else{
-   for(int i=0;i<quiz.opts.length;i++){
+   int nOpts=quiz.opts.length;
+   int heightDp=Math.round(getResources().getDisplayMetrics()
+    .heightPixels/getResources().getDisplayMetrics().density);
+   int bh=Math.max(40,Math.min(54,(heightDp-230)/Math.max(1,nOpts)-10));
+   for(int i=0;i<nOpts;i++){
     final int idx=i;
-    Button b=key((char)('A'+i)+". "+quiz.opts[i]);b.setTextSize(20);
+    Button b=key((char)('A'+i)+". "+quiz.opts[i]);
+    b.setTextSize(nOpts>4?18:20);
     b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
     b.setPadding(dp(20),0,dp(20),0);
+    b.setMinHeight(0);b.setMinimumHeight(0);
     b.setOnClickListener(x->answerQuiz(idx==quiz.ok,idx,b));
+    if(quiz.tier>0&&!(quizReview&&idx==quizMarkIdx)){
+     // Tier-coloured border (yellow/red) kept on focus change.
+     final int tc=tierColor();
+     b.setOnFocusChangeListener((x,has)->{
+      GradientDrawable g=new GradientDrawable();
+      g.setColor(has?0xff2a2410:0xff181510);
+      g.setCornerRadius(dp(16));
+      g.setStroke(dp(has?3:2),tc);x.setBackground(g);
+      if(has)glowOn(x);else glowOff(x);});
+     GradientDrawable g=new GradientDrawable();
+     g.setColor(0xff181510);g.setCornerRadius(dp(16));
+     g.setStroke(dp(2),tc);b.setBackground(g);
+     b.setTextColor(tc);}
     if(quizReview&&idx==quizMarkIdx)markAnswer(b,false);
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(560),dp(54));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(560),dp(bh));
     lp.topMargin=dp(10);answersCol.addView(b,lp);answerBtns.add(b);
     if(first==null)first=b;
    }
@@ -1240,24 +1334,66 @@ public class KidsBlock extends Activity{
   stop.setCompoundDrawables(null,stopIcon,null,null);
   stop.setMinHeight(0);stop.setMinimumHeight(0);
   stop.setOnClickListener(x->{
-   if(quizCorrect>0)showQuizConfirm();
+   if(quizMinutes>0)showQuizConfirm();
    else goHome();});
   LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(112),dp(112));
   sp.gravity=Gravity.CENTER_HORIZONTAL;stopCol.addView(stop,sp);
   TextView stopInfo=new TextView(this);
-  stopInfo.setText(quizCorrect>0
-   ?tr("watch with ","xem với ")+(quizCorrect)+tr(" min earned"," phút đã đạt")
+  stopInfo.setText(quizMinutes>0
+   ?tr("watch with ","xem với ")+(quizMinutes)+tr(" min earned"," phút đã đạt")
    :tr("no minutes yet","chưa đạt phút nào"));
   stopInfo.setTextColor(0xffd7dee2);stopInfo.setTextSize(14);
   stopInfo.setGravity(Gravity.CENTER);
   LinearLayout.LayoutParams sip=new LinearLayout.LayoutParams(dp(140),-2);
   sip.topMargin=dp(6);sip.gravity=Gravity.CENTER_HORIZONTAL;
   stopCol.addView(stopInfo,sip);
+  // Lucky Star bet toggle (before answering only): correct
+  // doubles the reward, wrong subtracts the base reward.
+  Button star=key("");
+  star.setId(View.generateViewId());
+  star.setTextSize(14);star.setGravity(Gravity.CENTER);
+  star.setPadding(dp(6),dp(6),dp(6),dp(6));
+  star.setMinHeight(0);star.setMinimumHeight(0);
+  Runnable paintStar=()->{
+   int r=KidsQuiz.reward(quiz.tier);
+   star.setText(quizBet
+    ?tr("★ Bet placed!\nCorrect +","★ Đã đặt sao!\nĐúng +")
+     +(2*r)+tr(" · Wrong -"," · Sai -")+r
+    :quizStars>0
+     ?tr("☆ Lucky Star ×","☆ Ngôi sao may mắn ×")+quizStars
+      +"\n"+tr("Bet: correct +","Đặt sao: đúng +")+(2*r)
+      +tr(" · wrong -"," · sai -")+r
+     :tr("☆ Lucky Star ×0\nUsed: finish a run with 5 wrong to regain 1",
+         "☆ Ngôi sao may mắn ×0\nĐã dùng: sai đủ 5 câu để nhận lại 1 sao"));
+   star.setTextColor(quizBet?0xffffea00:0xffd7dee2);};
+  paintStar.run();
+  // Keep focusable at 0 so remote users can select it and
+  // hear/see why it is locked; it cannot place a bet.
+  star.setEnabled(true);
+  star.setAlpha(quizStars>0||quizBet?1f:0.65f);
+  star.setOnClickListener(x->{
+   if(quizReview||quizAdvancing)return;
+   if(!quizBet&&quizStars<=0){
+    setQuizMsg(tr("No Lucky Star left. Finish a run with 5 wrong answers to regain 1 star for the next run.",
+     "Đã hết Ngôi sao may mắn. Sai đủ 5 câu để kết thúc một lượt và nhận lại 1 sao cho lượt sau nhé."));
+    return;}
+   quizBet=!quizBet;paintStar.run();
+   setQuizMsg(quizBet
+    ?tr("Lucky Star placed. Now choose your answer!",
+       "Đã đặt Ngôi sao may mắn. Giờ chọn đáp án nhé!")
+    :tr("Lucky Star taken back.","Đã rút Ngôi sao may mắn lại."));});
+  LinearLayout.LayoutParams stlp=
+   new LinearLayout.LayoutParams(dp(150),dp(72));
+  stlp.topMargin=dp(10);stlp.gravity=Gravity.CENTER_HORIZONTAL;
+  stopCol.addView(star,stlp);
+  stop.setNextFocusDownId(star.getId());
+  star.setNextFocusUpId(stop.getId());
   if(first!=null){
    for(Button b:answerBtns)b.setNextFocusRightId(stop.getId());
    if(answerBtns.isEmpty())first.setNextFocusRightId(stop.getId());
    Button backTo=answerBtns.size()>1?answerBtns.get(1):first;
    stop.setNextFocusLeftId(backTo.getId());
+   star.setNextFocusLeftId(backTo.getId());
    // Explicit remote chain for Nghe lại: Up from first answer
    // reaches it, Down returns to first answer, Right goes to
    // Dừng (geometric search alone could skip it / land on title).
@@ -1291,12 +1427,12 @@ public class KidsBlock extends Activity{
   quizBox.removeAllViews();quizBox.setVisibility(View.VISIBLE);
   TextView t=new TextView(this);
   t.setText(tr("You answered ","Bé đã đúng ")+quizCorrect
-   +tr(" correct = "," câu = ")+(quizCorrect)
+   +tr(" correct = "," câu = ")+(quizMinutes)
    +tr(" minutes. Watch now, or keep answering to earn more.",
        " phút. Xem ngay, hoặc trả lời tiếp để đạt thêm."));
   t.setTextColor(Color.WHITE);t.setTextSize(20);
   quizBox.addView(t,new LinearLayout.LayoutParams(dp(680),-2));
-  Button watch=key(tr("Watch now with ","Xem ngay với ")+(quizCorrect)
+  Button watch=key(tr("Watch now with ","Xem ngay với ")+(quizMinutes)
    +tr(" minutes"," phút"));
   watch.setTextSize(22);watch.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
   watch.setPadding(dp(24),0,dp(24),0);
@@ -1324,8 +1460,8 @@ public class KidsBlock extends Activity{
   t.setTextColor(Color.WHITE);t.setTextSize(20);
   quizBox.addView(t,new LinearLayout.LayoutParams(dp(680),-2));
   Button first;
-  if(quizCorrect>0){
-   first=key(tr("Watch now with ","Xem ngay với ")+(quizCorrect)
+  if(quizMinutes>0){
+   first=key(tr("Watch now with ","Xem ngay với ")+(quizMinutes)
     +tr(" minutes"," phút"));
    first.setOnClickListener(x->grantQuiz());
   }else{
@@ -1339,7 +1475,7 @@ public class KidsBlock extends Activity{
   first.requestFocus();
  }
  void grantQuiz(){
-  int minutes=quizCorrect;
+  int minutes=quizMinutes;
   quizRunning=false;msg.setText("");
   if(minutes>0)Kids.extend(this,pkg,minutes);
   backToApp();
@@ -1406,7 +1542,7 @@ public class KidsBlock extends Activity{
      Object t=quizBox.getTag();
      if(t instanceof Runnable)((Runnable)t).run();
      return;}
-   if(quizPage==1&&quizCorrect>0)showQuizConfirm();
+   if(quizPage==1&&quizMinutes>0)showQuizConfirm();
    else if(quizPage==2&&quiz!=null)renderQuiz();
    else goHome();
    return;}
@@ -1447,6 +1583,7 @@ public class KidsBlock extends Activity{
   return super.dispatchKeyEvent(e);
  }
  void goHome(){
+  stopEngAudio();
   Intent i=new Intent(this,Main.class);
   i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP
    |Intent.FLAG_ACTIVITY_SINGLE_TOP);
