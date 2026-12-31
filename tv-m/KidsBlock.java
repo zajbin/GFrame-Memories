@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.text.*;
-import android.text.style.ForegroundColorSpan;
+import android.text.style.*;
 import android.media.*;
 import android.view.*;
 import android.widget.*;
@@ -39,13 +39,14 @@ public class KidsBlock extends Activity{
  // process start; after it is spent, exactly one persistent
  // star/use is regained only when a run ends at 5 wrong.
  int quizMinutes=0,quizStars=0;boolean quizBet=false,starPlaced=false;
- FrameLayout quizFrame;View starSpacer;LuckyStarView starView;HeartsView heartsView;
+ FrameLayout quizFrame;LinearLayout headerRow;View starSpacer;LuckyStarView starView;HeartsView heartsView;
  android.animation.ValueAnimator starMove;
- // Correct-count badge on the Stop square's top-right corner
- // (Terry 2026-12-31): green "+N" = correct answers this
- // run, distinct from earned minutes under Stop. Fireworks
- // burst at the badge each time the count increases.
- TextView correctBadge,stopInfoView;FireworksView fireworksView;
+ // Correct-count badge overlaid in front of the Stop
+ // square's top-right corner (Terry 2026-12-31): green
+ // "+N" = correct answers this run. No earned-minutes
+ // text under Stop. Fireworks burst at the badge each
+ // time the count increases.
+ TextView correctBadge;FireworksView fireworksView;
  android.animation.ValueAnimator fireworksAnim;
  boolean quizStarted=false;int quizPage=0;String quizResultText=""; //0 intro 1 question 2 confirm 3 result
  boolean quizReview=false,quizAdvancing=false;String quizPendingResult=null;
@@ -108,7 +109,7 @@ public class KidsBlock extends Activity{
   // secondary info, small in the top-right corner. The meta
   // column reserves its width so a long question wraps clear
   // of it instead of running underneath.
-  LinearLayout headerRow=new LinearLayout(this);headerRow.setOrientation(0);
+  headerRow=new LinearLayout(this);headerRow.setOrientation(0);
   headerRow.setClipChildren(false);headerRow.setClipToPadding(false);
   right.addView(headerRow,new LinearLayout.LayoutParams(-1,-2));
   headerRow.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
@@ -216,9 +217,13 @@ public class KidsBlock extends Activity{
   starView.setClickable(true);starView.setVisibility(View.GONE);
   starView.setOnClickListener(x->toggleStar());
   starView.setOnFocusChangeListener((x,has)->x.invalidate());
-  FrameLayout.LayoutParams stp=new FrameLayout.LayoutParams(dp(76),dp(76),
+  // Oversized canvas: the breathing glow/focus ring must
+  // never be clipped by the view's square bounds (photo
+  // 2026-12-31). Margins keep the star centre where it was.
+  frame.setClipChildren(false);frame.setClipToPadding(false);
+  FrameLayout.LayoutParams stp=new FrameLayout.LayoutParams(dp(96),dp(96),
    Gravity.TOP|Gravity.RIGHT);
-  stp.topMargin=dp(20);stp.rightMargin=dp(24);
+  stp.topMargin=dp(6);stp.rightMargin=dp(14);
   frame.addView(starView,stp);
   // Five hearts top-left replace the "sai x/5" text
   // (Terry 2026-12-31): each wrong answer loses one heart.
@@ -250,7 +255,12 @@ public class KidsBlock extends Activity{
   if(right!=null)right.setPadding(dp(36),0,0,0);
   stopStarSparkle();stopFireworks();
   if(title!=null){title.setTextColor(0xffaeff62);
-   title.setPadding(0,title.getPaddingTop(),0,title.getPaddingBottom());}
+   title.setPadding(0,title.getPaddingTop(),0,title.getPaddingBottom());
+   title.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));}
+  if(quizMeta!=null)quizMeta.setLayoutParams(
+   new LinearLayout.LayoutParams(dp(340),-2));
+  if(starSpacer!=null)starSpacer.setLayoutParams(
+   new LinearLayout.LayoutParams(dp(84),1));
  }
  // --- Lucky Star icon (top-right, flies beside the question) ---
  final Runnable starSparkle=new Runnable(){public void run(){
@@ -301,8 +311,10 @@ public class KidsBlock extends Activity{
   // Current laid-out home (undo current translation).
   float homeX=sl[0]-fl[0]-starView.getTranslationX();
   float homeY=sl[1]-fl[1]-starView.getTranslationY();
-  float targetX=(tl[0]-fl[0])+dp(2);
-  float targetY=(tl[1]-fl[1])-dp(8);
+  // Compensate the larger glow canvas so the star centre
+  // still lands in the reserved slot left of "Câu N:".
+  float targetX=(tl[0]-fl[0])-dp(7);
+  float targetY=(tl[1]-fl[1])-dp(17);
   return new float[]{targetX-homeX,targetY-homeY,0.68f};}
  void animateStarTo(boolean placed){
   if(starView==null)return;
@@ -400,7 +412,7 @@ public class KidsBlock extends Activity{
    p.setAlpha(alpha);c.drawPath(s,p);p.setAlpha(255);}
   protected void onDraw(Canvas c){
    super.onDraw(c);
-   float w=getWidth(),hgt=getHeight(),cx=w/2f,cy=hgt/2f-dp(4);
+   float w=getWidth(),hgt=getHeight(),cx=w/2f,cy=hgt/2f;
    boolean avail=starPlaced||quizStars>0;
    long now=SystemClock.uptimeMillis();
    float pulse=0.5f-0.5f*(float)Math.cos(now%1600/1600f*2*Math.PI);
@@ -437,20 +449,6 @@ public class KidsBlock extends Activity{
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(3));
     p.setColor(0xffffffff);
     c.drawCircle(cx,cy,dp(34),p);}
-   // Subtle count / payout under the home icon only.
-   if(!starPlaced){
-    p.setStyle(Paint.Style.FILL);
-    p.setTextAlign(Paint.Align.CENTER);
-    p.setTypeface(Typeface.DEFAULT_BOLD);
-    if(quizStars>0){
-     int r=quiz==null?1:KidsQuiz.reward(quiz.tier);
-     p.setTextSize(dp(11));p.setColor(0xffffecb3);
-     c.drawText("×1  +"+(2*r)+" / -"+r,cx,hgt-dp(2),p);
-    }else{
-     p.setTextSize(dp(11));p.setColor(0xff90a4ae);
-     c.drawText("×0",cx,hgt-dp(2),p);
-    }
-   }
   }
  }
  void stopFireworks(){
@@ -464,11 +462,8 @@ public class KidsBlock extends Activity{
    quizCorrect+" correct answers","Đã đúng "+quizCorrect+" câu"));}
  void celebrateCorrect(){
   paintCorrectBadge();
-  if(stopInfoView!=null)stopInfoView.setText(quizMinutes>0
-   ?tr("watch with ","xem với ")+quizMinutes
-     +tr(" min earned"," phút đã đạt")
-   :tr("no minutes yet","chưa đạt phút nào"));
   if(correctBadge!=null){
+   correctBadge.bringToFront();
    correctBadge.animate().cancel();
    correctBadge.setScaleX(1.45f);correctBadge.setScaleY(1.45f);
    correctBadge.animate().scaleX(1f).scaleY(1f).setDuration(450).start();}
@@ -1142,14 +1137,6 @@ public class KidsBlock extends Activity{
  int tierColor(){
   return quiz==null||quiz.tier==0?Color.WHITE
    :quiz.tier==1?0xffffea00:0xffff6e63;}
- String tierLabel(){
-  if(quiz==null||quiz.tier==0)
-   return tr("White question · +1 minute","Câu trắng · +1 phút");
-  if(quiz.tier==1)
-   return tr("Yellow question · 5 answers · +2 minutes",
-    "Câu vàng · 5 đáp án · +2 phút");
-  return tr("Red question · 6 answers · +3 minutes",
-   "Câu đỏ · 6 đáp án · +3 phút");}
  void answerQuiz(boolean correct,int chosenIdx,Button chosen){
   if(quizReview||quizAdvancing)return;
   stopEngAudio(); // cancel guard: no old audio over next question
@@ -1303,6 +1290,93 @@ public class KidsBlock extends Activity{
    if(undo!=null)check.setNextFocusLeftId(undo.getId());
    check.setNextFocusRightId(stopId!=0?stopId:check.getId());
    check.setNextFocusDownId(check.getId());}}
+
+ // Answer-column width in dp, shared by renderQuiz() and the
+ // question header so both containers line up exactly.
+ int answerColumnWidthDp(){
+  int screenWDp=Math.round(getResources().getDisplayMetrics()
+   .widthPixels/getResources().getDisplayMetrics().density);
+  int availDp=Math.max(360,screenWDp-328);
+  boolean choiceKind=quiz==null||(!"order".equals(quiz.kind)
+   &&!"match".equals(quiz.kind));
+  return choiceKind?Math.min(560,availDp):availDp;}
+ // Balanced whole-word line breaks: partition words into the
+ // fewest lines, minimising raggedness, so a short last word
+ // ("gì?") never drops alone onto its own line. Returns the
+ // word indexes that start a new line.
+ static java.util.List<Integer> balancedBreaks(
+   int[] widths,int avail,int space){
+  java.util.List<Integer> breaks=new ArrayList<>();
+  int n=widths.length;if(n<2||avail<=0)return breaks;
+  int total=0;for(int w:widths)total+=w;
+  total+=space*(n-1);
+  if(total<=avail)return breaks;
+  int lines=Math.max(2,(total+avail-1)/avail);
+  // DP over (words used, lines used): cost = squared slack,
+  // with a heavy penalty for a one-word final line.
+  final long INF=Long.MAX_VALUE/4;
+  long[][] cost=new long[n+1][lines+1];
+  int[][] prev=new int[n+1][lines+1];
+  for(int i=0;i<=n;i++)java.util.Arrays.fill(cost[i],INF);
+  cost[0][0]=0;
+  int[] prefix=new int[n+1];
+  for(int i=0;i<n;i++)prefix[i+1]=prefix[i]+widths[i];
+  for(int l=1;l<=lines;l++)
+   for(int i=l;i<=n;i++)
+    for(int j=l-1;j<i;j++){
+     if(cost[j][l-1]==INF)continue;
+     int w=prefix[i]-prefix[j]+space*(i-j-1);
+     if(w>avail&&i-j>1)continue;
+     long slack=Math.max(0,avail-w);
+     long c=cost[j][l-1]+slack*slack;
+     if(l==lines&&i-j==1)c+=1L*avail*avail;
+     if(c<cost[i][l]){cost[i][l]=c;prev[i][l]=j;}}
+  if(cost[n][lines]==INF)return breaks;
+  int i=n;
+  for(int l=lines;l>1;l--){i=prev[i][l];breaks.add(0,i);}
+  return breaks;}
+ // Pick the largest question size (26..18) whose balanced
+ // wrap fits two lines (three for very long questions), then
+ // insert the balanced breaks. Width is the text width in dp
+ // (container minus the reserved star slot).
+ String wrapAt(String text,int widthDp,int size){
+  String[] words=text.trim().split("\\s+");
+  float dens=getResources().getDisplayMetrics().density;
+  Paint measure=new Paint(Paint.ANTI_ALIAS_FLAG);
+  measure.setTypeface(Typeface.DEFAULT_BOLD);
+  measure.setTextSize(dp(size));
+  int[] widths=new int[words.length];
+  for(int i=0;i<words.length;i++)
+   widths[i]=(int)Math.ceil(measure.measureText(words[i])/dens);
+  int space=(int)Math.ceil(measure.measureText(" ")/dens);
+  java.util.List<Integer> breaks=balancedBreaks(widths,widthDp,space);
+  StringBuilder out=new StringBuilder();
+  for(int i=0;i<words.length;i++){
+   if(i>0)out.append(breaks.contains(i)?'\n':' ');
+   out.append(words[i]);}
+  return out.toString();}
+ String balancedQuestion(String text,int widthDp,int[] sizeOut){
+  String[] words=text.trim().split("\\s+");
+  float dens=getResources().getDisplayMetrics().density;
+  int maxLines=text.length()>150?3:2;
+  for(int size=26;size>=18;size--){
+   Paint measure=new Paint(Paint.ANTI_ALIAS_FLAG);
+   measure.setTypeface(Typeface.DEFAULT_BOLD);
+   measure.setTextSize(dp(size));
+   int[] widths=new int[words.length];
+   for(int i=0;i<words.length;i++)
+    widths[i]=(int)Math.ceil(measure.measureText(words[i])/dens);
+   int space=(int)Math.ceil(measure.measureText(" ")/dens);
+   java.util.List<Integer> breaks=
+    balancedBreaks(widths,widthDp,space);
+   if(breaks.size()+1>maxLines&&size>18)continue;
+   sizeOut[0]=size;
+   StringBuilder out=new StringBuilder();
+   for(int i=0;i<words.length;i++){
+    if(i>0)out.append(breaks.contains(i)?'\n':' ');
+    out.append(words[i]);}
+   return out.toString();}
+  sizeOut[0]=18;return text;}
  void updateQuizTitle(){
   String head=quiz.english&&quiz.label!=null&&!quiz.label.isEmpty()
    ?quiz.label:quiz.subject+" · "+tr("level ","trình độ ")+fmtLevel();
@@ -1311,18 +1385,75 @@ public class KidsBlock extends Activity{
   // question itself stays white.
   String prefix=tr("Question ","Câu ")
    +((quizReview||quizAdvancing)?quizAsked:quizAsked+1)+": ";
-  SpannableString line=new SpannableString(prefix+quiz.text);
-  line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
-  line.setSpan(new ForegroundColorSpan(tierColor()),
-   prefix.length(),line.length(),0);
+  // Question container is exactly as wide as the answer
+  // column below (Terry photo 2026-12-31: the narrower
+  // header dropped "gì?" alone onto line two). Meta takes
+  // the remaining header width; the star corner is kept.
+  int answerW=answerColumnWidthDp();
+  int screenWDp=Math.round(getResources().getDisplayMetrics()
+   .widthPixels/getResources().getDisplayMetrics().density);
+  int rightW=screenWDp-132; // root padding 96 + right padding 36
+  int metaW=Math.max(120,Math.min(340,rightW-answerW-84));
+  int spacerW=Math.max(48,Math.min(84,rightW-answerW-metaW));
+  title.setLayoutParams(new LinearLayout.LayoutParams(dp(answerW),-2));
+  quizMeta.setLayoutParams(new LinearLayout.LayoutParams(dp(metaW),-2));
+  quizMeta.setTextSize(metaW<220?12:14);
+  quizMeta.setLineSpacing(0,0.95f);
+  if(starSpacer!=null)starSpacer.setLayoutParams(
+   new LinearLayout.LayoutParams(dp(spacerW),1));
+  // Balanced wrap inside the container (minus the 56dp
+  // reserved slot left of "Câu N:" for the placed star):
+  // whole words, no orphan last word, shrink only as needed.
+  int[] qSize=new int[1];
+  int textW=Math.max(200,answerW-56);
+  String qText=quiz.text==null?"":quiz.text;
+  SpannableString line;
+  if(qText.contains("\n")){
+   // Reading hierarchy (Terry photo 2026-12-31): heading,
+   // passage and question each span the full answer-column
+   // width with balanced lines — passage smaller/regular
+   // grey, question bold in the tier colour.
+   String[] seg=qText.split("\n",-1);
+   String headLine=wrapAt(prefix+seg[0],textW,24);
+   String question=wrapAt(seg[seg.length-1],textW,23);
+   StringBuilder passage=new StringBuilder();
+   for(int i=1;i<seg.length-1;i++){
+    if(passage.length()>0)passage.append(' ');
+    passage.append(seg[i]);}
+   int pSize=21;String passageWrapped="";
+   if(passage.length()>0){
+    for(int size=21;size>=17;size--){
+     passageWrapped=wrapAt(passage.toString(),textW,size);
+     pSize=size;
+     if(passageWrapped.split("\n").length<=4)break;}}
+   String full=headLine+(passageWrapped.isEmpty()?"":"\n"+passageWrapped)
+    +"\n"+question;
+   line=new SpannableString(full);
+   line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
+   line.setSpan(new ForegroundColorSpan(tierColor()),
+    prefix.length(),headLine.length(),0);
+   line.setSpan(new RelativeSizeSpan(24f/26f),0,headLine.length(),0);
+   int qStart=full.length()-question.length();
+   if(!passageWrapped.isEmpty()){
+    int pStart=headLine.length()+1,pEnd=pStart+passageWrapped.length();
+    line.setSpan(new ForegroundColorSpan(0xffd7dee2),pStart,pEnd,0);
+    line.setSpan(new RelativeSizeSpan(pSize/26f),pStart,pEnd,0);
+    line.setSpan(new StyleSpan(Typeface.NORMAL),pStart,pEnd,0);}
+   line.setSpan(new ForegroundColorSpan(tierColor()),qStart,full.length(),0);
+   line.setSpan(new RelativeSizeSpan(23f/26f),qStart,full.length(),0);
+   qSize[0]=26;
+  }else{
+   String wrapped=balancedQuestion(prefix+qText,textW,qSize);
+   line=new SpannableString(wrapped);
+   line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
+   line.setSpan(new ForegroundColorSpan(tierColor()),
+    prefix.length(),line.length(),0);}
   title.setGravity(Gravity.LEFT);title.setText(line);
-  // Long questions wrap whole words and shrink instead of
-  // running under hearts/meta/star (Terry 2026-12-31).
   title.setSingleLine(false);title.setEllipsize(null);
   title.setLineSpacing(0,0.95f);
-  int qLen=quiz.text==null?0:quiz.text.length();
-  title.setTextSize(qLen>170?18:qLen>120?20:qLen>80?23:26);
-  // Reserved slot left of "Câu N:" for the placed star.
+  title.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+  title.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+  title.setTextSize(qSize[0]);
   title.setPadding(dp(56),title.getPaddingTop(),0,title.getPaddingBottom());
   if(starSpacer!=null)starSpacer.setVisibility(View.VISIBLE);
   if(starView!=null){starView.setVisibility(View.VISIBLE);
@@ -1335,9 +1466,11 @@ public class KidsBlock extends Activity{
   // Secondary info small in the top-right corner.
   // Earned minutes live only under the Dừng button
   // (Terry 2026-12-30) — not repeated in the header info.
+  // Tier/reward line removed (Terry 2026-12-31): header keeps
+  // only subject/level/lesson/review + AI label; tier still
+  // shows through question/answer border colours.
   quizMeta.setText(head
-   +(quiz.ai?tr(" · ✦ AI question"," · ✦ Câu AI"):"")
-   +"\n"+tierLabel());
+   +(quiz.ai?tr(" · ✦ AI question"," · ✦ Câu AI"):""));
   quizMeta.setVisibility(View.VISIBLE);
  }
  void setQuizMsg(String t){
@@ -1401,7 +1534,7 @@ public class KidsBlock extends Activity{
    .widthPixels/getResources().getDisplayMetrics().density);
   // Root padding 96 + right padding 36 + Stop column 196.
   int availDp=Math.max(360,screenWDp-328);
-  int choiceW=Math.min(560,availDp);
+  int choiceW=answerColumnWidthDp();
   answerRow.addView(answersCol,choiceKind
    ?new LinearLayout.LayoutParams(dp(choiceW),-2)
    :new LinearLayout.LayoutParams(0,-2,1f));
@@ -1412,9 +1545,9 @@ public class KidsBlock extends Activity{
    new LinearLayout.LayoutParams(dp(140),-2);
   stopColLp.gravity=Gravity.CENTER_VERTICAL;
   stopColLp.leftMargin=dp(56);
-  // Shift down so the square itself (not square+info) centres
-  // on the B/C boundary; info sits below, outside the square.
-  stopColLp.topMargin=dp(24);
+  // No minutes text under Stop; keep the square centred
+  // on the B/C boundary.
+  stopColLp.topMargin=0;
   answerRow.addView(stopCol,stopColLp);
   java.util.List<Button> answerBtns=new ArrayList<>();
   if("order".equals(quiz.kind)){
@@ -1834,16 +1967,21 @@ public class KidsBlock extends Activity{
   stop.setOnClickListener(x->{
    if(quizMinutes>0)showQuizConfirm();
    else goHome();});
-  // Stop square + correct-count badge at its top-right
-  // corner (Terry 2026-12-31). The wrap is wider/taller
-  // than the square so the badge overlaps the corner and
-  // fireworks can burst around it without clipping; the
-  // badge/fireworks are not focusable, remote order is
-  // unchanged. Earned minutes stay below, outside.
+  // Stop square + correct-count badge overlaid in front
+  // of its top-right corner (Terry 2026-12-31). The wrap
+  // is wider/taller than the square so the badge overlaps
+  // the corner and fireworks can burst around it without
+  // clipping; badge/fireworks are not focusable, remote
+  // order is unchanged. No minutes text under Stop.
   FrameLayout stopWrap=new FrameLayout(this);
   stopWrap.setClipChildren(false);stopWrap.setClipToPadding(false);
   LinearLayout.LayoutParams swp=new LinearLayout.LayoutParams(dp(140),dp(124));
   swp.gravity=Gravity.CENTER_HORIZONTAL;stopCol.addView(stopWrap,swp);
+  // Keep the focused Button's elevation/state animator
+  // from rising over the badge (photo 2026-12-31: +1 was
+  // half-hidden behind Stop).
+  stop.setStateListAnimator(null);
+  stop.setElevation(0);stop.setTranslationZ(0);
   FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(112),dp(112));
   sp.leftMargin=dp(14);sp.topMargin=dp(12);stopWrap.addView(stop,sp);
   correctBadge=new TextView(this);
@@ -1852,6 +1990,7 @@ public class KidsBlock extends Activity{
   correctBadge.setPadding(dp(8),0,dp(8),0);
   correctBadge.setMinWidth(dp(46));
   correctBadge.setFocusable(false);correctBadge.setClickable(false);
+  correctBadge.setElevation(dp(32));correctBadge.setTranslationZ(dp(32));
   GradientDrawable bd=new GradientDrawable(
    GradientDrawable.Orientation.TOP_BOTTOM,
    new int[]{0xff2e7d32,0xff14401a});
@@ -1863,18 +2002,14 @@ public class KidsBlock extends Activity{
   stopWrap.addView(correctBadge,bp);
   paintCorrectBadge();
   fireworksView=new FireworksView();
+  // Sparks burst around the badge, just under it, so the
+  // +N stays fully readable in front of Stop.
+  fireworksView.setElevation(dp(31));fireworksView.setTranslationZ(dp(31));
   FrameLayout.LayoutParams fwp=new FrameLayout.LayoutParams(dp(220),dp(204));
   fwp.leftMargin=-dp(40);fwp.topMargin=-dp(40);
   stopWrap.addView(fireworksView,fwp);
-  TextView stopInfo=new TextView(this);stopInfoView=stopInfo;
-  stopInfo.setText(quizMinutes>0
-   ?tr("watch with ","xem với ")+(quizMinutes)+tr(" min earned"," phút đã đạt")
-   :tr("no minutes yet","chưa đạt phút nào"));
-  stopInfo.setTextColor(0xffd7dee2);stopInfo.setTextSize(14);
-  stopInfo.setGravity(Gravity.CENTER);
-  LinearLayout.LayoutParams sip=new LinearLayout.LayoutParams(dp(140),-2);
-  sip.topMargin=dp(6);sip.gravity=Gravity.CENTER_HORIZONTAL;
-  stopCol.addView(stopInfo,sip);
+  correctBadge.bringToFront();
+  stopWrap.post(()->{if(correctBadge!=null)correctBadge.bringToFront();});
   // Lucky Star icon is the top-right overlay (starView),
   // not a button under Stop. Remote order: Up from the
   // first answer / Listen / Stop reaches the star; Down

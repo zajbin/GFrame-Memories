@@ -163,5 +163,15 @@ class Check{
   .size()==2);
  ok(KidsBlock.packRows(new int[]{80,90,70},632,10).size()==1);
  ok(KidsBlock.packRows(new int[]{700,80},632,10).size()==2);
+ // Balanced question wrap: "Câu 3: Tiết kiệm tiền có ích gì?"
+ // must not drop the last short word alone onto line two.
+ java.util.List<Integer> bb=KidsBlock.balancedBreaks(
+  new int[]{70,30,55,60,55,35,35,40},504,8);
+ ok(bb.size()<=1);
+ // Forced two lines: break balances, last line has >1 word.
+ java.util.List<Integer> bb2=KidsBlock.balancedBreaks(
+  new int[]{90,90,90,90,90,30},300,8);
+ ok(bb2.size()==1&&bb2.get(0)<5);
+ ok(KidsBlock.balancedBreaks(new int[]{50,50},300,8).isEmpty());
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}
