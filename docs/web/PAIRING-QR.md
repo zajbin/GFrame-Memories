@@ -43,7 +43,7 @@ Trang web tĩnh không có máy chủ riêng nên cần một "hộp thư" trung
 
 - iPad sinh ngẫu nhiên: `sessionId` 64-bit (làm tên topic) và `secret`
   128-bit bằng `crypto.getRandomValues` (iOS 9 có). QR chứa URL dạng
-  `.../ipad/pair.html#s=<sessionId>.<secret>` — phần sau dấu `#`
+  `.../web/pair.html#s=<sessionId>.<secret>` — phần sau dấu `#`
   (fragment) không gửi lên máy chủ GitHub Pages.
 - Điện thoại mã hoá JSON `{album, workerUrl, token, sessionId, exp}`
   bằng **XSalsa20-Poly1305** (TweetNaCl.js, public domain, chạy ES5)

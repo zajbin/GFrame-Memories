@@ -29,7 +29,7 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không t
 
 ## Dùng thử
 
-Đưa `index.html` lên GitHub Pages (ví dụ thư mục `docs/ipad/`), mở bằng Safari trên iPad, Chia sẻ → Thêm vào Màn hình chính. Chưa kiểm chứng trên iPad 2 thật.
+Đưa `index.html` lên GitHub Pages (ví dụ thư mục `docs/web/`), mở bằng Safari trên iPad, Chia sẻ → Thêm vào Màn hình chính. Chưa kiểm chứng trên iPad 2 thật.
 
 ## Relay CORS (kiểm chứng 31/12/2026 bằng album ví dụ công khai)
 
