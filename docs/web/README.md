@@ -7,7 +7,7 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js` + `manifest.webmanifest` 
 ## Đã dựng (khả thi)
 
 - Cài đặt giống GFrame: tiêu đề + “Phát triển bởi Terry”, ô link album + ▾ lịch sử 20 album (tên album, ✓ album hiện tại, ✕ xoá), Dán/Xoá, ghi chú chia sẻ, chuyển Tiếng Việt/English, 3 chế độ phát (Chỉ hình / Hình và video ngẫu nhiên / Chỉ video), công tắc Giờ & thời tiết, nút Khóa trình chiếu, Hướng dẫn, Kiểm tra cập nhật, Ủng hộ Terry.
-- Trình chiếu: ảnh ngẫu nhiên không lặp (túi shuffle), 30 giây/ảnh, crossfade 1,1 giây, pan/zoom chậm (Ken Burns), tải trước 3 ảnh, tự đọc lại album mỗi giờ, tự phát album gần nhất khi mở.
+- Trình chiếu: ảnh ngẫu nhiên không lặp (túi shuffle), 30 giây/ảnh, crossfade 1,1 giây, pan/zoom Ken Burns 6 hướng ngẫu nhiên không lặp hướng liền trước, zoom 2–17% ease-in-out mượt đầu/cuối, ảnh tải theo bề ngang màn hình (1024–1920px) để zoom không mờ, tải trước 3 ảnh, tự đọc lại album mỗi giờ, tự phát album gần nhất khi mở.
 - Thao tác: nút ☰ góc dưới bên phải = cài đặt (nhấn giữ màn hình cũng vào cài đặt), chạm 1 lần = tiếp, chạm đúp = quay lại (có lịch sử quay lại). Không dùng vuốt. Nút ☰ ẩn khi khóa trình chiếu và khi đang mở panel cài đặt/PIN/hướng dẫn/ghép QR.
 - Cụm giờ/ngày/thời tiết/địa điểm góc phải, tự co giãn theo chiều rộng màn hình ngang/dọc, giờ không bị cắt; GPS tối đa mỗi giờ, thời tiết Open-Meteo (mưa phùn ≤0,1 mm hiện Nhiều mây), tên địa điểm lưu cache.
 - Khóa trình chiếu: PIN 4–8 số nhập 2 lần, mã khôi phục 8 ký tự hiện một lần, sai 10 lần tạm khóa 5 phút, đổi/xoá PIN cần PIN hiện tại; khi khóa nút ☰ ẩn, chạm = sau, chạm đúp = trước, nhấn giữ đòi PIN. Hướng dẫn HHMM chỉ ở màn hình đặt PIN, trang Quên PIN chỉ ghi nhập mã khôi phục.
