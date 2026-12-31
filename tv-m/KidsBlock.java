@@ -38,7 +38,15 @@ public class KidsBlock extends Activity{
  // or subtracts). One Lucky Star is granted at fresh app
  // process start; after it is spent, exactly one persistent
  // star/use is regained only when a run ends at 5 wrong.
- int quizMinutes=0,quizStars=0;boolean quizBet=false;
+ int quizMinutes=0,quizStars=0;boolean quizBet=false,starPlaced=false;
+ FrameLayout quizFrame;View starSpacer;LuckyStarView starView;HeartsView heartsView;
+ android.animation.ValueAnimator starMove;
+ // Correct-count badge on the Stop square's top-right corner
+ // (Terry 2026-12-31): green "+N" = correct answers this
+ // run, distinct from earned minutes under Stop. Fireworks
+ // burst at the badge each time the count increases.
+ TextView correctBadge,stopInfoView;FireworksView fireworksView;
+ android.animation.ValueAnimator fireworksAnim;
  boolean quizStarted=false;int quizPage=0;String quizResultText=""; //0 intro 1 question 2 confirm 3 result
  boolean quizReview=false,quizAdvancing=false;String quizPendingResult=null;
  int quizMarkIdx=-1;boolean quizSwallowUp=false;
@@ -110,6 +118,10 @@ public class KidsBlock extends Activity{
   quizMeta.setPadding(dp(24),dp(4),0,0);
   quizMeta.setVisibility(View.GONE);
   headerRow.addView(quizMeta,new LinearLayout.LayoutParams(dp(340),-2));
+  // Reserve the top-right corner for the Lucky Star icon so
+  // subject/tier/score meta never runs underneath it.
+  starSpacer=new View(this);starSpacer.setVisibility(View.GONE);
+  headerRow.addView(starSpacer,new LinearLayout.LayoutParams(dp(84),1));
   sub=new TextView(this);
   // Concise guidance only: Menu changes the digit layout, Back
   // deletes a digit. No Home line (Terry 2026-12-28 23:04).
@@ -183,7 +195,7 @@ public class KidsBlock extends Activity{
   // Clock/date/weather cluster exactly as Home (Terry 2026-12-28):
   // same ClockCluster, top-right, 32dp overscan margins, so a parent
   // can glance at time/date and enter the unlock code easily.
-  FrameLayout frame=new FrameLayout(this);
+  FrameLayout frame=new FrameLayout(this);quizFrame=frame;
   frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
   clock=new ClockCluster(this);
   FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
@@ -193,6 +205,28 @@ public class KidsBlock extends Activity{
   // under the cluster and the text overlapped. Quiz is the
   // default page, so start hidden; showPin() reveals it.
   clock.setVisibility(View.GONE);
+  // Lucky Star (Terry 2026-12-31 photo): NOT a button under
+  // Stop. A glowing sparkling yellow star lives in the
+  // top-right corner, is remote-focusable, and flies to sit
+  // beside "Câu N:" when bet; pressing it again withdraws
+  // it back to the corner.
+  starView=new LuckyStarView();
+  starView.setId(View.generateViewId());
+  starView.setFocusable(true);starView.setFocusableInTouchMode(true);
+  starView.setClickable(true);starView.setVisibility(View.GONE);
+  starView.setOnClickListener(x->toggleStar());
+  starView.setOnFocusChangeListener((x,has)->x.invalidate());
+  FrameLayout.LayoutParams stp=new FrameLayout.LayoutParams(dp(76),dp(76),
+   Gravity.TOP|Gravity.RIGHT);
+  stp.topMargin=dp(20);stp.rightMargin=dp(24);
+  frame.addView(starView,stp);
+  // Five hearts top-left replace the "sai x/5" text
+  // (Terry 2026-12-31): each wrong answer loses one heart.
+  heartsView=new HeartsView();heartsView.setVisibility(View.GONE);
+  FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(dp(190),dp(44),
+   Gravity.TOP|Gravity.LEFT);
+  hp.topMargin=dp(18);hp.leftMargin=dp(28);
+  frame.addView(heartsView,hp);
   setContentView(frame);
   updateClock();h.postDelayed(clockTick,20000);fetchWeather();
   padBox.setVisibility(View.GONE);pinBoxes.setVisibility(View.GONE);
@@ -210,7 +244,301 @@ public class KidsBlock extends Activity{
  }
  void hideQuizMeta(){
   if(quizMeta!=null)quizMeta.setVisibility(View.GONE);
-  if(title!=null)title.setTextColor(0xffaeff62);
+  if(starSpacer!=null)starSpacer.setVisibility(View.GONE);
+  if(starView!=null)starView.setVisibility(View.GONE);
+  if(heartsView!=null)heartsView.setVisibility(View.GONE);
+  if(right!=null)right.setPadding(dp(36),0,0,0);
+  stopStarSparkle();stopFireworks();
+  if(title!=null){title.setTextColor(0xffaeff62);
+   title.setPadding(0,title.getPaddingTop(),0,title.getPaddingBottom());}
+ }
+ // --- Lucky Star icon (top-right, flies beside the question) ---
+ final Runnable starSparkle=new Runnable(){public void run(){
+  if(starView!=null&&starView.getVisibility()==View.VISIBLE
+   &&mode==2&&quizPage==1){
+   starView.invalidate();h.postDelayed(this,90);}}};
+ void startStarSparkle(){
+  h.removeCallbacks(starSparkle);h.post(starSparkle);}
+ void stopStarSparkle(){
+  h.removeCallbacks(starSparkle);
+  if(starMove!=null)starMove.cancel();}
+ String starDescription(){
+  int r=quiz==null?1:KidsQuiz.reward(quiz.tier);
+  if(starPlaced)return tr("Lucky Star placed beside the question. Correct +",
+   "Ngôi sao may mắn đã đặt cạnh câu hỏi. Đúng +")+(2*r)
+   +tr(", wrong -",", sai -")+r
+   +tr(". Press to take it back.",". Bấm để rút sao lại.");
+  if(quizStars>0)return tr("Lucky Star x1. Press to bet: correct +",
+   "Ngôi sao may mắn x1. Bấm để đặt sao: đúng +")+(2*r)
+   +tr(", wrong -",", sai -")+r+".";
+  return tr("No Lucky Star left. Finish a run with 5 wrong answers to regain 1 star.",
+   "Đã hết Ngôi sao may mắn. Sai đủ 5 câu để nhận lại 1 sao.");}
+ void paintStar(){
+  if(starView==null)return;
+  starView.setContentDescription(starDescription());
+  starView.invalidate();}
+ void toggleStar(){
+  if(quizReview||quizAdvancing)return;
+  if(!quizBet&&quizStars<=0){
+   setQuizMsg(tr("No Lucky Star left. Finish a run with 5 wrong answers to regain 1 star for the next run.",
+    "Đã hết Ngôi sao may mắn. Sai đủ 5 câu để kết thúc một lượt và nhận lại 1 sao cho lượt sau nhé."));
+   return;}
+  quizBet=!quizBet;starPlaced=quizBet;paintStar();
+  animateStarTo(starPlaced);
+  setQuizMsg(quizBet
+   ?tr("Lucky Star placed. Now choose your answer!",
+      "Đã đặt Ngôi sao may mắn. Giờ chọn đáp án nhé!")
+   :tr("Lucky Star taken back.","Đã rút Ngôi sao may mắn lại."));}
+ // Target translation: home is the laid-out top-right slot;
+ // placed is the reserved slot left of "Câu N:" (title has
+ // 56dp left padding during quiz, so text never shifts).
+ float[] starTarget(boolean placed){
+  if(!placed||starView==null||title==null||quizFrame==null)
+   return new float[]{0f,0f,1f};
+  int[] tl=new int[2],fl=new int[2],sl=new int[2];
+  title.getLocationInWindow(tl);quizFrame.getLocationInWindow(fl);
+  starView.getLocationInWindow(sl);
+  // Current laid-out home (undo current translation).
+  float homeX=sl[0]-fl[0]-starView.getTranslationX();
+  float homeY=sl[1]-fl[1]-starView.getTranslationY();
+  float targetX=(tl[0]-fl[0])+dp(2);
+  float targetY=(tl[1]-fl[1])-dp(8);
+  return new float[]{targetX-homeX,targetY-homeY,0.68f};}
+ void animateStarTo(boolean placed){
+  if(starView==null)return;
+  if(starMove!=null)starMove.cancel();
+  final float[] t=starTarget(placed);
+  final float fx=starView.getTranslationX(),fy=starView.getTranslationY();
+  final float fs=starView.getScaleX(),fr=starView.getRotation();
+  starMove=android.animation.ValueAnimator.ofFloat(0f,1f);
+  starMove.setDuration(550);
+  starMove.setInterpolator(new android.view.animation.DecelerateInterpolator());
+  starMove.addUpdateListener(a->{
+   float k=(Float)a.getAnimatedValue();
+   float arc=(float)Math.sin(k*Math.PI)*dp(26);
+   starView.setTranslationX(fx+(t[0]-fx)*k);
+   starView.setTranslationY(fy+(t[1]-fy)*k-arc);
+   float sc=fs+(t[2]-fs)*k;
+   starView.setScaleX(sc);starView.setScaleY(sc);
+   starView.setRotation(fr+(placed?360f:0f-fr)*k);
+   starView.invalidate();});
+  starMove.start();}
+ void placeStarInstant(){
+  if(starView==null)return;
+  if(starMove!=null)starMove.cancel();
+  float[] t=starTarget(starPlaced);
+  starView.setTranslationX(t[0]);starView.setTranslationY(t[1]);
+  starView.setScaleX(t[2]);starView.setScaleY(t[2]);
+  starView.setRotation(starPlaced?0f:0f);paintStar();}
+ final class HeartsView extends View{
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  HeartsView(){super(KidsBlock.this);}
+  Path heartPath(float cx,float cy,float r){
+   Path path=new Path();
+   path.moveTo(cx,cy+r*0.85f);
+   path.cubicTo(cx-r*1.25f,cy+r*0.1f,cx-r*0.95f,cy-r*0.95f,
+    cx-r*0.42f,cy-r*0.95f);
+   path.cubicTo(cx-r*0.12f,cy-r*0.95f,cx,cy-r*0.62f,cx,cy-r*0.38f);
+   path.cubicTo(cx,cy-r*0.62f,cx+r*0.12f,cy-r*0.95f,
+    cx+r*0.42f,cy-r*0.95f);
+   path.cubicTo(cx+r*0.95f,cy-r*0.95f,cx+r*1.25f,cy+r*0.1f,
+    cx,cy+r*0.85f);
+   path.close();return path;}
+  protected void onDraw(Canvas c){
+   super.onDraw(c);
+   int left=Math.max(0,KidsQuiz.WRONG_LIMIT-quizWrong);
+   setContentDescription(tr(left+" of 5 hearts left",
+    "Còn "+left+" trên 5 trái tim"));
+   for(int i=0;i<KidsQuiz.WRONG_LIMIT;i++){
+    float cx=dp(20)+i*dp(38),cy=getHeight()/2f;
+    Path heart=heartPath(cx,cy,dp(15));
+    if(i<left){
+     p.setStyle(Paint.Style.FILL);
+     p.setShader(new LinearGradient(cx,cy-dp(15),cx,cy+dp(15),
+      new int[]{0xffff8a80,0xffe53935,0xffb71c1c},null,
+      Shader.TileMode.CLAMP));
+     c.drawPath(heart,p);p.setShader(null);
+     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));
+     p.setColor(0xffffcdd2);c.drawPath(heart,p);
+     // Small highlight.
+     p.setStyle(Paint.Style.FILL);p.setColor(0xccffffff);
+     c.drawCircle(cx-dp(6),cy-dp(7),dp(3),p);
+    }else{
+     // Lost heart: dim empty outline with a crack.
+     p.setStyle(Paint.Style.FILL);p.setColor(0x33455a64);
+     c.drawPath(heart,p);
+     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));
+     p.setColor(0xff607d8b);c.drawPath(heart,p);
+     p.setStrokeWidth(dp(2));p.setColor(0xff90a4ae);
+     Path crack=new Path();
+     crack.moveTo(cx,cy-dp(8));crack.lineTo(cx-dp(4),cy-dp(2));
+     crack.lineTo(cx+dp(3),cy+dp(3));crack.lineTo(cx-dp(2),cy+dp(10));
+     c.drawPath(crack,p);
+    }
+   }
+  }
+ }
+ final class LuckyStarView extends View{
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  LuckyStarView(){super(KidsBlock.this);}
+  Path starPath(float cx,float cy,float r){
+   Path path=new Path();
+   for(int i=0;i<10;i++){
+    double a=-Math.PI/2+i*Math.PI/5;
+    float rad=i%2==0?r:r*0.46f;
+    float x=cx+(float)(rad*Math.cos(a));
+    float y=cy+(float)(rad*Math.sin(a));
+    if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
+   path.close();return path;}
+  void sparkle(Canvas c,float x,float y,float r,int alpha){
+   Path s=new Path();
+   s.moveTo(x,y-r);s.lineTo(x+r*0.22f,y-r*0.22f);
+   s.lineTo(x+r,y);s.lineTo(x+r*0.22f,y+r*0.22f);
+   s.lineTo(x,y+r);s.lineTo(x-r*0.22f,y+r*0.22f);
+   s.lineTo(x-r,y);s.lineTo(x-r*0.22f,y-r*0.22f);s.close();
+   p.setStyle(Paint.Style.FILL);p.setColor(0xfffff59d);
+   p.setAlpha(alpha);c.drawPath(s,p);p.setAlpha(255);}
+  protected void onDraw(Canvas c){
+   super.onDraw(c);
+   float w=getWidth(),hgt=getHeight(),cx=w/2f,cy=hgt/2f-dp(4);
+   boolean avail=starPlaced||quizStars>0;
+   long now=SystemClock.uptimeMillis();
+   float pulse=0.5f-0.5f*(float)Math.cos(now%1600/1600f*2*Math.PI);
+   if(avail){
+    // Soft breathing glow behind the star.
+    for(int i=3;i>=1;i--){
+     p.setStyle(Paint.Style.FILL);p.setColor(0xffffd54f);
+     p.setAlpha(Math.round((14+10*pulse)*i));
+     c.drawCircle(cx,cy,dp(20)+i*dp(6)+pulse*dp(3),p);}
+    p.setAlpha(255);
+   }
+   Path star=starPath(cx,cy,dp(25));
+   p.setStyle(Paint.Style.FILL);
+   if(avail){
+    p.setShader(new LinearGradient(cx,cy-dp(25),cx,cy+dp(25),
+     new int[]{0xfffff176,0xffffd600,0xffff8f00},null,
+     Shader.TileMode.CLAMP));
+   }else{p.setShader(null);p.setColor(0xff546e7a);}
+   c.drawPath(star,p);p.setShader(null);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
+   p.setStrokeWidth(dp(2));
+   p.setColor(avail?0xffffecb3:0xff78909c);c.drawPath(star,p);
+   if(avail){
+    // Twinkling sparkles around the star.
+    float ph=(now%1200)/1200f;
+    sparkle(c,cx-dp(27),cy-dp(20),dp(7),
+     (int)Math.round(120+120*Math.sin(ph*2*Math.PI)));
+    sparkle(c,cx+dp(28),cy-dp(12),dp(6),
+     (int)Math.round(120+120*Math.sin((ph+0.4f)*2*Math.PI)));
+    sparkle(c,cx+dp(22),cy+dp(22),dp(5),
+     (int)Math.round(120+120*Math.sin((ph+0.7f)*2*Math.PI)));
+   }
+   if(isFocused()){
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(3));
+    p.setColor(0xffffffff);
+    c.drawCircle(cx,cy,dp(34),p);}
+   // Subtle count / payout under the home icon only.
+   if(!starPlaced){
+    p.setStyle(Paint.Style.FILL);
+    p.setTextAlign(Paint.Align.CENTER);
+    p.setTypeface(Typeface.DEFAULT_BOLD);
+    if(quizStars>0){
+     int r=quiz==null?1:KidsQuiz.reward(quiz.tier);
+     p.setTextSize(dp(11));p.setColor(0xffffecb3);
+     c.drawText("×1  +"+(2*r)+" / -"+r,cx,hgt-dp(2),p);
+    }else{
+     p.setTextSize(dp(11));p.setColor(0xff90a4ae);
+     c.drawText("×0",cx,hgt-dp(2),p);
+    }
+   }
+  }
+ }
+ void stopFireworks(){
+  if(fireworksAnim!=null)fireworksAnim.cancel();
+  if(fireworksView!=null)fireworksView.burstStart=0;}
+ void paintCorrectBadge(){
+  if(correctBadge==null)return;
+  correctBadge.setText("+"+quizCorrect);
+  correctBadge.setTextColor(quizCorrect>0?0xffaeff62:0xff7fae6a);
+  correctBadge.setContentDescription(tr(
+   quizCorrect+" correct answers","Đã đúng "+quizCorrect+" câu"));}
+ void celebrateCorrect(){
+  paintCorrectBadge();
+  if(stopInfoView!=null)stopInfoView.setText(quizMinutes>0
+   ?tr("watch with ","xem với ")+quizMinutes
+     +tr(" min earned"," phút đã đạt")
+   :tr("no minutes yet","chưa đạt phút nào"));
+  if(correctBadge!=null){
+   correctBadge.animate().cancel();
+   correctBadge.setScaleX(1.45f);correctBadge.setScaleY(1.45f);
+   correctBadge.animate().scaleX(1f).scaleY(1f).setDuration(450).start();}
+  if(fireworksView==null)return;
+  stopFireworks();
+  fireworksView.burstStart=SystemClock.uptimeMillis();
+  fireworksView.bringToFront();
+  fireworksAnim=android.animation.ValueAnimator.ofFloat(0f,1f);
+  fireworksAnim.setDuration(900);
+  fireworksAnim.addUpdateListener(a->{
+   if(fireworksView!=null)fireworksView.invalidate();});
+  fireworksAnim.addListener(new android.animation.AnimatorListenerAdapter(){
+   public void onAnimationEnd(android.animation.Animator a){
+    if(fireworksView!=null){fireworksView.burstStart=0;
+     fireworksView.invalidate();}}
+   public void onAnimationCancel(android.animation.Animator a){
+    if(fireworksView!=null){fireworksView.burstStart=0;
+     fireworksView.invalidate();}}});
+  fireworksAnim.start();}
+ final class FireworksView extends View{
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  long burstStart=0;
+  FireworksView(){super(KidsBlock.this);
+   setClickable(false);setFocusable(false);}
+  protected void onDraw(Canvas c){
+   super.onDraw(c);
+   if(burstStart==0)return;
+   float t=(SystemClock.uptimeMillis()-burstStart)/900f;
+   if(t<0||t>=1)return;
+   // Burst centre = the badge's real centre inside this
+   // oversized overlay (badge sits at the Stop square
+   // top-right; its width grows with the count).
+   float cx=correctBadge==null?dp(155)
+    :correctBadge.getLeft()+correctBadge.getWidth()/2f-getLeft();
+   float cy=correctBadge==null?dp(55)
+    :correctBadge.getTop()+correctBadge.getHeight()/2f-getTop();
+   int[] cols={0xffaeff62,0xffffea00,0xffff8a80,0xff80d8ff,
+    0xffffab40,0xffe040fb};
+   // Two rings of sparks, deterministic angles/speeds so
+   // no allocation or randomness state is kept per frame.
+   for(int ring=0;ring<2;ring++){
+    int n=ring==0?18:12;
+    float delay=ring*0.16f;
+    float lt=(t-delay)/(1f-delay);
+    if(lt<=0)continue;
+    float ease=1f-(1f-lt)*(1f-lt);
+    for(int i=0;i<n;i++){
+     double a=(i+(ring*0.5))*2*Math.PI/n
+      +((i*37)%10)*0.03;
+     float dist=dp(ring==0?58:38)*ease
+      *(0.75f+((i*53)%10)/28f);
+     float x=cx+(float)(dist*Math.cos(a));
+     float y=cy+(float)(dist*Math.sin(a))
+      +dp(26)*lt*lt; // gentle gravity droop
+     float px=cx+(float)(dist*0.82f*Math.cos(a));
+     float py=cy+(float)(dist*0.82f*Math.sin(a))
+      +dp(26)*lt*lt*0.82f;
+     int alpha=Math.round(255*(1f-lt));
+     p.setStyle(Paint.Style.STROKE);
+     p.setStrokeCap(Paint.Cap.ROUND);
+     p.setStrokeWidth(dp(3));
+     p.setColor(cols[(i+ring*2)%cols.length]);
+     p.setAlpha(alpha);
+     c.drawLine(px,py,x,y,p);
+     p.setStyle(Paint.Style.FILL);
+     c.drawCircle(x,y,dp(2),p);
+    }
+   }
+   p.setAlpha(255);
+  }
  }
  void showPin(){
   stopEngAudio(); // leaving quiz: cancel pending delayed audio
@@ -249,7 +577,7 @@ public class KidsBlock extends Activity{
   }
  }
  void updateClock(){if(clock!=null)clock.update(vi,Main.weatherText,Main.weatherCode);}
- protected void onPause(){stopGlow();stopEngAudio();
+ protected void onPause(){stopGlow();stopStarSparkle();stopFireworks();stopEngAudio();
   // Covered by another app: cancel every download/thread so
   // nothing runs behind it (Terry 2026-12-30).
   EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel();
@@ -257,7 +585,7 @@ public class KidsBlock extends Activity{
   HttpURLConnection wc=weatherConn;weatherConn=null;
   if(wc!=null)wc.disconnect();
   super.onPause();}
- protected void onDestroy(){stopGlow();EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel();h.removeCallbacks(clockTick);
+ protected void onDestroy(){stopGlow();stopStarSparkle();stopFireworks();EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel();h.removeCallbacks(clockTick);
   h.removeCallbacks(extTimeout);
   stopEngAudio();
   super.onDestroy();}
@@ -793,7 +1121,7 @@ public class KidsBlock extends Activity{
   return lv==Math.floor(lv)?String.valueOf((int)lv)
    :(int)lv+(vi?",5":".5");}
  void showQuiz(){
-  quizReview=false;quizAdvancing=false;quizPendingResult=null;quizFeedback="";quizMarkIdx=-1;quizBet=false;
+  quizReview=false;quizAdvancing=false;quizPendingResult=null;quizFeedback="";quizMarkIdx=-1;quizBet=false;starPlaced=false;
   quiz=KidsQuiz.nextRun(this,Kids.childAge(this),quizCorrect,quizAsked);
   renderQuiz();
  }
@@ -849,7 +1177,7 @@ public class KidsBlock extends Activity{
     +tr(" minute(s) ("," phút (")
     +(quizMinutes)+tr(" minutes earned)."," phút đã đạt).")
     +ex);
-   quizAdvancing=true;updateQuizTitle();
+   quizAdvancing=true;updateQuizTitle();celebrateCorrect();
    h.postDelayed(()->{if(quizPage==1&&quizAdvancing)showQuiz();},1000);
   }else{
    quizWrong++;
@@ -908,6 +1236,73 @@ public class KidsBlock extends Activity{
   g.setStroke(dp(3),ok?0xffaeff62:0xffff8a80);
   b.setBackground(g);
  }
+ // Greedy word-chip packing (Terry 2026-12-31 long-sentence
+ // photo): a chip is never split; when the row is full the
+ // next whole word starts a new row. Widths/gap/avail in dp.
+ static java.util.List<java.util.List<Integer>> packRows(
+   int[] widths,int avail,int gap){
+  java.util.List<java.util.List<Integer>> rows=new ArrayList<>();
+  java.util.List<Integer> row=new ArrayList<>();int used=0;
+  for(int i=0;i<widths.length;i++){
+   int w=Math.min(widths[i],Math.max(1,avail));
+   int need=row.isEmpty()?w:used+gap+w;
+   if(!row.isEmpty()&&need>avail){
+    rows.add(row);row=new ArrayList<>();used=w;}
+   else used=need;
+   row.add(i);}
+  if(!row.isEmpty())rows.add(row);
+  return rows;}
+ // Remote wiring for order tiles across wrapped rows. Disabled
+ // (already chosen) tiles are skipped in every direction, so
+ // focus can never be sent to a dead chip.
+ void wireOrderFocus(Button[] tiles,
+   java.util.List<java.util.List<Integer>> rows,
+   Button undo,Button check,int stopId,int upId){
+  if(tiles==null||rows==null)return;
+  java.util.List<Integer> enabled=new ArrayList<>();
+  for(java.util.List<Integer> r:rows)
+   for(int i:r)if(tiles[i]!=null&&tiles[i].isEnabled())enabled.add(i);
+  for(int pos=0;pos<enabled.size();pos++){
+   int idx=enabled.get(pos);Button b=tiles[idx];
+   int rowOf=-1,colOf=0;
+   for(int r=0;r<rows.size();r++){
+    int c=rows.get(r).indexOf(idx);
+    if(c>=0){rowOf=r;colOf=c;break;}}
+   b.setNextFocusLeftId(pos>0?tiles[enabled.get(pos-1)].getId():b.getId());
+   b.setNextFocusRightId(pos+1<enabled.size()
+    ?tiles[enabled.get(pos+1)].getId()
+    :(undo!=null?undo.getId():b.getId()));
+   int up=upId,down=undo!=null?undo.getId():b.getId();
+   if(rowOf>0){
+    java.util.List<Integer> above=new ArrayList<>();
+    for(int i:rows.get(rowOf-1))
+     if(tiles[i]!=null&&tiles[i].isEnabled())above.add(i);
+    if(!above.isEmpty())
+     up=tiles[above.get(Math.min(colOf,above.size()-1))].getId();}
+   if(rowOf>=0&&rowOf+1<rows.size()){
+    java.util.List<Integer> below=new ArrayList<>();
+    for(int i:rows.get(rowOf+1))
+     if(tiles[i]!=null&&tiles[i].isEnabled())below.add(i);
+    if(!below.isEmpty())
+     down=tiles[below.get(Math.min(colOf,below.size()-1))].getId();}
+   else if(check!=null&&colOf>=Math.max(1,rows.get(rowOf).size()/2))
+    down=check.getId();
+   if(up!=0)b.setNextFocusUpId(up);
+   b.setNextFocusDownId(down);}
+  int lastRowUp=upId,firstRowDown=undo!=null?undo.getId():0;
+  if(!enabled.isEmpty()){
+   int last=enabled.get(enabled.size()-1);
+   lastRowUp=tiles[last].getId();}
+  if(undo!=null){
+   undo.setNextFocusUpId(lastRowUp);
+   undo.setNextFocusLeftId(lastRowUp);
+   if(check!=null)undo.setNextFocusRightId(check.getId());
+   undo.setNextFocusDownId(undo.getId());}
+  if(check!=null){
+   check.setNextFocusUpId(lastRowUp);
+   if(undo!=null)check.setNextFocusLeftId(undo.getId());
+   check.setNextFocusRightId(stopId!=0?stopId:check.getId());
+   check.setNextFocusDownId(check.getId());}}
  void updateQuizTitle(){
   String head=quiz.english&&quiz.label!=null&&!quiz.label.isEmpty()
    ?quiz.label:quiz.subject+" · "+tr("level ","trình độ ")+fmtLevel();
@@ -920,15 +1315,29 @@ public class KidsBlock extends Activity{
   line.setSpan(new ForegroundColorSpan(0xffaeff62),0,prefix.length(),0);
   line.setSpan(new ForegroundColorSpan(tierColor()),
    prefix.length(),line.length(),0);
-  title.setGravity(Gravity.LEFT);title.setText(line);title.setTextSize(26);
+  title.setGravity(Gravity.LEFT);title.setText(line);
+  // Long questions wrap whole words and shrink instead of
+  // running under hearts/meta/star (Terry 2026-12-31).
+  title.setSingleLine(false);title.setEllipsize(null);
+  title.setLineSpacing(0,0.95f);
+  int qLen=quiz.text==null?0:quiz.text.length();
+  title.setTextSize(qLen>170?18:qLen>120?20:qLen>80?23:26);
+  // Reserved slot left of "Câu N:" for the placed star.
+  title.setPadding(dp(56),title.getPaddingTop(),0,title.getPaddingBottom());
+  if(starSpacer!=null)starSpacer.setVisibility(View.VISIBLE);
+  if(starView!=null){starView.setVisibility(View.VISIBLE);
+   starView.bringToFront();paintStar();startStarSparkle();}
+  // Hearts occupy the top-left corner; push the quiz column
+  // below them so the question never runs underneath.
+  right.setPadding(dp(36),dp(52),0,0);
+  if(heartsView!=null){heartsView.setVisibility(View.VISIBLE);
+   heartsView.bringToFront();heartsView.invalidate();}
   // Secondary info small in the top-right corner.
   // Earned minutes live only under the Dừng button
   // (Terry 2026-12-30) — not repeated in the header info.
   quizMeta.setText(head
    +(quiz.ai?tr(" · ✦ AI question"," · ✦ Câu AI"):"")
-   +"\n"+tierLabel()+"\n"
-   +tr("correct ","đúng ")+quizCorrect
-   +" · "+tr("wrong ","sai ")+quizWrong+"/"+KidsQuiz.WRONG_LIMIT);
+   +"\n"+tierLabel());
   quizMeta.setVisibility(View.VISIBLE);
  }
  void setQuizMsg(String t){
@@ -979,7 +1388,8 @@ public class KidsBlock extends Activity{
   quizMsg=new TextView(this);quizMsg.setText(quizFeedback);
   quizMsg.setTextColor(0xffffc46b);quizMsg.setTextSize(17);
   quizMsg.setPadding(0,dp(14),0,0);
-  quizBox.addView(quizMsg,new LinearLayout.LayoutParams(dp(760),-2));
+  quizBox.addView(quizMsg,new LinearLayout.LayoutParams(-1,-2));
+  quizMsg.setSingleLine(false);quizMsg.setEllipsize(null);
   LinearLayout answersCol=new LinearLayout(this);answersCol.setOrientation(1);
   answersCol.setClipChildren(false);answersCol.setClipToPadding(false);
   // Choice answers are fixed-width: do NOT let the column
@@ -987,8 +1397,13 @@ public class KidsBlock extends Activity{
   // with a huge empty gap (Terry photo 2026-12-30). Dừng sits
   // just right of the answers, centred on the B/C boundary.
   boolean choiceKind=!"order".equals(quiz.kind)&&!"match".equals(quiz.kind);
+  int screenWDp=Math.round(getResources().getDisplayMetrics()
+   .widthPixels/getResources().getDisplayMetrics().density);
+  // Root padding 96 + right padding 36 + Stop column 196.
+  int availDp=Math.max(360,screenWDp-328);
+  int choiceW=Math.min(560,availDp);
   answerRow.addView(answersCol,choiceKind
-   ?new LinearLayout.LayoutParams(dp(560),-2)
+   ?new LinearLayout.LayoutParams(dp(choiceW),-2)
    :new LinearLayout.LayoutParams(0,-2,1f));
   LinearLayout stopCol=new LinearLayout(this);stopCol.setOrientation(1);
   stopCol.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -999,19 +1414,20 @@ public class KidsBlock extends Activity{
   stopColLp.leftMargin=dp(56);
   // Shift down so the square itself (not square+info) centres
   // on the B/C boundary; info sits below, outside the square.
-  stopColLp.topMargin=dp(36);
+  stopColLp.topMargin=dp(24);
   answerRow.addView(stopCol,stopColLp);
   java.util.List<Button> answerBtns=new ArrayList<>();
   if("order".equals(quiz.kind)){
    TextView built=new TextView(this);
-   built.setTextColor(0xffaeff62);built.setTextSize(22);
+   built.setTextColor(0xffaeff62);
+   int sentenceChars=0;
+   for(String w:quiz.opts)sentenceChars+=w.length()+1;
+   built.setTextSize(sentenceChars>95?17:sentenceChars>68?19:22);
    built.setTypeface(Typeface.DEFAULT_BOLD);
+   built.setSingleLine(false);built.setEllipsize(null);
    built.setPadding(0,dp(12),0,dp(4));
    built.setText(tr("Your sentence: ","Câu của bé: ")+"…");
    answersCol.addView(built,new LinearLayout.LayoutParams(-1,-2));
-   LinearLayout tiles=new LinearLayout(this);tiles.setOrientation(0);
-   tiles.setClipChildren(false);tiles.setClipToPadding(false);
-   answersCol.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
    Button[] tileBtns=new Button[quiz.opts.length];
    Runnable paintBuilt=()->{
     StringBuilder b=new StringBuilder();
@@ -1020,35 +1436,87 @@ public class KidsBlock extends Activity{
      b.append(quiz.opts[ix]);}
     built.setText(tr("Your sentence: ","Câu của bé: ")
      +(b.length()==0?"…":b.toString()));};
-   for(int i=0;i<quiz.opts.length;i++){
-    final int idx=i;
-    Button b=key(quiz.opts[i]);b.setTextSize(19);
-    b.setGravity(Gravity.CENTER);b.setPadding(dp(16),0,dp(16),0);
-    b.setMinHeight(0);b.setMinimumHeight(0);
-    b.setOnClickListener(x->{
-     if(orderSel.contains(idx))return;
-     orderSel.add(idx);b.setEnabled(false);b.setAlpha(0.35f);
-     paintBuilt.run();
-     // Move focus to the next unused tile, else Check.
-     for(Button nb:tileBtns)
-      if(nb!=null&&nb.isEnabled()){nb.requestFocus();break;}
-    });
-    tileBtns[i]=b;
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(52));
-    lp.topMargin=dp(10);if(i>0)lp.leftMargin=dp(10);
-    tiles.addView(b,lp);
-    if(first==null)first=b;
-   }
+   // Long sentence (Terry photo 2026-12-31: chips overflowed
+   // and "op..." broke into o/p): measure every whole word,
+   // shrink font/padding until the chips pack into at most
+   // two rows inside the space left of Stop. A chip is one
+   // word, single-line, never split or ellipsised.
+   int tileSize=19,tilePad=16,tileGap=10;
+   int[] tileWidths=new int[quiz.opts.length];
+   java.util.List<java.util.List<Integer>> tileRows=null;
+   float dens=getResources().getDisplayMetrics().density;
+   for(int size=19;size>=10;size--){
+    int pad=size>=17?16:size>=14?12:9;
+    int gap=size>=17?10:8;
+    Paint measure=new Paint(Paint.ANTI_ALIAS_FLAG);
+    measure.setTextSize(dp(size));
+    for(int i=0;i<quiz.opts.length;i++)
+     tileWidths[i]=(int)Math.ceil(
+      measure.measureText(quiz.opts[i])/dens)+2*pad+6;
+    tileRows=packRows(tileWidths,availDp,gap);
+    tileSize=size;tilePad=pad;tileGap=gap;
+    if(tileRows.size()<=2)break;}
+   final java.util.List<java.util.List<Integer>> rowsFinal=tileRows;
+   final int listenBtnIdFinal=listenBtn!=null?listenBtn.getId()
+    :(starView!=null?starView.getId():0);
+   int tileH=tileSize>=17?52:46;
+   for(int r=0;r<tileRows.size();r++){
+    LinearLayout tiles=new LinearLayout(this);tiles.setOrientation(0);
+    tiles.setClipChildren(false);tiles.setClipToPadding(false);
+    answersCol.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
+    java.util.List<Integer> rowIdx=tileRows.get(r);
+    for(int c=0;c<rowIdx.size();c++){
+     final int idx=rowIdx.get(c);
+     Button b=key(quiz.opts[idx]);b.setTextSize(tileSize);
+     b.setId(View.generateViewId());
+     b.setSingleLine(true);b.setEllipsize(null);
+     b.setIncludeFontPadding(false);
+     b.setMinWidth(0);b.setMinimumWidth(0);
+     b.setGravity(Gravity.CENTER);
+     b.setPadding(dp(tilePad),0,dp(tilePad),0);
+     b.setMinHeight(0);b.setMinimumHeight(0);
+     b.setOnClickListener(x->{
+      if(orderSel.contains(idx))return;
+      orderSel.add(idx);b.setEnabled(false);b.setAlpha(0.35f);
+      paintBuilt.run();
+      Object tag=quizBox.getTag();
+      Button undoB=null,checkB=null;
+      if(tag instanceof Object[]&&((Object[])tag).length>4){
+       undoB=(Button)((Object[])tag)[3];
+       checkB=(Button)((Object[])tag)[4];}
+      wireOrderFocus(tileBtns,rowsFinal,undoB,checkB,0,
+       listenBtnIdFinal);
+      // Focus the next unused tile (wrapping), else Check.
+      Button next=null;
+      for(int k=1;k<=tileBtns.length;k++){
+       Button nb=tileBtns[(idx+k)%tileBtns.length];
+       if(nb!=null&&nb.isEnabled()){next=nb;break;}}
+      if(next!=null)next.requestFocus();
+      else if(checkB!=null)checkB.requestFocus();});
+     tileBtns[idx]=b;
+     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+      dp(Math.min(tileWidths[idx],availDp)),dp(tileH));
+     lp.topMargin=dp(r==0?10:8);
+     if(c>0)lp.leftMargin=dp(tileGap);
+     tiles.addView(b,lp);
+     if(first==null)first=b;}}
    LinearLayout row=new LinearLayout(this);row.setOrientation(0);
    row.setClipChildren(false);row.setClipToPadding(false);
    answersCol.addView(row,new LinearLayout.LayoutParams(-1,-2));
    Button undo=key(tr("Undo word","Bỏ từ cuối"));
+   undo.setId(View.generateViewId());
    undo.setTextSize(17);undo.setGravity(Gravity.CENTER);
    undo.setMinHeight(0);undo.setMinimumHeight(0);
-   undo.setOnClickListener(x->undoOrder(tileBtns,paintBuilt));
+   undo.setOnClickListener(x->{undoOrder(tileBtns,paintBuilt);
+    Object tg=quizBox.getTag();
+    wireOrderFocus(tileBtns,rowsFinal,undo,
+     tg instanceof Object[]&&((Object[])tg).length>4
+      ?(Button)((Object[])tg)[4]:null,0,
+     listenBtnIdFinal);});
    LinearLayout.LayoutParams ulp=new LinearLayout.LayoutParams(dp(220),dp(48));
    ulp.topMargin=dp(12);row.addView(undo,ulp);
    Button check=key(tr("Check sentence","Kiểm tra câu"));
+   check.setId(View.generateViewId());
    check.setTextSize(17);check.setGravity(Gravity.CENTER);
    check.setMinHeight(0);check.setMinimumHeight(0);
    check.setOnClickListener(x->{
@@ -1064,7 +1532,10 @@ public class KidsBlock extends Activity{
    LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(260),dp(48));
    clp.topMargin=dp(12);clp.leftMargin=dp(12);row.addView(check,clp);
    // Back undoes the last tile (see onBackPressed).
-   quizBox.setTag(new Object[]{tileBtns,paintBuilt});
+   quizBox.setTag(new Object[]{tileBtns,paintBuilt,tileRows,undo,check});
+   wireOrderFocus(tileBtns,rowsFinal,undo,check,0,
+    listenBtn!=null?listenBtn.getId()
+     :(starView!=null?starView.getId():0));
   }else if("match".equals(quiz.kind)){
    // Matching visual (Terry 2026-12-30, simplified same day):
    // no pair colours or numbers — just a plain arrow from the
@@ -1076,7 +1547,8 @@ public class KidsBlock extends Activity{
    leftCol.setClipChildren(false);leftCol.setClipToPadding(false);
    LinearLayout rightCol=new LinearLayout(this);rightCol.setOrientation(1);
    rightCol.setClipChildren(false);rightCol.setClipToPadding(false);
-   cols.addView(leftCol,new LinearLayout.LayoutParams(dp(300),-2));
+   int matchLeft=Math.min(300,Math.max(180,availDp*42/100));
+   cols.addView(leftCol,new LinearLayout.LayoutParams(dp(matchLeft),-2));
    Button[] leftBtns=new Button[quiz.matchWords.length];
    Button[] rightBtns=new Button[quiz.opts.length];
    // Connector strip between the columns: one plain line per
@@ -1084,6 +1556,15 @@ public class KidsBlock extends Activity{
    View wires=new View(this){
     protected void onDraw(Canvas c){
      super.onDraw(c);
+     // Endpoints from real window coordinates relative to
+     // this strip (Terry 2026-12-31 matching photo: using
+     // getTop() inside different columns drew the solid and
+     // dashed lines to wrong points when column offsets /
+     // overflow shifted the cards). Dots sit on card edges.
+     int[] wireLoc=new int[2];getLocationInWindow(wireLoc);
+     java.util.function.ToIntFunction<Button> centreY=b->{
+      int[] bl=new int[2];b.getLocationInWindow(bl);
+      return bl[1]-wireLoc[1]+b.getHeight()/2;};
      Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
      p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
      float w=getWidth();
@@ -1094,9 +1575,8 @@ public class KidsBlock extends Activity{
       // hard-coded rows left the dots visibly offset).
       if(leftBtns[i]==null||rightBtns[quiz.matchOk[i]]==null)
        continue;
-      float y1=leftBtns[i].getTop()+leftBtns[i].getHeight()/2f;
-      float y2=rightBtns[quiz.matchOk[i]].getTop()
-       +rightBtns[quiz.matchOk[i]].getHeight()/2f;
+      float y1=centreY.applyAsInt(leftBtns[i]);
+      float y2=centreY.applyAsInt(rightBtns[quiz.matchOk[i]]);
       p.setColor(0xffcfd8dc);
       p.setStrokeWidth(dp(4));
       c.drawLine(dp(6),y1,w-dp(6),y2,p);
@@ -1107,8 +1587,7 @@ public class KidsBlock extends Activity{
      }
      if(matchSel>=0&&(matchDone==null||!matchDone[matchSel])
       &&leftBtns[matchSel]!=null){
-      float y=leftBtns[matchSel].getTop()
-       +leftBtns[matchSel].getHeight()/2f;
+      float y=centreY.applyAsInt(leftBtns[matchSel]);
       p.setColor(Color.WHITE);
       p.setStrokeWidth(dp(4));
       p.setPathEffect(new DashPathEffect(
@@ -1129,7 +1608,8 @@ public class KidsBlock extends Activity{
     new LinearLayout.LayoutParams(dp(76),-1);
    wlp.leftMargin=-dp(6);wlp.rightMargin=-dp(6);
    cols.addView(wires,wlp);
-   cols.addView(rightCol,new LinearLayout.LayoutParams(dp(320),-2));
+   int matchRight=Math.max(180,availDp-matchLeft-64);
+   cols.addView(rightCol,new LinearLayout.LayoutParams(dp(matchRight),-2));
    wires.bringToFront(); // dots straddle both card edges
    // Paint one card: state 0 plain, 1 selected (white outline),
    // 2 matched (dimmed), 3 wrong flash. No pair colours.
@@ -1188,8 +1668,11 @@ public class KidsBlock extends Activity{
    };
    for(int i=0;i<quiz.matchWords.length;i++){
     final int idx=i;
-    Button b=key(quiz.matchWords[i]);b.setTextSize(19);
-    b.setGravity(Gravity.CENTER);b.setPadding(dp(14),0,dp(14),0);
+    Button b=key(quiz.matchWords[i]);
+    b.setTextSize(quiz.matchWords[i].length()>30?14
+     :quiz.matchWords[i].length()>20?16:19);
+    b.setSingleLine(false);b.setEllipsize(null);
+    b.setGravity(Gravity.CENTER);b.setPadding(dp(10),0,dp(10),0);
     b.setMinHeight(0);b.setMinimumHeight(0);
     b.setOnClickListener(x->{
      if(matchDone[idx])return;
@@ -1207,8 +1690,11 @@ public class KidsBlock extends Activity{
    }
    for(int i=0;i<quiz.opts.length;i++){
     final int idx=i;
-    Button b=key(quiz.opts[i]);b.setTextSize(19);
-    b.setGravity(Gravity.CENTER);b.setPadding(dp(14),0,dp(14),0);
+    Button b=key(quiz.opts[i]);
+    b.setTextSize(quiz.opts[i].length()>38?13
+     :quiz.opts[i].length()>26?15:quiz.opts[i].length()>18?17:19);
+    b.setSingleLine(false);b.setEllipsize(null);
+    b.setGravity(Gravity.CENTER);b.setPadding(dp(10),0,dp(10),0);
     b.setMinHeight(0);b.setMinimumHeight(0);
     b.setOnClickListener(x->{
      if(matchSel<0){
@@ -1249,11 +1735,23 @@ public class KidsBlock extends Activity{
    int nOpts=quiz.opts.length;
    int heightDp=Math.round(getResources().getDisplayMetrics()
     .heightPixels/getResources().getDisplayMetrics().density);
-   int bh=Math.max(40,Math.min(54,(heightDp-230)/Math.max(1,nOpts)-10));
+   int bh=Math.max(38,Math.min(54,(heightDp-286)/Math.max(1,nOpts)-10));
+   int longestOpt=0;
+   for(String o:quiz.opts)longestOpt=Math.max(longestOpt,o.length());
+   int choiceSize=longestOpt>95?14:longestOpt>70?16
+    :longestOpt>48?18:(nOpts>4?18:20);
+   // Long answers wrap whole words inside the fixed column;
+   // grow the row (within the screen budget) rather than clip.
+   int charsPerLine=Math.max(18,(choiceW-40)*100/(choiceSize*52));
+   int optLines=Math.max(1,(longestOpt+charsPerLine-1)/charsPerLine);
+   if(optLines>1)bh=Math.max(bh,Math.min(76,24+optLines*22));
+   int maxBh=Math.max(38,(heightDp-286)/Math.max(1,nOpts)-10);
+   bh=Math.min(bh,Math.max(maxBh,54));
    for(int i=0;i<nOpts;i++){
     final int idx=i;
     Button b=key((char)('A'+i)+". "+quiz.opts[i]);
-    b.setTextSize(nOpts>4?18:20);
+    b.setTextSize(choiceSize);
+    b.setSingleLine(false);b.setEllipsize(null);b.setLineSpacing(0,0.95f);
     b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
     b.setPadding(dp(20),0,dp(20),0);
     b.setMinHeight(0);b.setMinimumHeight(0);
@@ -1272,7 +1770,7 @@ public class KidsBlock extends Activity{
      g.setStroke(dp(2),tc);b.setBackground(g);
      b.setTextColor(tc);}
     if(quizReview&&idx==quizMarkIdx)markAnswer(b,false);
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(560),dp(bh));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(choiceW),dp(bh));
     lp.topMargin=dp(10);answersCol.addView(b,lp);answerBtns.add(b);
     if(first==null)first=b;
    }
@@ -1336,9 +1834,39 @@ public class KidsBlock extends Activity{
   stop.setOnClickListener(x->{
    if(quizMinutes>0)showQuizConfirm();
    else goHome();});
-  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(112),dp(112));
-  sp.gravity=Gravity.CENTER_HORIZONTAL;stopCol.addView(stop,sp);
-  TextView stopInfo=new TextView(this);
+  // Stop square + correct-count badge at its top-right
+  // corner (Terry 2026-12-31). The wrap is wider/taller
+  // than the square so the badge overlaps the corner and
+  // fireworks can burst around it without clipping; the
+  // badge/fireworks are not focusable, remote order is
+  // unchanged. Earned minutes stay below, outside.
+  FrameLayout stopWrap=new FrameLayout(this);
+  stopWrap.setClipChildren(false);stopWrap.setClipToPadding(false);
+  LinearLayout.LayoutParams swp=new LinearLayout.LayoutParams(dp(140),dp(124));
+  swp.gravity=Gravity.CENTER_HORIZONTAL;stopCol.addView(stopWrap,swp);
+  FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(112),dp(112));
+  sp.leftMargin=dp(14);sp.topMargin=dp(12);stopWrap.addView(stop,sp);
+  correctBadge=new TextView(this);
+  correctBadge.setTextSize(18);correctBadge.setTypeface(Typeface.DEFAULT_BOLD);
+  correctBadge.setGravity(Gravity.CENTER);
+  correctBadge.setPadding(dp(8),0,dp(8),0);
+  correctBadge.setMinWidth(dp(46));
+  correctBadge.setFocusable(false);correctBadge.setClickable(false);
+  GradientDrawable bd=new GradientDrawable(
+   GradientDrawable.Orientation.TOP_BOTTOM,
+   new int[]{0xff2e7d32,0xff14401a});
+  bd.setCornerRadius(dp(15));bd.setStroke(dp(2),0xffaeff62);
+  correctBadge.setBackground(bd);
+  FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(30));
+  bp.gravity=Gravity.TOP|Gravity.END;
+  bp.rightMargin=dp(2);bp.topMargin=dp(0);
+  stopWrap.addView(correctBadge,bp);
+  paintCorrectBadge();
+  fireworksView=new FireworksView();
+  FrameLayout.LayoutParams fwp=new FrameLayout.LayoutParams(dp(220),dp(204));
+  fwp.leftMargin=-dp(40);fwp.topMargin=-dp(40);
+  stopWrap.addView(fireworksView,fwp);
+  TextView stopInfo=new TextView(this);stopInfoView=stopInfo;
   stopInfo.setText(quizMinutes>0
    ?tr("watch with ","xem với ")+(quizMinutes)+tr(" min earned"," phút đã đạt")
    :tr("no minutes yet","chưa đạt phút nào"));
@@ -1347,53 +1875,41 @@ public class KidsBlock extends Activity{
   LinearLayout.LayoutParams sip=new LinearLayout.LayoutParams(dp(140),-2);
   sip.topMargin=dp(6);sip.gravity=Gravity.CENTER_HORIZONTAL;
   stopCol.addView(stopInfo,sip);
-  // Lucky Star bet toggle (before answering only): correct
-  // doubles the reward, wrong subtracts the base reward.
-  Button star=key("");
-  star.setId(View.generateViewId());
-  star.setTextSize(14);star.setGravity(Gravity.CENTER);
-  star.setPadding(dp(6),dp(6),dp(6),dp(6));
-  star.setMinHeight(0);star.setMinimumHeight(0);
-  Runnable paintStar=()->{
-   int r=KidsQuiz.reward(quiz.tier);
-   star.setText(quizBet
-    ?tr("★ Bet placed!\nCorrect +","★ Đã đặt sao!\nĐúng +")
-     +(2*r)+tr(" · Wrong -"," · Sai -")+r
-    :quizStars>0
-     ?tr("☆ Lucky Star ×","☆ Ngôi sao may mắn ×")+quizStars
-      +"\n"+tr("Bet: correct +","Đặt sao: đúng +")+(2*r)
-      +tr(" · wrong -"," · sai -")+r
-     :tr("☆ Lucky Star ×0\nUsed: finish a run with 5 wrong to regain 1",
-         "☆ Ngôi sao may mắn ×0\nĐã dùng: sai đủ 5 câu để nhận lại 1 sao"));
-   star.setTextColor(quizBet?0xffffea00:0xffd7dee2);};
-  paintStar.run();
-  // Keep focusable at 0 so remote users can select it and
-  // hear/see why it is locked; it cannot place a bet.
-  star.setEnabled(true);
-  star.setAlpha(quizStars>0||quizBet?1f:0.65f);
-  star.setOnClickListener(x->{
-   if(quizReview||quizAdvancing)return;
-   if(!quizBet&&quizStars<=0){
-    setQuizMsg(tr("No Lucky Star left. Finish a run with 5 wrong answers to regain 1 star for the next run.",
-     "Đã hết Ngôi sao may mắn. Sai đủ 5 câu để kết thúc một lượt và nhận lại 1 sao cho lượt sau nhé."));
-    return;}
-   quizBet=!quizBet;paintStar.run();
-   setQuizMsg(quizBet
-    ?tr("Lucky Star placed. Now choose your answer!",
-       "Đã đặt Ngôi sao may mắn. Giờ chọn đáp án nhé!")
-    :tr("Lucky Star taken back.","Đã rút Ngôi sao may mắn lại."));});
-  LinearLayout.LayoutParams stlp=
-   new LinearLayout.LayoutParams(dp(150),dp(72));
-  stlp.topMargin=dp(10);stlp.gravity=Gravity.CENTER_HORIZONTAL;
-  stopCol.addView(star,stlp);
-  stop.setNextFocusDownId(star.getId());
-  star.setNextFocusUpId(stop.getId());
+  // Lucky Star icon is the top-right overlay (starView),
+  // not a button under Stop. Remote order: Up from the
+  // first answer / Listen / Stop reaches the star; Down
+  // from the star returns to Listen or the first answer.
+  if(starView!=null){
+   View downTo=listenBtn!=null?listenBtn:first;
+   if(downTo!=null){
+    if(downTo.getId()==View.NO_ID)downTo.setId(View.generateViewId());
+    starView.setNextFocusDownId(downTo.getId());
+    starView.setNextFocusLeftId(downTo.getId());
+    if(listenBtn!=null)listenBtn.setNextFocusUpId(starView.getId());
+    else if(first!=null){
+     if(first.getId()==View.NO_ID)first.setId(View.generateViewId());
+     first.setNextFocusUpId(starView.getId());}
+   }
+   stop.setNextFocusUpId(starView.getId());
+   stop.setNextFocusRightId(starView.getId());
+   // Position after layout (title bounds known), no flight
+   // on a fresh question / resume.
+   starView.post(this::placeStarInstant);
+  }
   if(first!=null){
    for(Button b:answerBtns)b.setNextFocusRightId(stop.getId());
-   if(answerBtns.isEmpty())first.setNextFocusRightId(stop.getId());
+   if("order".equals(quiz.kind)){
+    Object tag=quizBox.getTag();
+    if(tag instanceof Object[]&&((Object[])tag).length>4){
+     Object[] a=(Object[])tag;
+     wireOrderFocus((Button[])a[0],
+      (java.util.List<java.util.List<Integer>>)a[2],
+      (Button)a[3],(Button)a[4],stop.getId(),
+      listenBtn!=null?listenBtn.getId()
+       :(starView!=null?starView.getId():0));}}
+   else if(answerBtns.isEmpty())first.setNextFocusRightId(stop.getId());
    Button backTo=answerBtns.size()>1?answerBtns.get(1):first;
    stop.setNextFocusLeftId(backTo.getId());
-   star.setNextFocusLeftId(backTo.getId());
    // Explicit remote chain for Nghe lại: Up from first answer
    // reaches it, Down returns to first answer, Right goes to
    // Dừng (geometric search alone could skip it / land on title).

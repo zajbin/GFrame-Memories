@@ -156,5 +156,12 @@ class Check{
  java.util.Set<String> uniq=new java.util.HashSet<>(
   java.util.Arrays.asList(nq.opts));
  ok(uniq.size()==6);
+ // Long order sentence chips pack whole words into rows:
+ // widths that overflow one row wrap to a second row, and a
+ // single over-wide chip stays whole on its own row.
+ ok(KidsBlock.packRows(new int[]{120,90,140,80,110,95},632,10)
+  .size()==2);
+ ok(KidsBlock.packRows(new int[]{80,90,70},632,10).size()==1);
+ ok(KidsBlock.packRows(new int[]{700,80},632,10).size()==2);
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}
