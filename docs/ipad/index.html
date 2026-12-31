@@ -16,13 +16,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 @-webkit-keyframes panB{from{-webkit-transform:scale(1.08) translateY(1.5%)}to{-webkit-transform:scale(1) translateY(-1.5%)}}
 #video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none}
 #shade{position:absolute;left:0;right:0;top:0;height:150px;background:-webkit-linear-gradient(top,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:3;pointer-events:none}
-#cluster{position:absolute;right:18px;top:12px;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%}
+#cluster{position:absolute;right:18px;top:12px;display:table;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%}
+#clusterLeft{display:table-cell;vertical-align:middle;text-align:right;padding-right:12px}
+#clusterLeft .row{line-height:1.45}
+#wxIcon{display:inline-block;vertical-align:-3px;margin-right:5px}
 #cluster .row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#time{font-weight:bold;line-height:1.02}
+#time{display:table-cell;vertical-align:middle;font-weight:bold;line-height:1;white-space:nowrap}
 #date{color:#7ff3ff}
 #weather{color:#b6ff5e}
 #caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:80%}
-#capName{color:#39ff14;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#capDate{color:#39ff14;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#capPlace{color:#7ff3ff;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
 #lockMsg{position:absolute;left:0;right:0;top:42%;text-align:center;z-index:6;font-size:24px;text-shadow:0 2px 10px #000;display:none;pointer-events:none}
 .panel{position:absolute;left:0;right:0;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 auto;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
@@ -55,8 +59,8 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
 <video id="video" muted loop playsinline webkit-playsinline></video>
 <div id="shade"></div>
-<div id="cluster"><div id="date" class="row"></div><div id="weather" class="row"></div><div id="time" class="row"></div></div>
-<div id="caption"><div id="capName"></div><div id="status"></div></div>
+<div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time"></div></div>
+<div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
 <div id="lockMsg"></div>
 </div>
 <div id="toast"></div>
@@ -115,7 +119,8 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <script>
 var $=function(id){return document.getElementById(id)};
 var vi=store('gf_vi')!=='0';
-var photos=[],bag=[],backStack=[],index=-1,timer=null,lastTap=0,tapTimer=null,pressTimer=null;
+var photos=[],photoDays=[],bag=[],backStack=[],index=-1,timer=null,lastTap=0,tapTimer=null,pressTimer=null;
+var capXhr=null,capSeq=0,placeCache={};
 var weatherAt=0,albumAt=0,front=0,panFlip=0,mode=parseInt(store('gf_mode')||'0',10);
 var locked=store('gf_lock')==='1'&&!!store('gf_pin'),pinAction=null,albumName='';
 var T={
@@ -141,21 +146,113 @@ function xhr(url,ok,fail,ms,headers){var x=new XMLHttpRequest();x.open('GET',url
 if(headers)for(var hk in headers)try{x.setRequestHeader(hk,headers[hk])}catch(e){}
 x.onreadystatechange=function(){if(x.readyState===4){if(x.status>=200&&x.status<300)ok(x.responseText);else fail()}};
 x.onerror=fail;x.ontimeout=fail;x.send()}
+function pad2(n){return (n<10?'0':'')+n}
+function fmtDay(ts,offset){if(!ts)return'';
+var d=new Date(ts+(offset||0));if(isNaN(d.getTime()))return'';
+return pad2(d.getUTCHours())+':'+pad2(d.getUTCMinutes())+' - '+pad2(d.getUTCDate())+'/'+pad2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()}
+/* Structured album data (AF_initDataCallback ds:1), same row layout the
+   Android/TV Album parser uses: row[1][0]=media URL, row[2]=timestamp ms,
+   row[4]=UTC offset ms. Gives the real capture date per photo. */
+function structuredItems(html){
+var at=html.search(/['"]?key['"]?\s*:\s*['"]ds:1['"]/);if(at<0)return null;
+var dm=html.slice(at).search(/['"]?data['"]?\s*:\s*\[/);if(dm<0)return null;
+var start=at+dm+html.slice(at+dm).indexOf('['),depth=0,inStr=false,esc2=false,i,c;
+for(i=start;i<html.length;i++){c=html.charAt(i);
+if(inStr){if(esc2)esc2=false;else if(c==='\\')esc2=true;else if(c==='"')inStr=false}
+else if(c==='"')inStr=true;
+else if(c==='[')depth++;
+else if(c===']'){depth--;if(!depth)break}}
+if(depth)return null;
+var page;try{page=JSON.parse(html.slice(start,i+1))}catch(e){return null}
+if(!page||!page[1]||!page[1].length)return null;
+var seen={},out=[],days=[];
+for(i=0;i<page[1].length;i++){var row=page[1][i];
+if(!row||!row[1]||typeof row[1][0]!=='string')continue;
+var u=row[1][0];
+if(!/^https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+$/.test(u)||seen[u])continue;
+seen[u]=1;out.push(u);
+days.push(fmtDay(typeof row[2]==='number'?row[2]:0,typeof row[4]==='number'?row[4]:0))}
+return out.length?{items:out,days:days}:null}
 function parseAlbum(html){
 var title='';var m=html.match(/<title>([^<]*)<\/title>/i)||html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i);
 if(m)title=m[1].replace(/\s*[\u00b7\-\u2013|]\s*(Google Photos|\d{1,2} [A-Z][a-z]{2} \d{4}).*$/,'').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/^\s+|\s+$/g,'');
 if(title.toLowerCase()==='google photos')title='';
-var re=/https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+/g,seen={},out=[];
+var st=structuredItems(html);
+if(st)return{name:title,items:st.items,days:st.days};
+var re=/https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+/g,seen={},out=[],days=[];
 html=html.replace(/\\u003d/g,'=').replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/&amp;/g,'&');
-while((m=re.exec(html))!==null){var u=m[0];if(u.length>45&&!seen[u]){seen[u]=1;out.push(u)}}
-return{name:title,items:out}}
+while((m=re.exec(html))!==null){var u=m[0];if(u.length>45&&!seen[u]){seen[u]=1;out.push(u);days.push('')}}
+return{name:title,items:out,days:days}}
+/* GPS from the EXIF block in the first 64 KB of the original (=d), the
+   same bounded prefix the TV app reads. Pure ES5 TIFF/GPS-IFD walk;
+   returns [lat,lon] or null. Any failure just hides the place line. */
+function exifGps(buf){
+try{var b=new Uint8Array(buf),i;
+if(b.length<4||b[0]!==0xFF||b[1]!==0xD8)return null;
+var off=2;
+while(off+4<=b.length){if(b[off]!==0xFF)return null;
+var marker=b[off+1],len=(b[off+2]<<8)|b[off+3];
+if(marker===0xE1&&len>8&&b[off+4]===0x45&&b[off+5]===0x78&&b[off+6]===0x69&&b[off+7]===0x66){
+var t=off+10,le=b[t]===0x49;
+function u16(o){return le?b[t+o]|(b[t+o+1]<<8):(b[t+o]<<8)|b[t+o+1]}
+function u32(o){return le?(b[t+o]|(b[t+o+1]<<8)|(b[t+o+2]<<16)|(b[t+o+3]<<24))>>>0:
+((b[t+o]<<24)|(b[t+o+1]<<16)|(b[t+o+2]<<8)|b[t+o+3])>>>0}
+function rat(o){var n=u32(o),d=u32(o+4);return d?n/d:0}
+if(u16(2)!==42)return null;
+var ifd=u32(4),gpsIfd=0,exifIfd=0,n=u16(ifd);
+for(i=0;i<n;i++){var e=ifd+2+i*12,tag=u16(e);
+if(tag===0x8825)gpsIfd=u32(e+8);else if(tag===0x8769)exifIfd=u32(e+8)}
+if(!gpsIfd&&exifIfd){n=u16(exifIfd);
+for(i=0;i<n;i++){e=exifIfd+2+i*12;if(u16(e)===0x8825)gpsIfd=u32(e+8)}}
+if(!gpsIfd)return null;
+var latRef='',lonRef='',lat=null,lon=null;n=u16(gpsIfd);
+for(i=0;i<n;i++){e=gpsIfd+2+i*12;tag=u16(e);var val=u32(e+8);
+if(tag===1)latRef=String.fromCharCode(b[t+e+8]);
+else if(tag===3)lonRef=String.fromCharCode(b[t+e+8]);
+else if(tag===2||tag===4){var v=rat(val)+rat(val+8)/60+rat(val+16)/3600;
+if(tag===2)lat=v;else lon=v}}
+if(lat===null||lon===null||(!lat&&!lon))return null;
+if(latRef==='S')lat=-lat;if(lonRef==='W')lon=-lon;
+if(Math.abs(lat)>90||Math.abs(lon)>180)return null;
+return[lat,lon]}
+if(marker===0xDA)break;
+off+=2+len}
+return null}catch(e){return null}}
+function placeLabel(a){if(!a)return'';
+var parts=[],cand=[a.suburb||a.quarter||a.neighbourhood,a.city_district||a.county,a.city||a.town||a.state],i;
+for(i=0;i<cand.length;i++)if(cand[i]&&parts.join('|').indexOf(cand[i])<0)parts.push(cand[i]);
+return parts.join(', ')}
+/* Caption = capture date + place (like the other apps), never the album
+   name or relay status. Place is async: EXIF GPS -> cached reverse
+   geocode; unknown at any step leaves the line empty. */
+function updateCaption(i){capSeq++;var seq=capSeq;
+if(capXhr){try{capXhr.abort()}catch(e){}capXhr=null}
+$('capDate').innerHTML=esc(photoDays[i]||'');$('capPlace').innerHTML='';
+if(mode===2)return;
+var x=new XMLHttpRequest();capXhr=x;
+x.open('GET',photos[i]+'=d',true);
+try{x.responseType='arraybuffer';x.timeout=12000;x.setRequestHeader('Range','bytes=0-65535')}catch(e){}
+x.onreadystatechange=function(){if(x.readyState!==4||seq!==capSeq||index!==i)return;
+if(x.status<200||x.status>=300||!x.response)return;
+var gps=exifGps(x.response);if(!gps)return;
+var key=gps[0].toFixed(3)+','+gps[1].toFixed(3);
+var cached=placeCache[key]||store('gf_place_'+key);
+if(cached){if(cached!=='-')$('capPlace').innerHTML=esc('\uD83D\uDCCD '+cached);return}
+xhr('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language='+(vi?'vi':'en')+'&lat='+gps[0]+'&lon='+gps[1],
+function(txt){if(seq!==capSeq||index!==i)return;
+var label='';try{label=placeLabel(JSON.parse(txt).address)}catch(e){}
+placeCache[key]=label||'-';store('gf_place_'+key,label||'-');
+if(label)$('capPlace').innerHTML=esc('\uD83D\uDCCD '+label)},
+function(){},12000)};
+x.onerror=function(){};x.ontimeout=function(){};
+try{x.send()}catch(e){}}
 function workerCfg(){var u=(store('gf_worker_url')||'').replace(/\/+$/,''),tk=store('gf_worker_token')||'';
 return u&&tk?{url:u,token:tk}:null}
 function renderRelayState(){var c=workerCfg();
 $('relayState').innerHTML=esc(c?t('wOk')+c.url:t('wNone'))}
 function loadAlbum(){var url=$('album').value.replace(/^\s+|\s+$/g,'');
 if(!validAlbum(url)){alert(t('bad'));return}
-store('gf_album',url);status(t('loading'));albumAt=new Date().getTime();
+store('gf_album',url);if(!photos.length)status(t('loading'));albumAt=new Date().getTime();
 var enc=encodeURIComponent(url);
 var relays=[
 {name:'corsproxy.link',url:'https://corsproxy.link/?url='+enc,ms:20000},
@@ -171,15 +268,15 @@ if(wc){var wr={name:vi?'Worker riêng':'Your Worker',url:wc.url+'/album?url='+en
 // sau 6 giờ lại ưu tiên relay công cộng miễn phí như mặc định.
 if(new Date().getTime()-parseInt(store('gf_public_dead')||'0',10)<21600000)relays.unshift(wr);
 else relays.push(wr)}
-function attempt(i){if(i>=relays.length){status(t('fail'));if(!photos.length)showSetup();return}
-if(relays[i].worker&&i>0){store('gf_public_dead',String(new Date().getTime()));status(t('relayFail2'))}
-else status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
+function attempt(i){if(i>=relays.length){if(!photos.length){status(t('fail'));showSetup()}return}
+if(relays[i].worker&&i>0){store('gf_public_dead',String(new Date().getTime()));if(!photos.length)status(t('relayFail2'))}
+else if(!photos.length)status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
 xhr(relays[i].url,function(html){
 if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
 var r=parseAlbum(html);if(!r.items.length){attempt(i+1);return}
 if(relays[i].worker){}else{store('gf_relay_ok',relays[i].name);store('gf_public_dead','0')}
-photos=r.items;albumName=r.name;saveHistory(url,albumName);
-$('capName').innerHTML=esc(albumName);$('loaded').innerHTML=esc(t('items')+photos.length);
+photos=r.items;photoDays=r.days||[];albumName=r.name;saveHistory(url,albumName);
+status('');$('loaded').innerHTML=esc(t('items')+photos.length);
 bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()},
 function(){attempt(i+1)},relays[i].ms,relays[i].headers)}
 attempt(0)}
@@ -188,7 +285,7 @@ for(var j=bag.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),tmp=bag[j]
 function photoUrl(i){return photos[i]+'=w1024'}
 function show(i,push){if(!photos.length)return;
 if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
-index=i;
+index=i;updateCaption(i);
 if(mode===2||(mode===1&&backStack.length>=10&&index%11===10)){tryVideo(i);return}
 showPhoto(i)}
 function showPhoto(i){var img=new Image(),url=photoUrl(i);
@@ -249,10 +346,10 @@ var days=vi?['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Th�
 $('time').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
 $('date').innerHTML=days[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
 var w=window.innerWidth||1024,scale=w<560?0.62:w<820?0.82:w>1100?1.12:1;
-$('time').style.fontSize=Math.round(64*scale)+'px';
-$('date').style.fontSize=Math.round(20*scale)+'px';
-$('weather').style.fontSize=Math.round(20*scale)+'px';
-$('cluster').style.display=$('clockToggle').checked?'block':'none';
+$('time').style.fontSize=Math.round(56*scale)+'px';
+$('date').style.fontSize=Math.round(19*scale)+'px';
+$('weather').style.fontSize=Math.round(19*scale)+'px';
+$('cluster').style.display=$('clockToggle').checked?'table':'none';
 if($('clockToggle').checked&&new Date().getTime()-weatherAt>3600000)loadWeather()}
 function weatherText(c,precip){if(c>=51&&precip<=0.1)c=3;
 if(c===0)return vi?'Trời quang':'Clear';if(c<=2)return vi?'Ít mây':'Partly cloudy';
@@ -263,7 +360,7 @@ if(c>=95)return vi?'Dông':'Thunderstorm';return''}
 function loadWeather(){weatherAt=new Date().getTime();if(!navigator.geolocation)return;
 navigator.geolocation.getCurrentPosition(function(p){var lat=p.coords.latitude,lon=p.coords.longitude;
 var place=store('gf_place')||'';
-function render(temp,code,precip){$('weather').innerHTML=Math.round(temp)+'°C · '+esc(weatherText(code,precip))+(place?' · '+esc(place):'')}
+function render(temp,code,precip){var ic='<svg id="wxIcon" width="22" height="16" viewBox="0 0 22 16"><path d="M6 14a4 4 0 1 1 .6-7.9A5.5 5.5 0 0 1 17.3 8 3.6 3.6 0 0 1 16.5 14z" fill="#dff6ff" stroke="#00f4ff" stroke-width="1.4"/></svg>';$('weather').innerHTML=ic+Math.round(temp)+'°C · '+esc(weatherText(code,precip))+(place?' · '+esc(place):'')}
 xhr('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code,precipitation',function(txt){
 try{var c=JSON.parse(txt).current;store('gf_wx',JSON.stringify(c));render(c.temperature_2m,c.weather_code,c.precipitation||0)}catch(e){}},function(){});
 xhr('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage='+(vi?'vi':'en'),function(txt){
@@ -274,7 +371,7 @@ var c=JSON.parse(store('gf_wx')||'null');if(c)render(c.temperature_2m,c.weather_
 $('play').onclick=loadAlbum;
 $('histBtn').onclick=function(){$('history').className=$('history').className==='hidden'?'':'hidden';renderHistory()};
 $('paste').onclick=function(){$('album').focus();$('album').select();toast(vi?'Nhấn giữ ô link rồi chọn Dán':'Long-press the link field and choose Paste')};
-$('delAlbum').onclick=function(){store('gf_album',null);$('album').value='';photos=[];status('');$('capName').innerHTML=''};
+$('delAlbum').onclick=function(){store('gf_album',null);$('album').value='';photos=[];photoDays=[];status('');$('capDate').innerHTML='';$('capPlace').innerHTML=''};
 $('langVi').onclick=function(){vi=true;store('gf_vi','1');applyLang();renderHistory()};
 $('langEn').onclick=function(){vi=false;store('gf_vi','0');applyLang();renderHistory()};
 var modeBtns=document.getElementsByClassName('mode'),mi;
@@ -403,7 +500,7 @@ $('pinMsg').innerHTML=esc(t('lockout')+'5'+t('min'))}
 else{store('gf_fails',String(fails));$('pinMsg').innerHTML=esc(t('pinWrong'))}};
 
 var stage=$('stage'),touchX=0,touchY=0,moved=false;
-function onStage(e){return e.target===stage||e.target===$('layerA')||e.target===$('layerB')||e.target===$('video')||e.target===$('caption')||e.target===$('capName')||e.target===$('status')}
+function onStage(e){return e.target===stage||e.target===$('layerA')||e.target===$('layerB')||e.target===$('video')||e.target===$('caption')||e.target===$('capDate')||e.target===$('capPlace')||e.target===$('status')}
 stage.addEventListener('touchstart',function(e){if(!onStage(e))return;
 var tc=e.touches[0];touchX=tc.clientX;touchY=tc.clientY;moved=false;
 pressTimer=setTimeout(openSettings,900)},false);

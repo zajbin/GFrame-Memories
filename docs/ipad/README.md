@@ -19,7 +19,7 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không t
 | Tự giữ màn hình luôn sáng | iOS 9 không có Wake Lock cho web | Cài đặt → Tự động khóa = Không bao giờ |
 | Quét QR ghép album bằng camera iPad | Safari iOS 9 không có camera API (getUserMedia) | Ghép QR ngược: iPad hiện QR, điện thoại quét và gửi (xem dưới) |
 | Đọc toàn bộ album lớn (phân trang) | CORS: phải đọc HTML qua relay công cộng, chỉ lấy ảnh ở trang đầu; relay có thể chậm/chết và thấy link album | Chỉ dùng link sẵn sàng chia sẻ; muốn chắc chắn cần server relay riêng |
-| Caption ngày chụp + địa điểm từng ảnh/video (EXIF/GPS) | HTML album qua relay không cho metadata đáng tin cậy; tải file gốc để đọc EXIF quá nặng cho iPad 2 | Hiện tên album; bỏ caption từng ảnh |
+| Caption ngày chụp + địa điểm từng ảnh | Ngày lấy từ dữ liệu cấu trúc album (ds:1, như bản Android/TV); địa điểm đọc GPS EXIF từ 64 KB đầu file gốc rồi tra tên qua Nominatim (cache theo toạ độ) | Không có ngày/GPS hoặc lỗi mạng/CORS thì ẩn dòng đó; không hiện tên album/trạng thái relay trên ảnh. Video không đọc GPS |
 | Video chắc chắn phát tự động tắt tiếng, cắt 40 giây, cache 3 clip | iOS 9 thường đòi chạm để phát video, không hỗ trợ autoplay muted (iOS 10+ mới có); URL video Google không ổn định; bộ nhớ iPad 2 chỉ 512 MB | Thử phát, lỗi thì về ảnh; chế độ Chỉ hình là chính |
 | Cache 10 ảnh + 3 video bền vững, chạy nền | localStorage ~5 MB, không có Service Worker trên iOS 9, tab nền bị đóng băng | Tải trước 3 ảnh trong RAM; mở lại tự phát tiếp |
 | OTA/tự cập nhật, kiểm tra phiên bản | Web không cài APK; trang tự mới khi tải lại | Link Kiểm tra cập nhật mở trang GFrame |
