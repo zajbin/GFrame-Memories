@@ -60,10 +60,23 @@ export default {
       if (auth === false) return json({ ok: false, error: "bad_token" }, 401);
       return json({ ok: true, service: "gframe-relay", tokenSet: auth === true });
     }
-    if (url.pathname !== "/album" && url.pathname !== "/exif") return json({ error: "not_found" }, 404);
+    if (url.pathname !== "/album" && url.pathname !== "/exif" && url.pathname !== "/geocode") return json({ error: "not_found" }, 404);
     if (auth === false) return json({ error: "bad_token" }, 401);
     if (rateLimited(request)) return json({ error: "rate_limited" }, 429);
 
+    if (url.pathname === "/geocode") {
+      const lat = parseFloat(url.searchParams.get("lat")), lon = parseFloat(url.searchParams.get("lon"));
+      if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+        return json({ error: "bad_coords" }, 400);
+      const lang = url.searchParams.get("lang") === "en" ? "en" : "vi";
+      try {
+        const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=" +
+          lang + "&lat=" + lat + "&lon=" + lon,
+          { headers: { "User-Agent": "GWeb-Memories relay (personal photo frame)", "Accept": "application/json" } });
+        if (!r.ok) return json({ error: "upstream_" + r.status }, 502);
+        return new Response(await r.text(), { status: 200, headers: cors({ "Content-Type": "application/json; charset=utf-8" }) });
+      } catch (e) { return json({ error: "fetch_failed" }, 502); }
+    }
     let target;
     try { target = new URL(url.searchParams.get("url") || ""); }
     catch (e) { return json({ error: "bad_url" }, 400); }
