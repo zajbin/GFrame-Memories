@@ -190,7 +190,7 @@ public class KidsBlock extends Activity{
   // choices prominent, parent password a smaller secondary button.
   showQuizLevels();
   // Foreground-only data-pack update (throttled inside).
-  EnglishData.checkAsync(this,false,null);
+  EnglishData.checkAsync(this,false,null);IqEqData.checkAsync(this);AiQuiz.checkAsync(this);
  }
 
  void setClockVisible(boolean v){
@@ -240,12 +240,12 @@ public class KidsBlock extends Activity{
  protected void onPause(){stopGlow();stopEngAudio();
   // Covered by another app: cancel every download/thread so
   // nothing runs behind it (Terry 2026-12-30).
-  EnglishData.cancel();AiEnglish.cancel();
+  EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel();
   h.removeCallbacks(clockTick);
   HttpURLConnection wc=weatherConn;weatherConn=null;
   if(wc!=null)wc.disconnect();
   super.onPause();}
- protected void onDestroy(){stopGlow();EnglishData.cancel();AiEnglish.cancel();h.removeCallbacks(clockTick);
+ protected void onDestroy(){stopGlow();EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel();h.removeCallbacks(clockTick);
   h.removeCallbacks(extTimeout);
   stopEngAudio();
   super.onDestroy();}
@@ -771,7 +771,7 @@ public class KidsBlock extends Activity{
   if(quizReview||quizAdvancing)return;
   stopEngAudio(); // cancel guard: no old audio over next question
   quizAsked++;quizMarkIdx=chosenIdx;
-  KidsEnglish.record(this,quiz,correct);
+  KidsEnglish.record(this,quiz,correct);if(!quiz.english)AiQuiz.record(this,quiz.subject,correct);
   String ex=quiz.explain==null||quiz.explain.isEmpty()?""
    :" "+quiz.explain;
   String correctAns="order".equals(quiz.kind)?quiz.answerText
@@ -1001,6 +1001,8 @@ public class KidsBlock extends Activity{
    LinearLayout rightCol=new LinearLayout(this);rightCol.setOrientation(1);
    rightCol.setClipChildren(false);rightCol.setClipToPadding(false);
    cols.addView(leftCol,new LinearLayout.LayoutParams(dp(300),-2));
+   Button[] leftBtns=new Button[quiz.matchWords.length];
+   Button[] rightBtns=new Button[quiz.opts.length];
    // Connector strip between the columns: one plain line per
    // matched pair plus a dashed arrow from the selected word.
    View wires=new View(this){
@@ -1011,34 +1013,48 @@ public class KidsBlock extends Activity{
      float w=getWidth();
      for(int i=0;i<quiz.matchWords.length;i++){
       if(matchDone==null||!matchDone[i])continue;
-      float y1=dp(10+26+i*62),y2=dp(10+26+quiz.matchOk[i]*62);
+      // Endpoint centres from the cards' real laid-out bounds,
+      // exactly on each card edge (Terry photo 2026-12-31:
+      // hard-coded rows left the dots visibly offset).
+      if(leftBtns[i]==null||rightBtns[quiz.matchOk[i]]==null)
+       continue;
+      float y1=leftBtns[i].getTop()+leftBtns[i].getHeight()/2f;
+      float y2=rightBtns[quiz.matchOk[i]].getTop()
+       +rightBtns[quiz.matchOk[i]].getHeight()/2f;
       p.setColor(0xffcfd8dc);
       p.setStrokeWidth(dp(4));
-      c.drawLine(0,y1,w,y2,p);
+      c.drawLine(dp(6),y1,w-dp(6),y2,p);
       p.setStyle(Paint.Style.FILL);
-      c.drawCircle(dp(4),y1,dp(6),p);
-      c.drawCircle(w-dp(4),y2,dp(6),p);
+      c.drawCircle(dp(6),y1,dp(6),p);
+      c.drawCircle(w-dp(6),y2,dp(6),p);
       p.setStyle(Paint.Style.STROKE);
      }
-     if(matchSel>=0&&(matchDone==null||!matchDone[matchSel])){
-      float y=dp(10+26+matchSel*62);
+     if(matchSel>=0&&(matchDone==null||!matchDone[matchSel])
+      &&leftBtns[matchSel]!=null){
+      float y=leftBtns[matchSel].getTop()
+       +leftBtns[matchSel].getHeight()/2f;
       p.setColor(Color.WHITE);
       p.setStrokeWidth(dp(4));
       p.setPathEffect(new DashPathEffect(
        new float[]{dp(8),dp(7)},0));
-      c.drawLine(0,y,w-dp(14),y,p);
+      c.drawLine(dp(6),y,w-dp(20),y,p);
       p.setPathEffect(null);p.setStyle(Paint.Style.FILL);
+      c.drawCircle(dp(6),y,dp(6),p);
       Path tri=new Path();
-      tri.moveTo(w-dp(16),y-dp(9));tri.lineTo(w,y);
-      tri.lineTo(w-dp(16),y+dp(9));tri.close();
+      tri.moveTo(w-dp(22),y-dp(9));tri.lineTo(w-dp(6),y);
+      tri.lineTo(w-dp(22),y+dp(9));tri.close();
       c.drawPath(tri,p);
      }
     }
    };
-   cols.addView(wires,new LinearLayout.LayoutParams(dp(64),-1));
+   // Strip overlaps both card edges by one dot radius so each
+   // dot centre sits exactly on the edge, unclipped.
+   LinearLayout.LayoutParams wlp=
+    new LinearLayout.LayoutParams(dp(76),-1);
+   wlp.leftMargin=-dp(6);wlp.rightMargin=-dp(6);
+   cols.addView(wires,wlp);
    cols.addView(rightCol,new LinearLayout.LayoutParams(dp(320),-2));
-   Button[] leftBtns=new Button[quiz.matchWords.length];
-   Button[] rightBtns=new Button[quiz.opts.length];
+   wires.bringToFront(); // dots straddle both card edges
    // Paint one card: state 0 plain, 1 selected (white outline),
    // 2 matched (dimmed), 3 wrong flash. No pair colours.
    java.util.function.BiConsumer<Button,int[]> paintCard=(b,st)->{

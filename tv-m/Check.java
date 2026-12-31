@@ -66,5 +66,35 @@ class Check{
  ok(!WakeHome.decision(true,1000,91000,"own","own",false));
  ok(!WakeHome.decision(true,1000,91000,
    "com.android.packageinstaller","own",false));
+ // TV settings entry (Terry 2026-12-31): User Manual/help pages
+ // never rank as settings; real entry/main pages still do.
+ ok(Main.settingsActRank(
+   "com.xiaomi.mitv.settings.UserManualActivity")==99);
+ ok(Main.settingsActRank(
+   "com.xiaomi.mitv.settings.help.HelpActivity")==99);
+ ok(Main.isManualHelpName("User Manual"));
+ ok(Main.isManualHelpName("使用说明书"));
+ ok(Main.settingsActRank(
+   "com.xiaomi.mitv.settings.entry.MainActivity")==0);
+ ok(Main.settingsActRank(
+   "com.android.tv.settings.MainSettingsActivity")==1);
+ // Adaptive AI quiz (Terry 2026-12-31): streak raises
+ // target faster, wrong eases it, bounds clamp, subjects
+ // allowlisted, diagnosis/score claims banned.
+ ok(AiQuiz.adapt(10,true,0)>10);
+ ok(AiQuiz.adapt(10,true,4)>AiQuiz.adapt(10,true,0));
+ ok(AiQuiz.adapt(10,false,0)<10);
+ ok(AiQuiz.adapt(18,true,4)==18&&AiQuiz.adapt(4,false,0)==4);
+ ok(AiQuiz.subjectOk("IQ")&&AiQuiz.subjectOk("EQ"));
+ ok(!AiQuiz.subjectOk("Toán"));
+ ok(AiQuiz.banned("Chẩn đoán điểm IQ của bé"));
+ ok(!AiQuiz.banned("Dãy số tiếp theo là gì?"));
+ ok(AiQuiz.questionsUrl("https://x.workers.dev/")
+  .equals("https://x.workers.dev/questions"));
+ ok(AiQuiz.questionsUrl("https://x.workers.dev/questions")
+  .equals("https://x.workers.dev/questions"));
+ ok(AiQuiz.pairValueOk("https://x.workers.dev\t1234567890abcdef"));
+ ok(!AiQuiz.pairValueOk("http://x.workers.dev\t1234567890abcdef"));
+ ok(!AiQuiz.pairValueOk("https://x.workers.dev\tshort"));
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}

@@ -719,7 +719,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.28");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.29");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -2101,8 +2101,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
     tr("• When another app (YouTube, TV app…) covers Home, GFrameTV stops its slideshow, downloads and animations and frees RAM for that app; returning Home resumes as normal.\n• Photos load at TV resolution, videos up to 1080p, muted. A slow network can delay the next photo/clip.",
        "• Khi app khác (YouTube, app TV…) che Home, GFrameTV dừng trình chiếu, tải ảnh/video và hiệu ứng, giải phóng RAM cho app đó; quay lại Home thì chạy tiếp bình thường.\n• Ảnh tải theo độ phân giải TV, video tối đa 1080p, tắt tiếng. Mạng chậm có thể làm ảnh/clip tiếp theo tới trễ.")},
    {tr("10. English sources, cert-style tracks & optional AI","10. Nguồn English, lộ trình chứng chỉ & AI tùy chọn"),
-    tr("• English data is online/cache and updates without an APK. Sources: NGSL/TSL/NAWL 1.2 by Browne, Culligan & Phillips (CC BY-SA 4.0, derived selection shared alike); CEFR-J Wordlist 1.5 compiled by Yukio Tono, Tokyo University of Foreign Studies (free research/commercial use with citation); Tatoeba sentences (CC BY 2.0 FR, part CC0). Vietnamese meanings, grammar and reading are original.\n• TOEIC/TOEFL/IELTS tracks are gradual cert-style practice only — no official or copied exam questions, no score promise, not affiliated with ETS or IELTS partners.\n• Optional AI is off by default and no API key is embedded. A parent may configure an HTTPS endpoint/key (stored encrypted with Android Keystore, never in the APK/repo); generated/evaluated items must pass schema, answer, level and safety validation or the offline open-data pack is used.",
-       "• Dữ liệu English tải online/cache, cập nhật không cần APK. Nguồn: NGSL/TSL/NAWL 1.2 của Browne, Culligan & Phillips (CC BY-SA 4.0, danh sách phái sinh chia sẻ cùng giấy phép); CEFR-J Wordlist 1.5 do Yukio Tono, Tokyo University of Foreign Studies biên soạn (dùng nghiên cứu/thương mại miễn phí kèm trích dẫn); câu Tatoeba (CC BY 2.0 FR, một phần CC0). Nghĩa tiếng Việt, ngữ pháp và đọc hiểu là nội dung gốc.\n• TOEIC/TOEFL/IELTS chỉ là lộ trình luyện tập kiểu chứng chỉ tăng dần — không dùng đề chính thức/sao chép, không hứa điểm, không liên kết ETS hay đối tác IELTS.\n• AI tùy chọn mặc định tắt và không nhúng API key. Phụ huynh có thể cấu hình endpoint HTTPS/key (lưu mã hóa bằng Android Keystore, không nằm trong APK/repo); câu AI tạo/chấm phải qua kiểm tra schema, đáp án, trình độ và an toàn, nếu không sẽ dùng gói dữ liệu mở offline.")},
+    tr("• English data is online/cache and updates without an APK. Sources: NGSL/TSL/NAWL 1.2 by Browne, Culligan & Phillips (CC BY-SA 4.0, derived selection shared alike); CEFR-J Wordlist 1.5 compiled by Yukio Tono, Tokyo University of Foreign Studies (free research/commercial use with citation); Tatoeba sentences (CC BY 2.0 FR, part CC0). Vietnamese meanings, grammar and reading are original.\n• IQ/EQ questions also update online/cache without an APK from iqeq-data/questions.json; every added row must name a verified open/free source and licence (see iqeq-data/LICENSES.md: IPIP public domain, Open Trivia DB CC BY-SA 4.0), with the built-in set as offline fallback.\n• TOEIC/TOEFL/IELTS tracks are gradual cert-style practice only — no official or copied exam questions, no score promise, not affiliated with ETS or IELTS partners.\n• Optional AI is off by default and no API key is embedded. A parent may configure an HTTPS endpoint/key (stored encrypted with Android Keystore, never in the APK/repo); generated/evaluated items must pass schema, answer, level and safety validation or the offline open-data pack is used. Adaptive AI questions (IQ/EQ) send only aggregate progress buckets (subject, target level, accuracy/streak) to the parent proxy/VPS AI team — never name or birth date — and fall back to the built-in/open packs on any failure.",
+       "• Dữ liệu English tải online/cache, cập nhật không cần APK. Nguồn: NGSL/TSL/NAWL 1.2 của Browne, Culligan & Phillips (CC BY-SA 4.0, danh sách phái sinh chia sẻ cùng giấy phép); CEFR-J Wordlist 1.5 do Yukio Tono, Tokyo University of Foreign Studies biên soạn (dùng nghiên cứu/thương mại miễn phí kèm trích dẫn); câu Tatoeba (CC BY 2.0 FR, một phần CC0). Nghĩa tiếng Việt, ngữ pháp và đọc hiểu là nội dung gốc.\n• Câu hỏi IQ/EQ cũng cập nhật online/cache không cần APK từ iqeq-data/questions.json; mỗi câu thêm vào phải ghi nguồn mở/miễn phí đã kiểm chứng và giấy phép (xem iqeq-data/LICENSES.md: IPIP public domain, Open Trivia DB CC BY-SA 4.0), bộ câu trong app là dự phòng offline.\n• TOEIC/TOEFL/IELTS chỉ là lộ trình luyện tập kiểu chứng chỉ tăng dần — không dùng đề chính thức/sao chép, không hứa điểm, không liên kết ETS hay đối tác IELTS.\n• AI tùy chọn mặc định tắt và không nhúng API key. Phụ huynh có thể cấu hình endpoint HTTPS/key (lưu mã hóa bằng Android Keystore, không nằm trong APK/repo); câu AI tạo/chấm phải qua kiểm tra schema, đáp án, trình độ và an toàn, nếu không sẽ dùng gói dữ liệu mở offline.")},
    {tr("9. Safe uninstall","9. Gỡ cài đặt an toàn"),
     tr("• Use “Uninstall GFrameTV” in Settings: it first restores the stock launcher and turns off Home/screensaver, then opens the system uninstall screen.\n• Do not uninstall from the TV app list before restoring the stock launcher, or Home may be left with no launcher.",
        "• Hãy dùng nút “Gỡ GFrameTV” trong Cài đặt: app khôi phục launcher gốc, tắt Home/màn hình chờ trước, rồi mới mở màn hình gỡ của hệ thống.\n• Đừng gỡ thẳng từ danh sách app của TV trước khi khôi phục launcher gốc, kẻo Home không còn launcher nào.")},
@@ -2469,7 +2469,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  protected void onResume(){super.onResume();WakeHome.clear(this); // home-first window done
   // Foreground-only English data-pack check (throttled 6h).
-  EnglishData.checkAsync(this,false,null);
+  EnglishData.checkAsync(this,false,null);IqEqData.checkAsync(this);AiQuiz.checkAsync(this);
   // KidsBlock extension for the external input: reopen it now.
   if(getPreferences(0).getLong("kids_open_input_until",0)
     >System.currentTimeMillis()){
@@ -2493,7 +2493,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  void coverStop(){
   tvSettingsBusy=false;
-  EnglishData.cancel();AiEnglish.cancel(); // no data downloads behind other apps
+  EnglishData.cancel();IqEqData.cancel();AiEnglish.cancel();AiQuiz.cancel(); // no data downloads behind other apps
   h.removeCallbacks(clockTick);stopAurora();rowOpen=false;menuOpen=false;
   Thread w=weatherThread;weatherThread=null;if(w!=null)w.interrupt();
   Thread t=trayThread;trayThread=null;if(t!=null)t.interrupt();
@@ -2718,8 +2718,25 @@ void addInputCand(java.util.List<android.content.Intent> cands,
    &&!pkg.contains(".providers.")&&!pkg.endsWith(".providers.settings")
    &&!pkg.equals(getPackageName());
  }
- int settingsActRank(String cls){
+ // Terry 2026-12-31 photo: Cài đặt TV landed on "User Manual".
+ // The settings package's leanback/launch entry can be its manual/
+ // help page, so manual/help/guide activities (by class or label)
+ // are never a settings entry, and a cached one is invalidated.
+ static boolean isManualHelpName(String s){
+  if(s==null)return false;
+  String n=s.toLowerCase().replace("_","").replace("-","")
+   .replace(" ","");
+  return n.contains("usermanual")||n.contains("manual")
+   ||n.contains("helpactivity")||n.contains(".help.")
+   ||n.endsWith("help")||n.contains("guideactivity")
+   ||n.contains("instruction")||n.contains("tutorial")
+   ||n.contains("faq")||s.contains("说明书")
+   ||s.contains("使用手册")||s.contains("帮助")
+   ||s.toLowerCase().contains("hướng dẫn");
+ }
+ static int settingsActRank(String cls){
   String n=cls.toLowerCase();
+  if(isManualHelpName(cls))return 99;
   if(n.contains("fallbackhome"))return 99;
   if(n.endsWith(".entry.mainactivity"))return 0;
   if(n.contains("mainsettings"))return 1;
@@ -2793,11 +2810,35 @@ void addInputCand(java.util.List<android.content.Intent> cands,
    spkgs.sort((a,b)->settingsPkgRank(a)-settingsPkgRank(b));
    tvSettingsPkgs=new ArrayList<>(spkgs);
    for(String pkg:spkgs){
-    android.content.Intent li=pm.getLeanbackLaunchIntentForPackage(pkg);
-    if(li==null)li=pm.getLaunchIntentForPackage(pkg);
-    if(li!=null&&li.getComponent()!=null){
-     direct=comp(li.getComponent().getPackageName(),
-      li.getComponent().getClassName());
+    // Enumerate the package's activities and take the best-ranked
+    // real settings main/entry page. The leanback/launch entry is
+    // only a candidate when it is not manual/help (on Terry's TV
+    // it opened User Manual) and ranks as an entry/main page.
+    String bestCls=null;int bestRank=99;
+    try{
+     android.content.pm.PackageInfo pi=pm.getPackageInfo(pkg,
+      android.content.pm.PackageManager.GET_ACTIVITIES);
+     if(pi.activities!=null)
+      for(android.content.pm.ActivityInfo ai:pi.activities){
+       if(!ai.enabled)continue;
+       CharSequence lb=ai.loadLabel(pm);
+       if(isManualHelpName(ai.name)
+        ||(lb!=null&&isManualHelpName(lb.toString())))continue;
+       int r=settingsActRank(ai.name);
+       if(r<bestRank){bestRank=r;bestCls=ai.name;}
+      }
+    }catch(Exception ignored){}
+    if(bestCls==null||bestRank>7){
+     android.content.Intent li=pm.getLeanbackLaunchIntentForPackage(pkg);
+     if(li==null)li=pm.getLaunchIntentForPackage(pkg);
+     if(li!=null&&li.getComponent()!=null
+      &&settingsActRank(li.getComponent().getClassName())<=2){
+      bestCls=li.getComponent().getClassName();
+      bestRank=settingsActRank(bestCls);
+     }else bestCls=null;
+    }
+    if(bestCls!=null){
+     direct=comp(pkg,bestCls);
      label="entry "+direct.getComponent().flattenToString();break;
     }
    }
@@ -2809,7 +2850,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
      act(android.provider.Settings.ACTION_SETTINGS),0);
     if(ri!=null&&ri.activityInfo!=null
      &&!ri.activityInfo.packageName.equals(getPackageName())
-     &&!ri.activityInfo.packageName.equals("android")){
+     &&!ri.activityInfo.packageName.equals("android")
+     &&settingsActRank(ri.activityInfo.name)<=7){
      direct=comp(ri.activityInfo.packageName,ri.activityInfo.name);
      label="ACTION_SETTINGS "+direct.getComponent().flattenToString();
     }
@@ -3168,6 +3210,78 @@ void addInputCand(java.util.List<android.content.Intent> cands,
       android.widget.Toast.LENGTH_LONG).show();
     }else form("",qrDraft);
    });
+  });
+  pairThread.setDaemon(true);pairThread.start();
+ }
+ // QR pairing for the Cloudflare AI-question Worker. Same
+ // one-time LAN page as album pairing; phone sends Worker
+ // URL + DEVICE_TOKEN, TV health-checks (no AI quota) and
+ // only then stores the token encrypted via AiEnglish.
+ void aiQrPage(){
+  qrDraft=link;
+  java.net.Inet4Address addr=lanAddress();
+  if(addr==null){form(tr("TV is not on Wi-Fi/LAN, cannot show QR pairing.",
+   "TV chưa nối Wi-Fi/mạng LAN nên không hiện mã QR được."),qrDraft);return;}
+  try{pairServer=new PairServerTv(addr,vi,AiQuiz::pairValueOk,true);}
+  catch(Exception e){form(tr("Could not start QR pairing.","Không mở được ghép nối QR."),qrDraft);return;}
+  qrOpen=true;playing=false;rowOpen=false;
+  getWindow().getDecorView().setSystemUiVisibility(0);
+  LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+  col.setGravity(Gravity.CENTER);col.setBackgroundColor(0xff050807);
+  col.setPadding(dp(48),dp(32),dp(48),dp(32));
+  col.addView(heading(tr("Pair AI questions (Cloudflare)","Ghép nối câu hỏi AI (Cloudflare)"),24));
+  col.addView(label(tr("Scan with your phone (same Wi-Fi), paste the Worker URL and pairing token. Never enter an AI provider API key.",
+   "Quét bằng điện thoại (cùng Wi-Fi), dán địa chỉ Worker và mã ghép nối. Không nhập API key của nhà cung cấp AI."),16,Color.WHITE));
+  final io.nayuki.qrcodegen.QrCode qr=pairServer.qr();
+  View qrView=new View(this){
+   protected void onDraw(Canvas c){
+    int n=qr.size,quiet=4,total=n+quiet*2;
+    float cell=Math.min(getWidth(),getHeight())/(float)total;
+    float ox=(getWidth()-cell*total)/2,oy=(getHeight()-cell*total)/2;
+    Paint paint=new Paint();paint.setColor(Color.WHITE);
+    c.drawRect(ox,oy,ox+cell*total,oy+cell*total,paint);
+    paint.setColor(Color.BLACK);
+    for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+     if(qr.getModule(x,y))
+      c.drawRect(ox+(x+quiet)*cell,oy+(y+quiet)*cell,
+       ox+(x+quiet+1)*cell+1,oy+(y+quiet+1)*cell+1,paint);}};
+  int side=Math.min(getResources().getDisplayMetrics().heightPixels*55/100,dp(420));
+  LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(side,side);
+  qp.topMargin=dp(12);qp.bottomMargin=dp(12);col.addView(qrView,qp);
+  col.addView(label(pairServer.url(),15,CYAN));
+  final TextView count=label("",15,LIME);col.addView(count);
+  col.addView(label(tr("Back to cancel","Bấm Back để huỷ"),14,MUTED));
+  setContentView(col);
+  final long deadline=System.currentTimeMillis()+PairServerTv.WINDOW_MS;
+  final Runnable tick=new Runnable(){public void run(){
+   if(!qrOpen)return;
+   long left=deadline-System.currentTimeMillis();
+   if(left<=0){closeQr();form(tr("QR pairing expired. Try again.",
+    "Mã QR đã hết hạn. Hãy thử lại."),qrDraft);return;}
+   long sec=(left+999)/1000;
+   count.setText(tr("Expires in ","Hết hạn sau ")+(sec/60)+":"+(sec%60<10?"0":"")+(sec%60));
+   h.postDelayed(this,500);}};
+  h.post(tick);
+  final PairServerTv server=pairServer;
+  pairThread=new Thread(()->{
+   String value=null;
+   try{value=server.receive();}catch(Exception ignored){}
+   final String got=value;
+   if(got!=null&&AiQuiz.pairValueOk(got)){
+    String[] f=got.split("\t",2);
+    final boolean ok=AiQuiz.testPair(f[0].trim(),f[1].trim());
+    h.post(()->{
+     if(!qrOpen)return;closeQr();
+     if(ok&&AiQuiz.configure(this,f[0].trim(),f[1].trim())){
+      getPreferences(0).edit().remove("ai_quiz_checked").apply();
+      AiQuiz.checkAsync(this);
+      Toast.makeText(this,tr("AI questions paired \u2713","Đã ghép nối câu hỏi AI \u2713"),
+       Toast.LENGTH_LONG).show();
+     }else Toast.makeText(this,tr("Worker/token check failed - not saved. Check the Worker URL, DEVICE_TOKEN secret and /health.",
+       "Kiểm tra Worker/mã thất bại - chưa lưu. Hãy kiểm tra địa chỉ Worker, secret DEVICE_TOKEN và /health."),
+       Toast.LENGTH_LONG).show();
+     form("",qrDraft);});
+   }else h.post(()->{if(!qrOpen)return;closeQr();form("",qrDraft);});
   });
   pairThread.setDaemon(true);pairThread.start();
  }
@@ -3895,6 +4009,33 @@ void addInputCand(java.util.List<android.content.Intent> cands,
     Toast.LENGTH_LONG).show();});
   LinearLayout.LayoutParams elp=new LinearLayout.LayoutParams(-1,dp(52));
   elp.topMargin=dp(10);content.addView(engReset,elp);
+  // AI questions via parent Cloudflare Worker (Terry
+  // 2026-12-31): pairing only here behind admin PIN; phone
+  // sends Worker URL + device token by QR, no provider key.
+  Button aiQuiz=action("",CYAN);
+  aiQuiz.setId(View.generateViewId());auroraRing(aiQuiz,PANEL,CYAN);
+  aiQuiz.setBackground(box(PANEL));
+  Runnable paintAi=()->aiQuiz.setText(AiQuiz.enabled(this)
+   ?tr("AI questions (Cloudflare): ON - tap to re-pair or turn off",
+       "Câu hỏi AI (Cloudflare): ĐANG BẬT - bấm để ghép lại hoặc tắt")
+   :tr("AI questions (Cloudflare): OFF - tap to pair by QR",
+       "Câu hỏi AI (Cloudflare): ĐANG TẮT - bấm để ghép nối bằng QR"));
+  paintAi.run();
+  aiQuiz.setOnClickListener(x->{
+   if(!AiQuiz.enabled(this)){if(dlg[0]!=null)dlg[0].dismiss();aiQrPage();return;}
+   new android.app.AlertDialog.Builder(this)
+    .setTitle(tr("AI questions","Câu hỏi AI"))
+    .setMessage(tr("Re-pair with a new Worker/token, or turn AI questions off? Offline/open questions keep working either way.",
+     "Ghép lại Worker/mã mới, hay tắt câu hỏi AI? Câu hỏi offline/nguồn mở vẫn dùng bình thường."))
+    .setPositiveButton(tr("Re-pair by QR","Ghép lại bằng QR"),(d,w)->{
+     if(dlg[0]!=null)dlg[0].dismiss();aiQrPage();})
+    .setNegativeButton(tr("Turn off","Tắt"),(d,w)->{
+     AiQuiz.disable(this);AiEnglish.disable(this);paintAi.run();
+     Toast.makeText(this,tr("AI questions off","Đã tắt câu hỏi AI"),
+      Toast.LENGTH_LONG).show();})
+    .setNeutralButton(tr("Cancel","Huỷ"),null).show();});
+  LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(52));
+  alp.topMargin=dp(10);content.addView(aiQuiz,alp);
   Button remove=action(tr("Remove admin PIN and all limits","Xoá mật khẩu admin và mọi giới hạn"),0xffff9d8a);
   remove.setId(View.generateViewId());auroraRing(remove,PANEL,0xffff9d8a);remove.setBackground(box(PANEL));
   remove.setOnClickListener(x->{
@@ -4198,7 +4339,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.28",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.29",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);

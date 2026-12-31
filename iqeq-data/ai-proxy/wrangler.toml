@@ -1,0 +1,25 @@
+# GFrameTV AI-question Worker (draft — not deployed).
+# No API key in this file. The only secret is DEVICE_TOKEN,
+# set separately:  npx wrangler secret put DEVICE_TOKEN
+name = "gframetv-ai-questions"
+main = "worker.js"
+compatibility_date = "2026-12-31"
+workers_dev = true
+
+# Workers AI binding: inference without any provider API key.
+[ai]
+binding = "AI"
+
+[vars]
+# Small/fast model = few Neurons per batch. Change only if the
+# model is retired; the Worker also accepts AI_MODEL as a var.
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Hard cap on model calls per UTC day (needs KV binding below).
+MAX_BATCHES_PER_DAY = "4"
+
+# Optional but recommended hard daily cap. Create once:
+#   npx wrangler kv namespace create AI_CACHE
+# then uncomment and paste the id it prints (id is not a secret).
+# [[kv_namespaces]]
+# binding = "AI_CACHE"
+# id = "PASTE_KV_NAMESPACE_ID_HERE"

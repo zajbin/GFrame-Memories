@@ -219,6 +219,9 @@ final class KidsQuiz{
   return q;
  }
  static String[][] bankOf(String subj){
+  String[][] base=bankBase(subj);
+  return merge(base,AiQuiz.rows(subj));}
+ static String[][] bankBase(String subj){
   return subj.equals("Lịch sử")?HIST_ALL:subj.equals("Vật lý")?PHYS_ALL
    :subj.equals("Sinh học")?BIO_ALL:subj.equals("Tiếng Anh")?ENG_ALL
    :subj.equals("Địa lý")?GEO_ALL:subj.equals("Công nghệ")?TECH_ALL
@@ -226,8 +229,8 @@ final class KidsQuiz{
    :subj.equals("Môi trường")?ENV_ALL:subj.equals("Nghệ thuật")?ART_ALL
    :subj.equals("Thể thao")?SPORT_ALL:subj.equals("Tư duy logic")?LOGIC_ALL
    :subj.equals("Khoa học tự nhiên xã hội")?SCIENCE_ALL
-   :subj.equals("Bóng đá")?FOOTBALL_ALL:subj.equals("IQ")?IQ_ALL
-   :subj.equals("EQ")?EQ_ALL:VIET_ALL;}
+   :subj.equals("Bóng đá")?FOOTBALL_ALL:subj.equals("IQ")?merge(IQ_ALL,IqEqData.rows("IQ"))
+   :subj.equals("EQ")?merge(EQ_ALL,IqEqData.rows("EQ")):VIET_ALL;}
  static boolean hasUnused(Context c,String subj){
   Set<String> u=used(c,subj);
   for(String[] e:bankOf(subj))

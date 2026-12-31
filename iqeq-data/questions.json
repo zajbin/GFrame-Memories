@@ -1,0 +1,1025 @@
+{
+ "version": 1,
+ "questions": [
+  {
+   "subject": "IQ",
+   "age": 6,
+   "question": "Dãy hình: ○ △ ○ △ ○, hình tiếp theo là gì?",
+   "correct": "△",
+   "wrong": [
+    "○",
+    "□",
+    "☆"
+   ],
+   "concept": "iq:pattern-circle-tri",
+   "why": "Hai hình tròn và tam giác luân phiên nhau.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 6,
+   "question": "Số nào lớn nhất trong các số 4, 9, 6, 7?",
+   "correct": "9",
+   "wrong": [
+    "4",
+    "6",
+    "7"
+   ],
+   "concept": "iq:largest-9",
+   "why": "9 lớn hơn 4, 6 và 7.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 6,
+   "question": "Vật nào khác loại: ghế, bàn, tủ, con mèo?",
+   "correct": "Con mèo",
+   "wrong": [
+    "Ghế",
+    "Bàn",
+    "Tủ"
+   ],
+   "concept": "iq:odd-cat",
+   "why": "Ghế, bàn, tủ là đồ vật, con mèo là động vật.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 7,
+   "question": "Dãy 1, 3, 5, 7, số tiếp theo là số nào?",
+   "correct": "9",
+   "wrong": [
+    "8",
+    "10",
+    "11"
+   ],
+   "concept": "iq:odd-seq",
+   "why": "Các số lẻ tăng thêm 2 mỗi lần.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 7,
+   "question": "Chim bay trên trời, cá bơi ở đâu?",
+   "correct": "Dưới nước",
+   "wrong": [
+    "Trên cây",
+    "Trong hang",
+    "Trên núi"
+   ],
+   "concept": "iq:analogy-fish",
+   "why": "Cá sống và bơi dưới nước.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 7,
+   "question": "Nếu có 3 quả táo, ăn 1 quả, còn mấy quả?",
+   "correct": "2 quả",
+   "wrong": [
+    "1 quả",
+    "3 quả",
+    "4 quả"
+   ],
+   "concept": "iq:apple-minus",
+   "why": "3 trừ 1 bằng 2.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 8,
+   "question": "Dãy 10, 9, 7, 4, số tiếp theo theo quy luật giảm 1, 2, 3 là số nào?",
+   "correct": "0",
+   "wrong": [
+    "1",
+    "2",
+    "3"
+   ],
+   "concept": "iq:decrease-123",
+   "why": "Số giảm lần lượt 1, 2, 3 rồi 4 nên 4 trừ 4 bằng 0.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 8,
+   "question": "Từ nào cùng nhóm với chó, mèo, thỏ?",
+   "correct": "Con gà",
+   "wrong": [
+    "Cái bàn",
+    "Quyển sách",
+    "Chiếc xe"
+   ],
+   "concept": "iq:animal-group",
+   "why": "Chó, mèo, thỏ và gà đều là động vật.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 8,
+   "question": "Một hình tam giác có 3 cạnh, hai hình tam giác rời nhau có tổng mấy cạnh?",
+   "correct": "6 cạnh",
+   "wrong": [
+    "3 cạnh",
+    "5 cạnh",
+    "9 cạnh"
+   ],
+   "concept": "iq:two-triangles",
+   "why": "Mỗi hình có 3 cạnh, hai hình có 6 cạnh.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 8,
+   "question": "Chữ cái nào đứng ngay sau chữ M trong bảng chữ cái tiếng Anh?",
+   "correct": "N",
+   "wrong": [
+    "L",
+    "O",
+    "P"
+   ],
+   "concept": "iq:after-m",
+   "why": "Thứ tự là L, M, N, O.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 9,
+   "question": "Dãy 2, 6, 18, 54, số tiếp theo là số nào?",
+   "correct": "162",
+   "wrong": [
+    "108",
+    "72",
+    "60"
+   ],
+   "concept": "iq:times3-seq",
+   "why": "Mỗi số gấp 3 lần số trước, 54 nhân 3 bằng 162.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 9,
+   "question": "Nếu hôm nay là thứ Sáu, 3 ngày nữa là thứ mấy?",
+   "correct": "Thứ Hai",
+   "wrong": [
+    "Chủ nhật",
+    "Thứ Bảy",
+    "Thứ Ba"
+   ],
+   "concept": "iq:friday-plus3",
+   "why": "Thứ Bảy là 1 ngày, Chủ nhật 2 ngày, thứ Hai 3 ngày.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 9,
+   "question": "Sách để đọc, bút để làm gì?",
+   "correct": "Để viết",
+   "wrong": [
+    "Để ăn",
+    "Để mặc",
+    "Để ngủ"
+   ],
+   "concept": "iq:analogy-pen",
+   "why": "Bút là dụng cụ dùng để viết.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 9,
+   "question": "Số nào không chia hết cho 5?",
+   "correct": "23",
+   "wrong": [
+    "15",
+    "20",
+    "35"
+   ],
+   "concept": "iq:not-div5",
+   "why": "23 không kết thúc bằng 0 hoặc 5.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 10,
+   "question": "Dãy 1, 2, 4, 7, 11, số tiếp theo là số nào?",
+   "correct": "16",
+   "wrong": [
+    "14",
+    "15",
+    "18"
+   ],
+   "concept": "iq:plus1234",
+   "why": "Số tăng lần lượt 1, 2, 3, 4 rồi 5.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 10,
+   "question": "Nếu tất cả học sinh lớp A đều đeo khăn quàng, và Lan học lớp A, thì Lan thế nào?",
+   "correct": "Đeo khăn quàng",
+   "wrong": [
+    "Không đeo khăn quàng",
+    "Là giáo viên",
+    "Chưa biết lớp"
+   ],
+   "concept": "iq:syllogism-scarf",
+   "why": "Lan thuộc lớp A nên cũng đeo khăn quàng như mọi bạn trong lớp.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 10,
+   "question": "Một chiếc đồng hồ chỉ 6 giờ đúng, hai kim tạo thành góc thế nào?",
+   "correct": "Thẳng hàng ngược nhau",
+   "wrong": [
+    "Vuông góc",
+    "Trùng nhau",
+    "Góc nhọn nhỏ"
+   ],
+   "concept": "iq:clock-6",
+   "why": "Kim phút chỉ 12, kim giờ chỉ 6 nên hai kim đối nhau.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 10,
+   "question": "Từ nào khác loại: vui, buồn, giận, cái ghế?",
+   "correct": "Cái ghế",
+   "wrong": [
+    "Vui",
+    "Buồn",
+    "Giận"
+   ],
+   "concept": "iq:odd-emotion",
+   "why": "Vui, buồn, giận là cảm xúc, cái ghế là đồ vật.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 11,
+   "question": "Dãy 3, 5, 9, 17, số tiếp theo là số nào?",
+   "correct": "33",
+   "wrong": [
+    "25",
+    "27",
+    "31"
+   ],
+   "concept": "iq:double-minus1",
+   "why": "Mỗi số bằng số trước nhân 2 trừ 1.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 11,
+   "question": "An cao hơn Bình, Chi thấp hơn Bình. Ai cao nhất?",
+   "correct": "An",
+   "wrong": [
+    "Bình",
+    "Chi",
+    "Bằng nhau"
+   ],
+   "concept": "iq:height-compare",
+   "why": "An cao hơn Bình và Bình cao hơn Chi.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 11,
+   "question": "Một hình vuông gấp đôi theo đường chéo sẽ tạo thành hình gì?",
+   "correct": "Hình tam giác",
+   "wrong": [
+    "Hình tròn",
+    "Hình chữ nhật dài",
+    "Hình thang"
+   ],
+   "concept": "iq:fold-square",
+   "why": "Đường chéo chia hình vuông thành hai hình tam giác bằng nhau.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 11,
+   "question": "Số tiếp theo của dãy 81, 27, 9, 3 là số nào?",
+   "correct": "1",
+   "wrong": [
+    "0",
+    "2",
+    "6"
+   ],
+   "concept": "iq:divide3-seq",
+   "why": "Mỗi số bằng số trước chia cho 3.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 12,
+   "question": "Nếu 4 người làm xong một việc trong 6 giờ với cùng tốc độ, 8 người làm việc đó trong bao lâu?",
+   "correct": "3 giờ",
+   "wrong": [
+    "6 giờ",
+    "12 giờ",
+    "2 giờ"
+   ],
+   "concept": "iq:workers",
+   "why": "Số người gấp đôi thì thời gian giảm một nửa.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 12,
+   "question": "Dãy chữ A, B, D, G, K, chữ tiếp theo là chữ nào?",
+   "correct": "P",
+   "wrong": [
+    "L",
+    "M",
+    "O"
+   ],
+   "concept": "iq:letter-jumps",
+   "why": "Khoảng cách tăng dần 1, 2, 3, 4 rồi 5 chữ cái.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 12,
+   "question": "Một khối lập phương có bao nhiêu mặt?",
+   "correct": "6 mặt",
+   "wrong": [
+    "4 mặt",
+    "8 mặt",
+    "12 mặt"
+   ],
+   "concept": "iq:cube-faces",
+   "why": "Khối lập phương có 6 mặt hình vuông.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 12,
+   "question": "Số nào là số nguyên tố?",
+   "correct": "29",
+   "wrong": [
+    "27",
+    "33",
+    "39"
+   ],
+   "concept": "iq:prime-29",
+   "why": "29 chỉ chia hết cho 1 và chính nó.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 13,
+   "question": "Dãy 2, 5, 10, 17, 26, số tiếp theo là số nào?",
+   "correct": "37",
+   "wrong": [
+    "35",
+    "36",
+    "41"
+   ],
+   "concept": "iq:square-plus1",
+   "why": "Các số bằng bình phương cộng 1: 1, 4, 9, 16, 25, 36 rồi cộng 1.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 13,
+   "question": "Nếu một số chia hết cho 9 thì tổng các chữ số của nó thế nào?",
+   "correct": "Chia hết cho 9",
+   "wrong": [
+    "Luôn bằng 9",
+    "Là số lẻ",
+    "Chia hết cho 5"
+   ],
+   "concept": "iq:div9-rule",
+   "why": "Dấu hiệu chia hết cho 9 là tổng các chữ số chia hết cho 9.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 13,
+   "question": "Ba số tự nhiên liên tiếp có tổng 30, số ở giữa là số nào?",
+   "correct": "10",
+   "wrong": [
+    "9",
+    "11",
+    "15"
+   ],
+   "concept": "iq:three-consecutive",
+   "why": "Ba số là 9, 10, 11 nên số giữa là 10.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 13,
+   "question": "Một hình chữ nhật có chu vi 20 cm, chiều dài 6 cm thì chiều rộng là bao nhiêu?",
+   "correct": "4 cm",
+   "wrong": [
+    "5 cm",
+    "6 cm",
+    "8 cm"
+   ],
+   "concept": "iq:rect-width",
+   "why": "Nửa chu vi là 10 cm, trừ chiều dài 6 cm còn 4 cm.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 14,
+   "question": "Dãy 1, 8, 27, 64, số tiếp theo là số nào?",
+   "correct": "125",
+   "wrong": [
+    "100",
+    "81",
+    "216"
+   ],
+   "concept": "iq:cubes",
+   "why": "Đó là lập phương của 1, 2, 3, 4 rồi 5.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 14,
+   "question": "Nếu x + 5 = 12 và y = x + 3, y bằng bao nhiêu?",
+   "correct": "10",
+   "wrong": [
+    "7",
+    "12",
+    "15"
+   ],
+   "concept": "iq:algebra-xy",
+   "why": "x bằng 7 nên y bằng 7 cộng 3 bằng 10.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 14,
+   "question": "Một chiếc bánh được cắt 3 nhát thẳng qua tâm, tối đa tạo mấy phần?",
+   "correct": "6 phần",
+   "wrong": [
+    "3 phần",
+    "4 phần",
+    "8 phần"
+   ],
+   "concept": "iq:cake-cuts",
+   "why": "Ba đường thẳng qua tâm chia bánh thành 6 phần.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "IQ",
+   "age": 14,
+   "question": "Số nào khi nhân với chính nó cho kết quả 144?",
+   "correct": "12",
+   "wrong": [
+    "14",
+    "16",
+    "24"
+   ],
+   "concept": "iq:sqrt144",
+   "why": "12 nhân 12 bằng 144.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 6,
+   "question": "Bạn bị ngã và khóc, bé nên làm gì?",
+   "correct": "Hỏi bạn có đau không và gọi người lớn",
+   "wrong": [
+    "Cười bạn",
+    "Bỏ đi chơi tiếp",
+    "Giấu đồ của bạn"
+   ],
+   "concept": "eq:friend-fell",
+   "why": "Quan tâm và nhờ người lớn giúp khi bạn bị đau.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 6,
+   "question": "Khi vui, khuôn mặt thường thế nào?",
+   "correct": "Mỉm cười",
+   "wrong": [
+    "Nhăn mặt khóc",
+    "Quay đi giận",
+    "Nhắm mắt ngủ"
+   ],
+   "concept": "eq:happy-face",
+   "why": "Mỉm cười thường thể hiện niềm vui.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 6,
+   "question": "Bé làm đổ nước của bạn, bé nên nói gì?",
+   "correct": "Xin lỗi, để mình lau giúp",
+   "wrong": [
+    "Không phải lỗi của mình",
+    "Bạn tự lau đi",
+    "Không nói gì"
+   ],
+   "concept": "eq:spill-sorry",
+   "why": "Nhận lỗi và giúp sửa là cách cư xử tốt.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 7,
+   "question": "Bạn mới vào lớp và ngồi một mình, bé nên làm gì?",
+   "correct": "Mời bạn chơi cùng",
+   "wrong": [
+    "Trêu bạn",
+    "Giấu cặp của bạn",
+    "Không cho bạn ngồi gần"
+   ],
+   "concept": "eq:new-friend",
+   "why": "Mời bạn cùng chơi giúp bạn đỡ cô đơn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 7,
+   "question": "Khi đang rất giận, cách nào giúp bé bình tĩnh?",
+   "correct": "Hít thở chậm và đếm đến mười",
+   "wrong": [
+    "La hét thật to",
+    "Ném đồ",
+    "Đánh bạn"
+   ],
+   "concept": "eq:calm-angry",
+   "why": "Hít thở chậm giúp cơ thể và đầu óc dịu lại.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 7,
+   "question": "Bạn cho bé mượn bút, bé nên nói gì?",
+   "correct": "Cảm ơn bạn",
+   "wrong": [
+    "Không cần nói",
+    "Bút này xấu quá",
+    "Mình giữ luôn nhé"
+   ],
+   "concept": "eq:thank-pencil",
+   "why": "Nói cảm ơn thể hiện sự trân trọng.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 8,
+   "question": "Bạn thắng trò chơi, bé thua và hơi buồn. Cách cư xử đẹp là gì?",
+   "correct": "Chúc mừng bạn và chơi tiếp vui vẻ",
+   "wrong": [
+    "Giận và bỏ về",
+    "Nói bạn gian lận",
+    "Giấu đồ chơi"
+   ],
+   "concept": "eq:lose-game",
+   "why": "Chúc mừng người thắng thể hiện tinh thần đẹp.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 8,
+   "question": "Bé thấy bạn bị trêu chọc, bé nên làm gì?",
+   "correct": "Đứng về phía bạn và báo thầy cô",
+   "wrong": [
+    "Cười theo",
+    "Quay video trêu tiếp",
+    "Bỏ đi như không thấy"
+   ],
+   "concept": "eq:teased-friend",
+   "why": "Bảo vệ bạn và nhờ người lớn giúp là việc đúng.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 8,
+   "question": "Khi không hiểu bài, bé nên làm gì?",
+   "correct": "Hỏi thầy cô hoặc bạn để được giải thích",
+   "wrong": [
+    "Giấu và chép bài",
+    "Bỏ bài trống",
+    "Khóc và bỏ học"
+   ],
+   "concept": "eq:ask-teacher",
+   "why": "Hỏi khi chưa hiểu giúp bé học được điều mới.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 8,
+   "question": "Bé muốn chơi đồ chơi bạn đang cầm, bé nên làm gì?",
+   "correct": "Xin phép và chờ đến lượt",
+   "wrong": [
+    "Giật lấy ngay",
+    "Giấu đồ chơi khác",
+    "Khóc thật to"
+   ],
+   "concept": "eq:wait-turn",
+   "why": "Xin phép và chờ lượt thể hiện sự tôn trọng bạn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 9,
+   "question": "Bạn nói điều làm bé tổn thương, cách đáp lại tốt là gì?",
+   "correct": "Nói bình tĩnh rằng mình buồn và mong bạn dừng lại",
+   "wrong": [
+    "Chửi lại bạn",
+    "Đánh bạn",
+    "Nói xấu bạn với mọi người"
+   ],
+   "concept": "eq:hurt-words",
+   "why": "Nói rõ cảm xúc một cách bình tĩnh giúp bạn hiểu.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 9,
+   "question": "Khi làm việc nhóm, điều quan trọng là gì?",
+   "correct": "Lắng nghe và chia việc công bằng",
+   "wrong": [
+    "Chỉ làm theo ý mình",
+    "Để một bạn làm hết",
+    "Tranh giành phần dễ"
+   ],
+   "concept": "eq:teamwork",
+   "why": "Lắng nghe và chia việc giúp cả nhóm cùng tiến bộ.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 9,
+   "question": "Bé hứa giúp mẹ dọn bàn nhưng muốn chơi tiếp, bé nên làm gì?",
+   "correct": "Giữ lời hứa rồi chơi sau",
+   "wrong": [
+    "Giấu đi chơi",
+    "Nói dối là đã dọn",
+    "Giận mẹ"
+   ],
+   "concept": "eq:keep-promise",
+   "why": "Giữ lời hứa tạo niềm tin với mọi người.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 9,
+   "question": "Bạn khóc vì nhớ nhà, bé có thể giúp thế nào?",
+   "correct": "Ngồi cạnh, lắng nghe và an ủi bạn",
+   "wrong": [
+    "Bảo bạn đừng khóc nữa",
+    "Kể chuyện cười trêu bạn",
+    "Bỏ bạn một mình"
+   ],
+   "concept": "eq:homesick",
+   "why": "Lắng nghe và ở bên giúp bạn cảm thấy được quan tâm.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 10,
+   "question": "Bé mắc lỗi trong bài kiểm tra, suy nghĩ nào tích cực?",
+   "correct": "Mình sẽ xem lại để lần sau làm tốt hơn",
+   "wrong": [
+    "Mình thật kém cỏi",
+    "Tại đề quá khó nên không cần học",
+    "Giấu bài không cho ai biết"
+   ],
+   "concept": "eq:mistake-learn",
+   "why": "Xem lỗi là cơ hội để học và tiến bộ.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 10,
+   "question": "Hai bạn cùng muốn một quả bóng, cách giải quyết công bằng là gì?",
+   "correct": "Thỏa thuận thay phiên nhau chơi",
+   "wrong": [
+    "Ai mạnh hơn thì lấy",
+    "Giấu quả bóng",
+    "Không ai được chơi"
+   ],
+   "concept": "eq:share-ball",
+   "why": "Thay phiên nhau giúp cả hai đều được chơi.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 10,
+   "question": "Khi bạn chia sẻ bí mật buồn và không muốn ai biết, bé nên làm gì?",
+   "correct": "Giữ kín, trừ khi bạn có thể bị nguy hiểm",
+   "wrong": [
+    "Kể cho cả lớp",
+    "Đăng lên mạng",
+    "Dùng để trêu bạn"
+   ],
+   "concept": "eq:keep-secret",
+   "why": "Giữ bí mật thể hiện sự tin cậy, trừ khi cần bảo vệ bạn khỏi nguy hiểm.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 10,
+   "question": "Bé cảm thấy lo lắng trước khi thuyết trình, cách nào giúp ích?",
+   "correct": "Luyện tập trước và hít thở chậm",
+   "wrong": [
+    "Bỏ trốn",
+    "Không chuẩn bị gì",
+    "Thức cả đêm lo lắng"
+   ],
+   "concept": "eq:presentation-nerves",
+   "why": "Chuẩn bị kỹ và hít thở chậm giúp giảm lo lắng.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 11,
+   "question": "Bạn có ý kiến khác bé trong thảo luận, bé nên làm gì?",
+   "correct": "Lắng nghe lý do của bạn rồi trình bày ý mình",
+   "wrong": [
+    "Ngắt lời bạn",
+    "Nói ý bạn luôn sai",
+    "Bỏ đi không thảo luận"
+   ],
+   "concept": "eq:different-opinion",
+   "why": "Tôn trọng ý kiến khác giúp cuộc thảo luận tốt hơn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 11,
+   "question": "Khi thấy mình sắp nói điều làm bạn buồn, bé nên làm gì?",
+   "correct": "Dừng lại, nghĩ rồi nói nhẹ nhàng hơn",
+   "wrong": [
+    "Nói ngay cho hả giận",
+    "Nói to hơn",
+    "Nhờ bạn khác nói hộ"
+   ],
+   "concept": "eq:pause-before-speak",
+   "why": "Dừng lại suy nghĩ giúp tránh làm tổn thương người khác.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 11,
+   "question": "Một bạn ít nói trong nhóm, bé giúp bạn tham gia bằng cách nào?",
+   "correct": "Hỏi ý kiến của bạn một cách thân thiện",
+   "wrong": [
+    "Bỏ qua bạn",
+    "Ép bạn nói thật nhiều",
+    "Cười khi bạn nói"
+   ],
+   "concept": "eq:quiet-friend",
+   "why": "Mời bạn chia sẻ giúp bạn cảm thấy được tôn trọng.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 11,
+   "question": "Khi bị phê bình đúng, thái độ tốt là gì?",
+   "correct": "Lắng nghe và sửa điều chưa tốt",
+   "wrong": [
+    "Giận người phê bình",
+    "Phủ nhận mọi thứ",
+    "Bỏ cuộc"
+   ],
+   "concept": "eq:accept-feedback",
+   "why": "Lắng nghe góp ý đúng giúp mình tiến bộ.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 12,
+   "question": "Bạn thân rủ bé làm việc sai quy định, bé nên làm gì?",
+   "correct": "Từ chối và giải thích lý do",
+   "wrong": [
+    "Làm theo vì sợ mất bạn",
+    "Làm rồi đổ lỗi cho bạn",
+    "Quay lại khoe mọi người"
+   ],
+   "concept": "eq:peer-pressure",
+   "why": "Từ chối việc sai là dũng cảm và đúng đắn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 12,
+   "question": "Khi tức giận với em nhỏ, cách xử lý an toàn là gì?",
+   "correct": "Đi ra chỗ khác bình tĩnh rồi nói chuyện sau",
+   "wrong": [
+    "Đánh em",
+    "La mắng em thật lâu",
+    "Giấu đồ của em"
+   ],
+   "concept": "eq:angry-sibling",
+   "why": "Tạm rời đi giúp tránh làm tổn thương em khi đang giận.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 12,
+   "question": "Nhận ra bạn đang buồn dù bạn nói không sao, bé nên làm gì?",
+   "correct": "Nhẹ nhàng hỏi và cho bạn thời gian chia sẻ",
+   "wrong": [
+    "Ép bạn nói ngay",
+    "Kể cho mọi người",
+    "Trêu bạn là yếu đuối"
+   ],
+   "concept": "eq:notice-sad",
+   "why": "Quan tâm nhẹ nhàng giúp bạn cảm thấy an toàn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 12,
+   "question": "Khi đạt kết quả tốt, cách chia sẻ niềm vui đẹp là gì?",
+   "correct": "Vui và cảm ơn người đã giúp mình",
+   "wrong": [
+    "Khoe khoang làm bạn buồn",
+    "Chê bạn kém hơn",
+    "Giấu không nói với ai"
+   ],
+   "concept": "eq:share-success",
+   "why": "Biết ơn và khiêm tốn giúp niềm vui trọn vẹn hơn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 13,
+   "question": "Bé thấy một bạn bị loại khỏi trò chơi vì khác biệt, bé nên làm gì?",
+   "correct": "Mời bạn tham gia và nhắc mọi người tôn trọng nhau",
+   "wrong": [
+    "Đứng xem",
+    "Hùa theo loại bạn",
+    "Quay đi nơi khác"
+   ],
+   "concept": "eq:include-others",
+   "why": "Bao dung và mời bạn tham gia là việc tử tế.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 13,
+   "question": "Khi kế hoạch thay đổi bất ngờ làm bé thất vọng, cách nghĩ nào lành mạnh?",
+   "correct": "Chấp nhận và tìm cách khác phù hợp",
+   "wrong": [
+    "Giận mọi người cả ngày",
+    "Bỏ mọi việc",
+    "Đổ lỗi cho bạn"
+   ],
+   "concept": "eq:plan-change",
+   "why": "Linh hoạt thích ứng giúp vượt qua thất vọng.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 13,
+   "question": "Lắng nghe chủ động nghĩa là gì?",
+   "correct": "Chú ý nghe, không ngắt lời và hiểu cảm xúc người nói",
+   "wrong": [
+    "Vừa nghe vừa chơi điện thoại",
+    "Chỉ chờ để nói ý mình",
+    "Nghe một nửa rồi đoán"
+   ],
+   "concept": "eq:active-listening",
+   "why": "Lắng nghe chủ động giúp hiểu người khác thật sự.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 13,
+   "question": "Khi xin lỗi, điều nào quan trọng nhất?",
+   "correct": "Chân thành nhận lỗi và sửa chữa",
+   "wrong": [
+    "Nói xin lỗi thật nhanh cho xong",
+    "Đổ lỗi hoàn cảnh",
+    "Tặng quà để khỏi xin lỗi"
+   ],
+   "concept": "eq:sincere-apology",
+   "why": "Xin lỗi chân thành cần nhận lỗi và sửa chữa.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 14,
+   "question": "Bạn đang gặp khó khăn nhưng từ chối giúp đỡ, bé nên làm gì?",
+   "correct": "Tôn trọng ý bạn và cho biết mình luôn sẵn sàng giúp",
+   "wrong": [
+    "Ép bạn nhận giúp",
+    "Giận bạn",
+    "Kể cho mọi người bạn khó tính"
+   ],
+   "concept": "eq:respect-help",
+   "why": "Tôn trọng lựa chọn của bạn đồng thời thể hiện sự quan tâm.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 14,
+   "question": "Khi tranh luận gay gắt, dấu hiệu nào cho thấy nên tạm dừng?",
+   "correct": "Cả hai đều nói to và không còn lắng nghe nhau",
+   "wrong": [
+    "Một người mỉm cười",
+    "Cuộc nói chuyện yên tĩnh",
+    "Mọi người đang ghi chép"
+   ],
+   "concept": "eq:pause-argument",
+   "why": "Tạm dừng khi mất bình tĩnh giúp tránh nói điều hối tiếc.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 14,
+   "question": "Đặt mình vào vị trí người khác giúp bé điều gì?",
+   "correct": "Hiểu cảm xúc và lý do của họ hơn",
+   "wrong": [
+    "Luôn thắng tranh luận",
+    "Không cần xin lỗi",
+    "Đoán được mọi suy nghĩ"
+   ],
+   "concept": "eq:empathy",
+   "why": "Đồng cảm giúp cư xử tử tế và công bằng hơn.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  },
+  {
+   "subject": "EQ",
+   "age": 14,
+   "question": "Khi mắc sai lầm lớn, bước đầu tiên nên làm là gì?",
+   "correct": "Thừa nhận và tìm cách khắc phục",
+   "wrong": [
+    "Giấu kín",
+    "Đổ lỗi người khác",
+    "Bỏ chạy"
+   ],
+   "concept": "eq:big-mistake",
+   "why": "Thừa nhận và khắc phục là cách chịu trách nhiệm.",
+   "source": "GFrameTV original fallback seed",
+   "license": "Original"
+  }
+ ]
+}
