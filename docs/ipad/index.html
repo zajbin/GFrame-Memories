@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GFrame">
+<title>GFrame Memories</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
+.layer{position:absolute;left:-4%;top:-4%;width:108%;height:108%;background-position:center;background-repeat:no-repeat;background-size:cover;opacity:0;-webkit-transition:opacity 1.1s ease}
+.layer.show{opacity:1}
+.layer.panA{-webkit-animation:panA 30s linear forwards}
+.layer.panB{-webkit-animation:panB 30s linear forwards}
+@-webkit-keyframes panA{from{-webkit-transform:scale(1) translateX(-1.5%)}to{-webkit-transform:scale(1.08) translateX(1.5%)}}
+@-webkit-keyframes panB{from{-webkit-transform:scale(1.08) translateY(1.5%)}to{-webkit-transform:scale(1) translateY(-1.5%)}}
+#video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none}
+#shade{position:absolute;left:0;right:0;top:0;height:150px;background:-webkit-linear-gradient(top,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:3;pointer-events:none}
+#cluster{position:absolute;right:18px;top:12px;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%}
+#cluster .row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#time{font-weight:bold;line-height:1.02}
+#date{color:#7ff3ff}
+#weather{color:#b6ff5e}
+#caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:80%}
+#capName{color:#39ff14;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{color:#7ff3ff;font-size:16px;margin-top:3px}
+#lockMsg{position:absolute;left:0;right:0;top:42%;text-align:center;z-index:6;font-size:24px;text-shadow:0 2px 10px #000;display:none;pointer-events:none}
+.panel{position:absolute;left:50%;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin-left:-320px;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
+@media(max-width:700px){.panel{left:3%;margin-left:0}}
+.brand{text-align:center}.brand h1{font-size:30px;margin:2px 0}.brand p{color:#9aa7b4;margin:2px 0 10px}
+h2{font-size:18px;margin:20px 0 8px}p,li{font-size:16px;line-height:1.45;color:#dde3ea}
+input[type=text],input[type=password]{width:100%;font-size:18px;padding:12px;box-sizing:border-box;border-radius:10px;border:1px solid #445;background:#0d1117;color:#fff}
+button{font-size:17px;padding:11px 16px;margin:7px 6px 7px 0;border:1px solid #30363a;border-radius:10px;background:#1c2530;color:#fff}
+button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff}button.danger{color:#ff9d8a}
+.rowBtns button{vertical-align:top}
+#albumRow{position:relative}
+#histBtn{position:absolute;right:0;top:0;margin:0;height:47px;border-radius:0 10px 10px 0}
+.hist{padding:11px 4px;border-bottom:1px solid #30363a;word-break:break-all}
+.hist .del{float:right;padding:5px 10px;font-size:15px;color:#ff9d8a}
+.hist a{color:#fff;text-decoration:none}.hist .cur{color:#b6ff5e}
+.mode{display:block;width:100%;text-align:left;box-sizing:border-box}
+.mode.on{border-color:#7ff3ff;background:#042024}
+.switch{font-size:17px;display:block;margin:12px 0}
+.lang button.on{border-color:#7ff3ff;color:#7ff3ff}
+.foot{margin-top:18px;border-top:1px solid #30363a;padding-top:8px}
+.foot a{color:#7ff3ff;text-decoration:none;font-size:16px;margin-right:18px}
+.small{font-size:14px;color:#9aa7b4}.hidden{display:none!important}
+#toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
+</style></head><body>
+<div id="stage">
+<div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
+<video id="video" muted loop playsinline webkit-playsinline></video>
+<div id="shade"></div>
+<div id="cluster"><div id="date" class="row"></div><div id="weather" class="row"></div><div id="time" class="row"></div></div>
+<div id="caption"><div id="capName"></div><div id="status"></div></div>
+<div id="lockMsg"></div>
+</div>
+<div id="toast"></div>
+
+<div id="setup" class="panel hidden">
+<div class="brand"><h1>GFrame Memories</h1><p id="credit">Phát triển bởi Terry</p></div>
+<p id="loaded" class="small"></p>
+<h2>Album Google Photos</h2>
+<div id="albumRow"><input id="album" type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"><button id="histBtn" class="cyan">▾</button></div>
+<div id="history" class="hidden"></div>
+<div class="rowBtns">
+<button id="play" class="primary">▶ Phát album</button>
+<button id="paste" class="cyan">Dán</button>
+<button id="delAlbum" class="danger">Xoá</button>
+</div>
+<p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
+<div class="lang"><button id="langVi">Tiếng Việt</button><button id="langEn">English</button></div>
+<h2 id="modeTitle">Chế độ phát</h2>
+<button class="mode" data-mode="0">🖼 <span class="modeName"></span></button>
+<button class="mode" data-mode="1">🎞 <span class="modeName"></span></button>
+<button class="mode" data-mode="2">🎬 <span class="modeName"></span></button>
+<label class="switch"><input id="clockToggle" type="checkbox"> <span id="clockLabel">Giờ &amp; thời tiết</span></label>
+<button id="lockBtn" class="cyan" style="width:100%;text-align:left"></button>
+<p class="small" id="hint">Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng</p>
+<button id="helpBtn" style="width:100%;text-align:left"></button>
+<div class="foot"><a href="https://zajbin.github.io/GFrame-Memories/" target="_blank" id="updateLink">Kiểm tra cập nhật</a>
+<a href="https://zajbin.github.io/GFrame-Memories/#donate" target="_blank">♡ Ủng hộ Terry</a>
+<span class="small">GFrame Web · iPad</span></div>
+</div>
+
+<div id="pinPanel" class="panel hidden"><h1 id="pinTitle" style="font-size:26px"></h1>
+<p id="pinHint" class="small"></p>
+<input id="pinEntry" type="password" inputmode="numeric" placeholder="PIN">
+<input id="pinEntry2" type="password" inputmode="numeric" placeholder="PIN" class="hidden" style="margin-top:10px">
+<div><button id="pinOk" class="primary">OK</button><button id="pinCancel">Huỷ</button><button id="pinForgot" class="cyan hidden">Quên PIN</button></div>
+<p id="pinMsg"></p></div>
+
+<div id="help" class="panel hidden"><h1 style="font-size:26px" id="helpTitle"></h1><div id="helpBody"></div>
+<button id="helpClose" class="primary">OK</button></div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var vi=store('gf_vi')!=='0';
+var photos=[],bag=[],backStack=[],index=-1,timer=null,lastTap=0,tapTimer=null,pressTimer=null;
+var weatherAt=0,albumAt=0,front=0,panFlip=0,mode=parseInt(store('gf_mode')||'0',10);
+var locked=store('gf_lock')==='1'&&!!store('gf_pin'),pinAction=null,albumName='';
+var T={
+vi:{credit:'Phát triển bởi Terry',play:'▶ Phát album',paste:'Dán',del:'Xoá',share:'Ai có liên kết đều có thể xem album này.',mode:'Chế độ phát',modes:['Chỉ hình','Hình và video ngẫu nhiên','Chỉ video'],clock:'Giờ & thời tiết',hint:'Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng',help:'Hướng dẫn và bộ nhớ đệm',update:'Kiểm tra cập nhật',lockSet:'Khóa trình chiếu: đặt mã PIN',lockNow:'Khóa trình chiếu: khóa ngay / đổi PIN',loading:'Đang mở album…',items:'Đã đọc số mục trong album · ',bad:'Hãy sao chép liên kết chia sẻ album từ G Photo.',fail:'Không đọc được album. Kiểm tra link/mạng rồi thử lại.',locked:'Đã khóa trình chiếu\nChạm để nhập PIN',toastLock:'Đã khóa · chạm: ảnh sau · chạm đúp: ảnh trước · nhấn giữ: mở khóa',first:'Đây là ảnh đầu tiên',pinNew:'Đặt mã PIN (4–8 số)',pinHint:'Nếu quên PIN, nhập giờ hiện tại dạng HHMM, ví dụ 0940.',pinEnter:'Nhập PIN để mở khóa',pinCur:'Nhập PIN hiện tại',pinWrong:'Sai mã PIN.',pinLen:'PIN phải gồm 4–8 số',pinMatch:'Hai lần nhập PIN không khớp',rec:'Mã khôi phục (chỉ hiện một lần, hãy lưu lại): ',forgot:'Quên PIN: nhập mã khôi phục',recWrong:'Sai mã khôi phục',lockout:'Sai PIN quá nhiều lần. Thử lại sau ',min:' phút',hist:'Album đã dùng',histEmpty:'Chưa có album nào.',pick:'Chọn album để phát ngay. ✕ xoá khỏi danh sách này.',videoFail:'Chưa phát được video, chuyển sang ảnh.'},
+en:{credit:'Developed by Terry',play:'▶ Play album',paste:'Paste',del:'Delete',share:'Anyone with this link can view the album.',mode:'Playback mode',modes:['Photos only','Shuffle photos and videos','Videos only'],clock:'Clock & weather',hint:'Photos 30s · Muted clips up to 40s',help:'Help and cache',update:'Check for updates',lockSet:'Slideshow lock: set a PIN',lockNow:'Slideshow lock: lock now / change PIN',loading:'Opening album…',items:'Album items loaded · ',bad:'Please use an album sharing link from G Photo.',fail:'Could not read the album. Check the link/network and retry.',locked:'Slideshow locked\nTap to enter PIN',toastLock:'Locked · tap: next · double-tap: previous · hold: unlock',first:'This is the first photo',pinNew:'Set a PIN (4–8 digits)',pinHint:'If you forget the PIN, enter the current time as HHMM, e.g. 0940.',pinEnter:'Enter PIN to unlock',pinCur:'Enter current PIN',pinWrong:'Wrong PIN.',pinLen:'PIN must be 4–8 digits',pinMatch:'PINs do not match',rec:'Recovery code (shown once, save it): ',forgot:'Forgot PIN: enter recovery code',recWrong:'Wrong recovery code',lockout:'Too many wrong PINs. Try again in ',min:' min',hist:'Previous albums',histEmpty:'No albums yet.',pick:'Pick an album to play it. ✕ removes it from this list.',videoFail:'Could not play video, showing photos.'}};
+function t(k){return T[vi?'vi':'en'][k]}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(s){var e=$('toast');e.innerHTML=esc(s);e.style.display='block';setTimeout(function(){e.style.display='none'},2600)}
+function status(s){$('status').innerHTML=esc(s||'')}
+function history(){try{return JSON.parse(store('gf_history')||'[]')}catch(e){return[]}}
+function saveHistory(url,name){var h=history(),out=[{u:url,n:name||''}],i;for(i=0;i<h.length&&out.length<20;i++){var e=typeof h[i]==='string'?{u:h[i],n:''}:h[i];if(e.u!==url)out.push(e)}store('gf_history',JSON.stringify(out));renderHistory()}
+function renderHistory(){var h=history(),cur=store('gf_album')||'',s='<p class="small">'+esc(t('pick'))+'</p>',i;
+if(!h.length)s+='<p class="small">'+esc(t('histEmpty'))+'</p>';
+for(i=0;i<h.length;i++){var e=typeof h[i]==='string'?{u:h[i],n:''}:h[i];
+s+='<div class="hist"><button class="del" data-del="'+i+'">✕</button><a href="#" data-play="'+i+'" class="'+(e.u===cur?'cur':'')+'">'+(e.u===cur?'✓ ':'')+esc(e.n||e.u)+'</a></div>'}
+$('history').innerHTML=s;
+var a=$('history').getElementsByTagName('a'),b=$('history').getElementsByTagName('button'),j;
+for(j=0;j<a.length;j++)a[j].onclick=function(ev){ev.preventDefault();var e=history()[this.getAttribute('data-play')];$('album').value=typeof e==='string'?e:e.u;loadAlbum()};
+for(j=0;j<b.length;j++)b[j].onclick=function(){var h=history();h.splice(this.getAttribute('data-del'),1);store('gf_history',JSON.stringify(h));renderHistory()}}
+function validAlbum(u){return /^https:\/\/(photos\.app\.goo\.gl\/|photos\.google\.com\/share\/|goo\.gl\/photos\/)/.test(u)}
+function xhr(url,ok,fail){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=20000;
+x.onreadystatechange=function(){if(x.readyState===4){if(x.status>=200&&x.status<300)ok(x.responseText);else fail()}};
+x.onerror=fail;x.ontimeout=fail;x.send()}
+function parseAlbum(html){
+var title='';var m=html.match(/<title>([^<]*)<\/title>/i);
+if(m)title=m[1].replace(/\s*[-–]\s*Google Photos.*$/i,'').replace(/&amp;/g,'&');
+var re=/https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+/g,seen={},out=[];
+html=html.replace(/\\u003d/g,'=').replace(/\\\//g,'/');
+while((m=re.exec(html))!==null){var u=m[0].replace(/=[a-z0-9-]+$/i,'');if(!seen[u]){seen[u]=1;out.push(u)}}
+return{name:title,items:out}}
+function loadAlbum(){var url=$('album').value.replace(/^\s+|\s+$/g,'');
+if(!validAlbum(url)){alert(t('bad'));return}
+store('gf_album',url);status(t('loading'));albumAt=new Date().getTime();
+var proxies=['https://api.allorigins.win/raw?url='+encodeURIComponent(url),'https://corsproxy.io/?url='+encodeURIComponent(url)];
+function attempt(i){if(i>=proxies.length){status(t('fail'));if(!photos.length)showSetup();return}
+xhr(proxies[i],function(html){var r=parseAlbum(html);if(!r.items.length){attempt(i+1);return}
+photos=r.items;albumName=r.name;saveHistory(url,albumName);
+$('capName').innerHTML=esc(albumName);$('loaded').innerHTML=esc(t('items')+photos.length);
+bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()},function(){attempt(i+1)})}
+attempt(0)}
+function refillBag(){bag=[];for(var i=0;i<photos.length;i++)bag.push(i);
+for(var j=bag.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),tmp=bag[j];bag[j]=bag[k];bag[k]=tmp}}
+function photoUrl(i){return photos[i]+'=w1024'}
+function show(i,push){if(!photos.length)return;
+if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
+index=i;
+if(mode===2||(mode===1&&backStack.length>=10&&index%11===10)){tryVideo(i);return}
+showPhoto(i)}
+function showPhoto(i){var img=new Image(),url=photoUrl(i);
+img.onload=function(){var layers=[$('layerA'),$('layerB')];front=1-front;
+var el=layers[front],old=layers[1-front];
+el.style.backgroundImage='url("'+url+'")';
+el.className='layer show '+(panFlip?'panB':'panA');panFlip=1-panFlip;
+old.className='layer';$('video').style.display='none';preload()};
+img.onerror=function(){setTimeout(nextPhoto,400)};img.src=url}
+function tryVideo(i){var v=$('video');v.src=photos[i]+'=m22';v.style.display='block';
+var p=v.play();if(p&&p.catch)p.catch(function(){toast(t('videoFail'));showPhoto(i)});
+v.onerror=function(){v.style.display='none';showPhoto(i)};
+setTimeout(function(){if(v.readyState<2){v.style.display='none';showPhoto(i)}},6000)}
+function preload(){for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
+function nextPhoto(){if(!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
+function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
+function startTimer(){if(timer)clearInterval(timer);timer=setInterval(function(){
+if(document.hidden)return;nextPhoto();
+if(new Date().getTime()-albumAt>3600000&&store('gf_album'))loadAlbum()},30000)}
+function hidePanels(){$('setup').className='panel hidden';$('pinPanel').className='panel hidden';$('help').className='panel hidden'}
+function showSetup(){hidePanels();applyLang();$('setup').className='panel';renderHistory()}
+function hashPin(s,salt){var h=5381,i,r,str=salt+':'+s;for(r=0;r<4000;r++)for(i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)}
+function newSalt(){return String(Math.floor(Math.random()*1e9))}
+function setPin(pin){var salt=newSalt(),rec='',chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',i;
+for(i=0;i<8;i++)rec+=chars.charAt(Math.floor(Math.random()*chars.length));
+var recSalt=newSalt();
+store('gf_pin',hashPin(pin,salt));store('gf_salt',salt);
+store('gf_rec',hashPin(rec,recSalt));store('gf_recsalt',recSalt);
+store('gf_fails','0');store('gf_until','0');
+alert(t('rec')+rec.slice(0,4)+'-'+rec.slice(4))}
+function pinOkValue(v){return hashPin(v,store('gf_salt')||'')===store('gf_pin')}
+function timeCode(offset){var d=new Date(new Date().getTime()+offset);return pad(d.getHours())+pad(d.getMinutes())}
+function askPin(action){pinAction=action;hidePanels();
+$('pinEntry').value='';$('pinEntry2').value='';$('pinMsg').innerHTML='';
+$('pinEntry2').className=action==='set'?'':'hidden';
+$('pinHint').innerHTML=action==='set'?esc(t('pinHint')):'';
+$('pinTitle').innerHTML=esc(action==='set'?t('pinNew'):action==='forgot'?t('forgot'):t('pinEnter'));
+$('pinForgot').className=action==='enter'?'cyan':'cyan hidden';
+$('pinPanel').className='panel';setTimeout(function(){$('pinEntry').focus()},300)}
+function openSettings(){if(locked||store('gf_pin'))askPin('enter');else showSetup()}
+function applyLang(){$('credit').innerHTML=esc(t('credit'));$('play').innerHTML=esc(t('play'));
+$('paste').innerHTML=esc(t('paste'));$('delAlbum').innerHTML=esc(t('del'));
+$('shareNote').innerHTML=esc(t('share'));$('modeTitle').innerHTML=esc(t('mode'));
+$('clockLabel').innerHTML=esc(t('clock'));$('hint').innerHTML=esc(t('hint'));
+$('helpBtn').innerHTML=esc(t('help'));$('updateLink').innerHTML=esc(t('update'));
+$('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
+var names=document.getElementsByClassName('modeName'),i;
+for(i=0;i<names.length;i++)names[i].innerHTML=esc(t('modes')[i]);
+var modes=document.getElementsByClassName('mode');
+for(i=0;i<modes.length;i++)modes[i].className='mode'+(i===mode?' on':'');
+$('langVi').className=vi?'on':'';$('langEn').className=vi?'':'on';tickClock()}
+function pad(n){return(n<10?'0':'')+n}
+function tickClock(){var d=new Date();
+var days=vi?['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+$('time').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
+$('date').innerHTML=days[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+var w=window.innerWidth||1024,scale=w<560?0.62:w<820?0.82:w>1100?1.12:1;
+$('time').style.fontSize=Math.round(64*scale)+'px';
+$('date').style.fontSize=Math.round(20*scale)+'px';
+$('weather').style.fontSize=Math.round(20*scale)+'px';
+$('cluster').style.display=$('clockToggle').checked?'block':'none';
+if($('clockToggle').checked&&new Date().getTime()-weatherAt>3600000)loadWeather()}
+function weatherText(c,precip){if(c>=51&&precip<=0.1)c=3;
+if(c===0)return vi?'Trời quang':'Clear';if(c<=2)return vi?'Ít mây':'Partly cloudy';
+if(c===3)return vi?'Nhiều mây':'Overcast';if(c===45||c===48)return vi?'Sương mù':'Fog';
+if(c>=51&&c<=57)return vi?'Mưa phùn':'Drizzle';if(c>=61&&c<=67)return vi?'Mưa':'Rain';
+if(c>=71&&c<=77)return vi?'Tuyết':'Snow';if(c>=80&&c<=82)return vi?'Mưa rào':'Showers';
+if(c>=95)return vi?'Dông':'Thunderstorm';return''}
+function loadWeather(){weatherAt=new Date().getTime();if(!navigator.geolocation)return;
+navigator.geolocation.getCurrentPosition(function(p){var lat=p.coords.latitude,lon=p.coords.longitude;
+var place=store('gf_place')||'';
+function render(temp,code,precip){$('weather').innerHTML=Math.round(temp)+'°C · '+esc(weatherText(code,precip))+(place?' · '+esc(place):'')}
+xhr('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code,precipitation',function(txt){
+try{var c=JSON.parse(txt).current;store('gf_wx',JSON.stringify(c));render(c.temperature_2m,c.weather_code,c.precipitation||0)}catch(e){}},function(){});
+xhr('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage='+(vi?'vi':'en'),function(txt){
+try{var j=JSON.parse(txt);place=j.city||j.locality||place;if(place){store('gf_place',place);
+var c=JSON.parse(store('gf_wx')||'null');if(c)render(c.temperature_2m,c.weather_code,c.precipitation||0)}}catch(e){}},function(){});
+},function(){},{maximumAge:3600000,timeout:10000})}
+
+$('play').onclick=loadAlbum;
+$('histBtn').onclick=function(){$('history').className=$('history').className==='hidden'?'':'hidden';renderHistory()};
+$('paste').onclick=function(){$('album').focus();$('album').select();toast(vi?'Nhấn giữ ô link rồi chọn Dán':'Long-press the link field and choose Paste')};
+$('delAlbum').onclick=function(){store('gf_album',null);$('album').value='';photos=[];status('');$('capName').innerHTML=''};
+$('langVi').onclick=function(){vi=true;store('gf_vi','1');applyLang();renderHistory()};
+$('langEn').onclick=function(){vi=false;store('gf_vi','0');applyLang();renderHistory()};
+var modeBtns=document.getElementsByClassName('mode'),mi;
+for(mi=0;mi<modeBtns.length;mi++)modeBtns[mi].onclick=function(){mode=parseInt(this.getAttribute('data-mode'),10);store('gf_mode',String(mode));applyLang();if(photos.length){hidePanels();nextPhoto();startTimer()}};
+$('clockToggle').checked=store('gf_clock')!=='0';
+$('clockToggle').onchange=function(){store('gf_clock',this.checked?'1':'0');weatherAt=0;tickClock()};
+$('lockBtn').onclick=function(){
+if(!store('gf_pin')){askPin('set');return}
+var choice=confirm(vi?'OK: khóa trình chiếu ngay. Huỷ: đổi/xoá PIN.':'OK: lock now. Cancel: change/remove PIN.');
+if(choice){if(!photos.length){toast(vi?'Hãy chọn album trước':'Set an album first');return}
+locked=true;store('gf_lock','1');hidePanels();toast(t('toastLock'))}
+else askPin('change')};
+$('helpBtn').onclick=function(){hidePanels();$('helpTitle').innerHTML=esc(t('help'));
+$('helpBody').innerHTML=vi?
+'<p>Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp, chạm đúp hoặc vuốt phải để quay lại. Khi đã khóa: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, vuốt bị bỏ qua, vào cài đặt cần PIN. Quên PIN: dùng mã khôi phục.</p><p>Khóa nút Home: Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn (Guided Access), bật và đặt mật mã; mở trang này, bấm Home 3 lần → Bắt đầu. Thoát: bấm Home 3 lần, nhập mật mã.</p><p>Thêm vào Màn hình chính để chạy toàn màn hình. Đặt Tự động khóa màn hình = Không bao giờ để trình chiếu liên tục.</p><p class="small">Album đọc qua dịch vụ chuyển tiếp CORS công cộng; ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
+'<p>Hold for settings. Tap or swipe left for next, double-tap or swipe right to go back. While locked: single tap = next, double-tap = previous, swipes ignored, PIN needed for settings. Forgot PIN: use the recovery code.</p><p>Lock the Home button with Guided Access: Settings → General → Accessibility → Guided Access; then triple-click Home → Start.</p><p>Add to Home Screen for full screen. Set Auto-Lock to Never for continuous playback.</p><p class="small">Album HTML is read via a public CORS relay; photos load directly from Google.</p>';
+$('help').className='panel'};
+$('helpClose').onclick=showSetup;
+$('pinCancel').onclick=function(){hidePanels();if(!photos.length)showSetup()};
+$('pinForgot').onclick=function(){askPin('forgot')};
+$('pinOk').onclick=function(){var v=$('pinEntry').value.replace(/[^0-9A-Za-z]/g,'');
+var until=parseInt(store('gf_until')||'0',10),now=new Date().getTime();
+if(pinAction==='set'){if(!/^[0-9]{4,8}$/.test(v)){$('pinMsg').innerHTML=esc(t('pinLen'));return}
+if(v!==$('pinEntry2').value){$('pinMsg').innerHTML=esc(t('pinMatch'));return}
+setPin(v);showSetup();return}
+if(until>now){$('pinMsg').innerHTML=esc(t('lockout')+Math.ceil((until-now)/60000)+t('min'));return}
+if(pinAction==='forgot'){var rec=v.toUpperCase();
+if(hashPin(rec,store('gf_recsalt')||'')===store('gf_rec')||v===timeCode(0)||v===timeCode(-60000)||v===timeCode(60000)){
+store('gf_pin',null);store('gf_rec',null);locked=false;store('gf_lock','0');showSetup()}
+else $('pinMsg').innerHTML=esc(t('recWrong'));return}
+if(pinOkValue(v)){store('gf_fails','0');store('gf_until','0');
+if(pinAction==='change'){var c=confirm(vi?'OK: đổi PIN. Huỷ: xoá PIN (tắt khóa).':'OK: change PIN. Cancel: remove PIN.');
+if(c)askPin('set');else{store('gf_pin',null);store('gf_rec',null);locked=false;store('gf_lock','0');showSetup()}}
+else{locked=false;store('gf_lock','0');showSetup()}return}
+var fails=parseInt(store('gf_fails')||'0',10)+1;
+if(fails>=10){store('gf_until',String(now+300000));store('gf_fails','0');
+$('pinMsg').innerHTML=esc(t('lockout')+'5'+t('min'))}
+else{store('gf_fails',String(fails));$('pinMsg').innerHTML=esc(t('pinWrong'))}};
+
+var stage=$('stage'),touchX=0,touchY=0,moved=false;
+function onStage(e){return e.target===stage||e.target===$('layerA')||e.target===$('layerB')||e.target===$('video')||e.target===$('caption')||e.target===$('capName')||e.target===$('status')}
+stage.addEventListener('touchstart',function(e){if(!onStage(e))return;
+var tc=e.touches[0];touchX=tc.clientX;touchY=tc.clientY;moved=false;
+pressTimer=setTimeout(openSettings,900)},false);
+stage.addEventListener('touchmove',function(e){if(!onStage(e))return;
+var tc=e.touches[0];if(Math.abs(tc.clientX-touchX)>24||Math.abs(tc.clientY-touchY)>24){moved=true;if(pressTimer)clearTimeout(pressTimer)}
+e.preventDefault()},false);
+stage.addEventListener('touchend',function(e){if(pressTimer)clearTimeout(pressTimer);
+if(!onStage(e))return;
+var tc=e.changedTouches[0],dx=tc.clientX-touchX;
+if(moved&&Math.abs(dx)>60){if(!locked){if(dx<0)nextPhoto();else prevPhoto();startTimer()}return}
+if(moved)return;
+var now=new Date().getTime();
+if(now-lastTap<350){if(tapTimer)clearTimeout(tapTimer);lastTap=0;prevPhoto();startTimer()}
+else{lastTap=now;tapTimer=setTimeout(function(){nextPhoto();startTimer()},360)}},false);
+document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
+window.addEventListener('resize',tickClock,false);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tickClock()},false);
+
+$('album').value=store('gf_album')||'';
+applyLang();renderHistory();tickClock();setInterval(tickClock,1000);
+if(locked){$('lockMsg').innerHTML=esc(t('locked')).replace(/\n/g,'<br>')}
+if($('album').value)loadAlbum();else showSetup();
+</script></body></html>
