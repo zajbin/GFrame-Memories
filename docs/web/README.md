@@ -1,29 +1,31 @@
-# GFrame Memories Web — chạy trên trình duyệt, mọi thiết bị có web
+# GWeb Memories — chạy trên trình duyệt, mọi thiết bị có web
 
-GFrame Web không phải app riêng cho một máy nào: nó chạy ngay trên trình duyệt của **mọi thiết bị có web** — máy tính bảng đời thấp, iPad/iPhone iOS đời thấp (kể cả iPad 2 / iOS 9), điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app: mở link, dán link album là trình chiếu.
+GWeb Memories không phải app riêng cho một máy nào: nó chạy ngay trên trình duyệt của **mọi thiết bị có web** — máy tính bảng đời thấp, iPad/iPhone iOS đời thấp (kể cả iPad 2 / iOS 9), điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app: mở link, dán link album là trình chiếu.
 
-Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không thư viện ngoài (QR/mã hoá/MQTT tự viết trong `pair-lib.js`) để trình duyệt cũ cũng chạy được. Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng của trình duyệt; thiết bị càng cũ thì các giới hạn ở bảng dưới càng rõ.
+Bản nháp `index.html` + `pair.html` + `pair-lib.js` + `manifest.webmanifest` + `service-worker.js` + `icons/`, JavaScript ES5, không thư viện ngoài (QR/mã hoá/MQTT tự viết trong `pair-lib.js`) để trình duyệt cũ cũng chạy được. Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng của trình duyệt; thiết bị càng cũ thì các giới hạn ở bảng dưới càng rõ.
 
 ## Đã dựng (khả thi)
 
 - Cài đặt giống GFrame: tiêu đề + “Phát triển bởi Terry”, ô link album + ▾ lịch sử 20 album (tên album, ✓ album hiện tại, ✕ xoá), Dán/Xoá, ghi chú chia sẻ, chuyển Tiếng Việt/English, 3 chế độ phát (Chỉ hình / Hình và video ngẫu nhiên / Chỉ video), công tắc Giờ & thời tiết, nút Khóa trình chiếu, Hướng dẫn, Kiểm tra cập nhật, Ủng hộ Terry.
 - Trình chiếu: ảnh ngẫu nhiên không lặp (túi shuffle), 30 giây/ảnh, crossfade 1,1 giây, pan/zoom chậm (Ken Burns), tải trước 3 ảnh, tự đọc lại album mỗi giờ, tự phát album gần nhất khi mở.
-- Thao tác: chạm/vuốt trái = tiếp, chạm đúp/vuốt phải = quay lại (có lịch sử quay lại), nhấn giữ = cài đặt.
+- Thao tác: nút ☰ góc dưới bên phải = cài đặt (nhấn giữ màn hình cũng vào cài đặt), chạm 1 lần = tiếp, chạm đúp = quay lại (có lịch sử quay lại). Không dùng vuốt. Nút ☰ ẩn khi khóa trình chiếu và khi đang mở panel cài đặt/PIN/hướng dẫn/ghép QR.
 - Cụm giờ/ngày/thời tiết/địa điểm góc phải, tự co giãn theo chiều rộng màn hình ngang/dọc, giờ không bị cắt; GPS tối đa mỗi giờ, thời tiết Open-Meteo (mưa phùn ≤0,1 mm hiện Nhiều mây), tên địa điểm lưu cache.
-- Khóa trình chiếu: PIN 4–8 số nhập 2 lần, mã khôi phục 8 ký tự hiện một lần, sai 10 lần tạm khóa 5 phút, đổi/xoá PIN cần PIN hiện tại; khi khóa vuốt bị bỏ qua, chạm = sau, chạm đúp = trước, nhấn giữ đòi PIN. Hướng dẫn HHMM chỉ ở màn hình đặt PIN, trang Quên PIN chỉ ghi nhập mã khôi phục.
+- Khóa trình chiếu: PIN 4–8 số nhập 2 lần, mã khôi phục 8 ký tự hiện một lần, sai 10 lần tạm khóa 5 phút, đổi/xoá PIN cần PIN hiện tại; khi khóa nút ☰ ẩn, chạm = sau, chạm đúp = trước, nhấn giữ đòi PIN. Hướng dẫn HHMM chỉ ở màn hình đặt PIN, trang Quên PIN chỉ ghi nhập mã khôi phục.
 - Video: thử phát muted/playsinline tối đa 40 giây (chế độ kết hợp sau ≥10 ảnh), lỗi thì quay về ảnh. **Chưa chắc chắn trên trình duyệt cũ như iOS 9** (xem dưới).
+- Giữ màn hình sáng: tự xin Screen Wake Lock khi mở trang/chạm/quay lại trang (tự xin lại sau khi ẩn/hiện, nhả khi ẩn); trạng thái hiện trong Cài đặt. Máy cũ không hỗ trợ (iOS 9) thì hướng dẫn đặt Tự động khóa = Không bao giờ + cắm sạc.
+- Toàn màn hình/cài như app: nút ⛶ góc trên trái + nút trong Cài đặt (Fullscreen API, có tiền tố webkit/moz/ms; ẩn khi khóa trình chiếu); PWA manifest (`display: fullscreen`, icon 192/512/maskable) + service worker chỉ cache app shell (network-first, không cache album/ảnh/relay) + nút **Cài GWeb như ứng dụng** dùng `beforeinstallprompt` trên trình duyệt hiện đại, không có prompt thì mở hướng dẫn theo nền tảng. iOS/iOS cũ: meta `apple-mobile-web-app-capable` + apple-touch-icon 180/152/120 + hướng dẫn Safari → Chia sẻ → Thêm vào Màn hình chính; mở từ biểu tượng GWeb thì không còn thanh địa chỉ.
 
 ## Giới hạn của bản web (rõ nhất trên thiết bị/trình duyệt cũ như iPad 2 / iOS 9)
 
 | Chức năng GFrame | Vì sao không làm được | Cách thay thế hiện tại |
 |---|---|---|
 | Chặn vuốt/nút Home tuyệt đối (ghim màn hình Android) | Trang web không chặn được nút Home/đa nhiệm của hệ điều hành | iOS: Guided Access (bấm Home 3 lần); Android: Ghim màn hình; máy tính/TV: toàn màn hình trình duyệt |
-| Tự giữ màn hình luôn sáng | Trình duyệt cũ (iOS 9) không có Wake Lock cho web | Đặt tự động khóa màn hình = Không bao giờ / tắt trình tiết kiệm màn hình |
+| Tự giữ màn hình luôn sáng | Đã dùng Screen Wake Lock trên trình duyệt hỗ trợ; trình duyệt cũ (iOS 9) không có Wake Lock cho web | Máy cũ: đặt Tự động khóa = Không bao giờ / tắt trình tiết kiệm màn hình + cắm sạc |
 | Quét QR ghép album bằng camera của thiết bị | Trình duyệt cũ (Safari iOS 9) không có camera API (getUserMedia) | Ghép QR ngược: thiết bị hiện QR, điện thoại quét và gửi (xem dưới) |
 | Đọc toàn bộ album lớn (phân trang) | CORS: phải đọc HTML qua relay công cộng, chỉ lấy ảnh ở trang đầu; relay có thể chậm/chết và thấy link album | Chỉ dùng link sẵn sàng chia sẻ; muốn chắc chắn cần server relay riêng |
 | Caption ngày chụp + địa điểm từng ảnh | Ngày lấy từ dữ liệu cấu trúc album (ds:1, như bản Android/TV); địa điểm đọc GPS EXIF từ 64 KB đầu file gốc rồi tra tên qua Nominatim (cache theo toạ độ) | Không có ngày/GPS hoặc lỗi mạng/CORS thì ẩn dòng đó; không hiện tên album/trạng thái relay trên ảnh. Video không đọc GPS |
 | Video chắc chắn phát tự động tắt tiếng, cắt 40 giây, cache 3 clip | Trình duyệt cũ (iOS 9) thường đòi chạm để phát video, không hỗ trợ autoplay muted (iOS 10+ mới có); URL video Google không ổn định; máy đời thấp RAM ít (iPad 2 chỉ 512 MB) | Thử phát, lỗi thì về ảnh; chế độ Chỉ hình là chính |
-| Cache 10 ảnh + 3 video bền vững, chạy nền | localStorage ~5 MB, trình duyệt cũ không có Service Worker, tab nền bị đóng băng | Tải trước 3 ảnh trong RAM; mở lại tự phát tiếp |
+| Cache 10 ảnh + 3 video bền vững, chạy nền | localStorage ~5 MB, trình duyệt cũ không có Service Worker, tab nền bị đóng băng | Trình duyệt hiện đại: service worker cache app shell để cài như app/mở offline phần giao diện; ảnh vẫn tải trước 3 ảnh trong RAM, không cache album/ảnh |
 | OTA/tự cập nhật, kiểm tra phiên bản | Web không cài APK; trang tự mới khi tải lại | Link Kiểm tra cập nhật mở trang GFrame |
 | Bảo mật PIN mạnh (Keystore, hash chuẩn) | Web chỉ lưu localStorage, ai mở được máy/trang đều đọc được hash; không có Secure Enclave/Keystore cho web | Hash lặp + salt + tạm khóa; khóa thật dựa vào Guided Access/Ghim màn hình + mật mã máy |
 | Nhận diện khuôn mặt/zoom mặt, địa danh lân cận chi tiết | Cần xử lý ảnh/metadata nặng, thiết bị đời thấp không kham nổi | Pan/zoom đều |
@@ -31,7 +33,7 @@ Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không t
 
 ## Dùng thử
 
-Mở https://zajbin.github.io/GFrame-Memories/web/ bằng trình duyệt của bất kỳ thiết bị nào có web (máy tính bảng đời thấp, iOS đời thấp, Android, máy tính, TV có trình duyệt), dán link album là phát. Nếu máy hỗ trợ, thêm vào Màn hình chính để chạy toàn màn hình. Chưa kiểm chứng trên iPad 2 thật.
+Mở https://zajbin.github.io/GFrame-Memories/web/ bằng trình duyệt của bất kỳ thiết bị nào có web (máy tính bảng đời thấp, iOS đời thấp, Android, máy tính, TV có trình duyệt), dán link album là phát. Bấm ⛶ để phóng toàn màn hình; hoặc Cài đặt → **Cài GWeb như ứng dụng** (trình duyệt hiện đại hiện hộp thoại cài; iOS dùng Safari → Chia sẻ → Thêm vào Màn hình chính) rồi mở từ biểu tượng GWeb để không còn thanh địa chỉ. Chưa kiểm chứng trên iPad 2 thật.
 
 ## Relay CORS (kiểm chứng 31/12/2026 bằng album ví dụ công khai)
 

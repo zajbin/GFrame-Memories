@@ -1,4 +1,4 @@
-# GFrame Web — ghép nối QR ngược (đã triển khai trong bản nháp)
+# GWeb Memories — ghép nối QR ngược (đã triển khai trong bản nháp)
 
 Mục tiêu: thiết bị khung ảnh (kể cả máy đời thấp như iPad 2 / iOS 9) không phải gõ/dán link album, địa chỉ Worker và
 `DEVICE_TOKEN`. Thiết bị hiện mã QR, điện thoại quét, dán thông tin trên điện
