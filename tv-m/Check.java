@@ -96,5 +96,21 @@ class Check{
  ok(AiQuiz.pairValueOk("https://x.workers.dev\t1234567890abcdef"));
  ok(!AiQuiz.pairValueOk("http://x.workers.dev\t1234567890abcdef"));
  ok(!AiQuiz.pairValueOk("https://x.workers.dev\tshort"));
+ // Quiz history rules (Terry 2026-12-31): stop at 5 wrong,
+ // wrong repeats due after exactly 20 more answered questions,
+ // math identity canonicalises commutative operands.
+ ok(KidsQuiz.WRONG_LIMIT==5&&KidsQuiz.REPEAT_AFTER==20);
+ ok(KidsQuiz.dueAfterAnswered(0)==20);
+ ok(KidsQuiz.dueAfterAnswered(137)==157);
+ KidsQuiz.Q mq=new KidsQuiz.Q("Toán","4 × 3 = ?",
+  new String[]{"12","7","9","14"},0);
+ ok(KidsQuiz.identity(mq).equals("Toán|3 × 4 = ?"));
+ KidsQuiz.Q eq1=new KidsQuiz.Q("Tiếng Anh","\"cat\" nghĩa là gì?",
+  new String[]{"con mèo","con chó","con chim","con cá"},0);
+ eq1.english=true;eq1.kind="choice";
+ KidsQuiz.Q eq2=new KidsQuiz.Q("Tiếng Anh","\"con mèo\" trong tiếng Anh là gì?",
+  new String[]{"cat","dog","bird","fish"},0);
+ eq2.english=true;eq2.kind="choice";
+ ok(!KidsQuiz.identity(eq1).equals(KidsQuiz.identity(eq2)));
  System.out.println("PASS: kids alias+lock,  eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}

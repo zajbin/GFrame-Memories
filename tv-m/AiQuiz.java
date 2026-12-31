@@ -109,7 +109,7 @@ final class AiQuiz{
      int st=q.getInt(key(s,"streak"),0);
      o.put("streak_bucket",st==0?"0":st<3?"1-2":"3+");
      JSONArray avoid=new JSONArray();
-     for(String id:KidsQuiz.used(c,s))
+     for(String id:KidsQuiz.blockedIds(c,s))
       if(id.startsWith("ai-"))avoid.put(hash(id));
      o.put("avoid_concept_hashes",avoid);subs.put(o);}
     req.put("subjects",subs);
@@ -154,7 +154,7 @@ final class AiQuiz{
    }finally{busy=false;}
   },"ai-quiz").start();}
  static int unused(Context c,String subj){
-  Set<String> u=KidsQuiz.used(c,subj);int n=0;
+  Set<String> u=KidsQuiz.blockedIds(c,subj);int n=0;
   for(String[] r:rows(subj))if(!u.contains(r[6]))n++;return n;}
  static String questionsUrl(String endpoint){
   if(endpoint==null)return "";

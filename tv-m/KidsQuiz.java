@@ -9,37 +9,37 @@ import android.content.SharedPreferences;
 // curriculum (KidsEnglish), each correct answer
 // earns +1 minute accumulated in the run, and difficulty
 // steps up after every correct answer, in half-year finer steps. The child may stop
-// any time and watch with the minutes earned; 3 wrong answers
+// any time and watch with the minutes earned; 5 wrong answers
 // end the run keeping the minutes earned. No question limit.
 // No network: math is generated procedurally by age band, the
 // other subjects draw from a built-in bank tagged by minimum
 // age. Four options, shuffled.
-// Questions NEVER repeat (Terry 2026-12-29 18:13): every
-// question shown is recorded persistently per subject in
-// SharedPreferences (bank rows by their text, generated math
-// by its exact variant, with commutative +/x operands and
-// rectangle length/width canonicalised so 3x4 after 4x3 also
-// counts as a repeat). The used set survives app restarts,
-// new runs and OTA updates. It resets only when that
-// subject's bank/variant space is exhausted (new cycle, still
-// avoiding the immediately previous question) or when an
-// admin resets it from the PIN-gated kids dialog.
-// Expanded 2026-12-29 evening (Terry saw repeats): the old
-// bank had only 8 rows per subject, so English (30% of every
-// run) cycled after 8 questions. The bank is now a large
-// curated offline set generated in code from fact tables
-// (vocabulary, capitals, units, animal classes, antonyms,
-// science facts): 250+ concepts. Dedupe is SEMANTIC: each
-// row carries a concept id, and the used store records the
-// concept, so the same fact asked another way (or a legacy
-// row with the same meaning) still counts as used. No cycle
-// reset happens until that huge bank is truly exhausted.
+// Question history (Terry 2026-12-31): a CORRECT question
+// never repeats. A WRONG question is stored as an exact
+// snapshot in a persistent queue and returns after 20 more
+// answered questions (all subjects/runs/sessions count;
+// the repeat is the next question once those 20 are done),
+// then keeps returning every 20 answered questions until
+// answered correctly. Due repeats take precedence over the
+// normal subject proportions. Legacy used sets from older
+// versions are treated as already-correct/blocked (their
+// outcome is unknown) until an admin reset. No bank cycle
+// reset: an exhausted subject falls back to another subject
+// or newly generated math rather than repeating a correct
+// question. English exact exercises follow the same rule;
+// a different exercise type for the same word is a different
+// question, but words in the wrong queue are held out of new
+// English questions until the exact repeat is resolved.
 final class KidsQuiz{
+ static final int WRONG_LIMIT=5;
+ static final int REPEAT_AFTER=20;
+ static long dueAfterAnswered(long seq){return seq+REPEAT_AFTER;}
  static final class Q{
-  final String subject,text;final String[] opts;final int ok,level,minutes;
+  final String subject,text;final String[] opts;int ok;final int level,minutes;
   // English curriculum extras (KidsEnglish); defaults keep
   // every other subject a plain 4-choice question.
-  String kind="choice",label="",speak="",explain="",answerText="",why="";
+  String kind="choice",label="",speak="",explain="",answerText="",why="",id="";
+  boolean repeat=false;
   String[] concepts,matchWords;int[] matchOk;int unitIdx=-1;
   boolean english=false;
   Q(String s,String t,String[] o,int ok){this(s,t,o,ok,1,10);}
@@ -70,39 +70,171 @@ final class KidsQuiz{
  static String lastText="";static String lastConcept="";
  static String concept(String[] e){
   return e.length>6&&e[6]!=null&&!e[6].isEmpty()?e[6]:e[1];}
- // Persistent used-question store, one set per subject.
+ // Legacy persistent used-question store, one set per subject.
  static String usedKey(String subj){
   return "kids_quiz_used_"+subj.hashCode();}
  static Set<String> used(Context c,String subj){
   Set<String> u=Kids.p(c).getStringSet(usedKey(subj),null);
   return u==null?new HashSet<String>():new HashSet<>(u);}
- static void markUsed(Context c,String subj,String id){
-  Set<String> u=used(c,subj);u.add(id);
-  // commit, not apply: a process kill right after showing the
-  // question must not resurrect it in a later session.
-  Kids.p(c).edit().putStringSet(usedKey(subj),u).commit();}
- static void clearUsed(Context c,String subj,String keepId){
-  Set<String> u=new HashSet<>();
-  if(keepId!=null)u.add(keepId);
-  Kids.p(c).edit().putStringSet(usedKey(subj),u).commit();}
+ static final String[] ALL_SUBJECTS={"Toán","Lịch sử","Vật lý",
+  "Sinh học","Tiếng Việt","Địa lý","Công nghệ","Kỹ năng sống",
+  "An toàn","Môi trường","Nghệ thuật","Thể thao","Tư duy logic",
+  "Khoa học tự nhiên xã hội","Bóng đá","IQ","EQ"};
+ // ---- Correct / wrong-repeat history (2026-12-31) ----
+ static long answeredSeq(Context c){
+  return Kids.p(c).getLong("kids_quiz_seq_v2",0);}
+ static Set<String> correctIds(Context c){
+  Set<String> u=Kids.p(c).getStringSet("kids_quiz_correct_v2",null);
+  return u==null?new HashSet<String>():new HashSet<>(u);}
+ static List<org.json.JSONObject> wrongQueue(Context c){
+  List<org.json.JSONObject> out=new ArrayList<>();
+  try{
+   org.json.JSONArray a=new org.json.JSONArray(
+    Kids.p(c).getString("kids_quiz_wrong_v2","[]"));
+   for(int i=0;i<a.length();i++)out.add(a.getJSONObject(i));
+  }catch(Exception ignored){}
+  out.sort((a,b)->{
+   int d=Long.compare(a.optLong("due",0),b.optLong("due",0));
+   return d!=0?d:Long.compare(a.optLong("order",0),b.optLong("order",0));});
+  return out;}
+ static String queuedCacheKey=null;
+ static Set<String> queuedCache=new HashSet<>();
+ static Set<String> queuedIds(Context c){
+  String raw=Kids.p(c).getString("kids_quiz_wrong_v2","[]");
+  if(raw.equals(queuedCacheKey))return new HashSet<>(queuedCache);
+  Set<String> out=new HashSet<>();
+  for(org.json.JSONObject e:wrongQueue(c))out.add(e.optString("id",""));
+  queuedCacheKey=raw;queuedCache=new HashSet<>(out);
+  return out;}
+ static Set<String> queuedEnglishConcepts(Context c){
+  Set<String> out=new HashSet<>();
+  for(org.json.JSONObject e:wrongQueue(c)){
+   Q q=qFromJson(e.optJSONObject("q"));
+   if(q!=null&&q.english&&q.concepts!=null)
+    out.addAll(Arrays.asList(q.concepts));}
+  return out;}
+ // Concept ids blocked for a subject (legacy + correct +
+ // queued), for AI generation avoidance / unused counts.
+ static Set<String> blockedIds(Context c,String subj){
+  Set<String> out=used(c,subj);
+  String prefix=subj+"|";
+  for(String id:correctIds(c))
+   if(id.startsWith(prefix))out.add(id.substring(prefix.length()));
+  for(String id:queuedIds(c))
+   if(id.startsWith(prefix))out.add(id.substring(prefix.length()));
+  return out;}
+ static String identity(Q q){
+  if(q==null)return "";
+  if(q.id!=null&&!q.id.isEmpty())return q.id;
+  if(q.english){
+   if("match".equals(q.kind)&&q.matchWords!=null){
+    String[] w=q.matchWords.clone();Arrays.sort(w);
+    return "Tiếng Anh|match|"+Arrays.toString(w);}
+   String ans="order".equals(q.kind)?q.answerText
+    :q.opts!=null&&q.ok>=0&&q.ok<q.opts.length?q.opts[q.ok]:"";
+   return "Tiếng Anh|"+q.kind+"|"+q.text+"|"+ans;}
+  if("Toán".equals(q.subject))return "Toán|"+mathId(q.text);
+  return q.subject+"|"+q.text;}
+ static boolean isBlocked(Context c,Q q){
+  String id=identity(q);
+  if(correctIds(c).contains(id)||queuedIds(c).contains(id))return true;
+  if(q.english)return false;
+  Set<String> legacy=used(c,q.subject);
+  if("Toán".equals(q.subject))return legacy.contains(mathId(q.text));
+  // Bank Q.id is subject|concept; legacy stored concept (or text).
+  String tail=id.startsWith(q.subject+"|")
+   ?id.substring(q.subject.length()+1):id;
+  return legacy.contains(tail)||legacy.contains(q.text);}
+ static org.json.JSONObject qToJson(Q q){
+  org.json.JSONObject o=new org.json.JSONObject();
+  try{
+   o.put("subject",q.subject);o.put("text",q.text);
+   o.put("opts",new org.json.JSONArray(Arrays.asList(
+    q.opts==null?new String[0]:q.opts)));
+   o.put("ok",q.ok);o.put("level",q.level);o.put("minutes",q.minutes);
+   o.put("kind",q.kind);o.put("label",q.label);o.put("speak",q.speak);
+   o.put("explain",q.explain);o.put("answerText",q.answerText);
+   o.put("why",q.why);o.put("id",identity(q));
+   o.put("english",q.english);o.put("unitIdx",q.unitIdx);
+   if(q.concepts!=null)o.put("concepts",
+    new org.json.JSONArray(Arrays.asList(q.concepts)));
+   if(q.matchWords!=null)o.put("matchWords",
+    new org.json.JSONArray(Arrays.asList(q.matchWords)));
+   if(q.matchOk!=null){org.json.JSONArray a=new org.json.JSONArray();
+    for(int v:q.matchOk)a.put(v);o.put("matchOk",a);}
+  }catch(Exception ignored){}
+  return o;}
+ static String[] jsonStrings(org.json.JSONObject o,String key){
+  org.json.JSONArray a=o.optJSONArray(key);if(a==null)return null;
+  String[] out=new String[a.length()];
+  for(int i=0;i<a.length();i++)out[i]=a.optString(i,"");
+  return out;}
+ static Q qFromJson(org.json.JSONObject o){
+  if(o==null)return null;
+  try{
+   Q q=new Q(o.getString("subject"),o.getString("text"),
+    jsonStrings(o,"opts"),o.optInt("ok",0),
+    o.optInt("level",1),o.optInt("minutes",1));
+   q.kind=o.optString("kind","choice");q.label=o.optString("label","");
+   q.speak=o.optString("speak","");q.explain=o.optString("explain","");
+   q.answerText=o.optString("answerText","");q.why=o.optString("why","");
+   q.id=o.optString("id","");q.english=o.optBoolean("english",false);
+   q.unitIdx=o.optInt("unitIdx",-1);
+   q.concepts=jsonStrings(o,"concepts");
+   q.matchWords=jsonStrings(o,"matchWords");
+   org.json.JSONArray a=o.optJSONArray("matchOk");
+   if(a!=null){q.matchOk=new int[a.length()];
+    for(int i=0;i<a.length();i++)q.matchOk[i]=a.optInt(i,0);}
+   return q;
+  }catch(Exception e){return null;}}
+ static Q pendingQ(Context c){
+  try{return qFromJson(new org.json.JSONObject(
+   Kids.p(c).getString("kids_quiz_pending_v2","{}")));}
+  catch(Exception e){return null;}}
+ static Q serve(Context c,Q q,boolean repeat){
+  q.id=identity(q);q.repeat=repeat;
+  lastText=q.text;lastConcept=q.id;
+  // Persist the unanswered question: process death / leaving
+  // before answering returns the same question, uncounted.
+  Kids.p(c).edit().putString("kids_quiz_pending_v2",
+   qToJson(q).toString()).commit();
+  return q;}
+ // Record one answered question. The global answered counter
+ // (not run/session counters) drives the 20-question spacing.
+ static void recordAnswer(Context c,Q q,boolean correct){
+  if(q==null)return;
+  String id=identity(q);q.id=id;
+  long seq=answeredSeq(c)+1;
+  Set<String> done=correctIds(c);
+  List<org.json.JSONObject> queue=wrongQueue(c);
+  queue.removeIf(e->id.equals(e.optString("id","")));
+  if(correct)done.add(id);
+  else{
+   done.remove(id);
+   org.json.JSONObject e=new org.json.JSONObject();
+   try{e.put("id",id);e.put("due",dueAfterAnswered(seq));
+    e.put("order",seq);e.put("q",qToJson(q));}catch(Exception ignored){}
+   queue.add(e);}
+  org.json.JSONArray a=new org.json.JSONArray();
+  for(org.json.JSONObject e:queue)a.put(e);
+  SharedPreferences.Editor ed=Kids.p(c).edit();
+  ed.putLong("kids_quiz_seq_v2",seq);
+  ed.putStringSet("kids_quiz_correct_v2",done);
+  ed.putString("kids_quiz_wrong_v2",a.toString());
+  Q pending=pendingQ(c);
+  if(pending!=null&&id.equals(identity(pending)))
+   ed.remove("kids_quiz_pending_v2");
+  ed.commit();}
  // Admin reset (PIN-gated kids dialog): allow repeats again.
  static void resetUsed(Context c){
   SharedPreferences.Editor e=Kids.p(c).edit();
-  for(String subj:new String[]{"Toán","Lịch sử","Vật lý",
-   "Sinh học","Tiếng Việt","Địa lý","Công nghệ",
-   "Kỹ năng sống","An toàn","Môi trường","Nghệ thuật",
-   "Thể thao","Tư duy logic","Khoa học tự nhiên xã hội",
-   "Bóng đá","IQ","EQ"})
-   e.remove(usedKey(subj));
-  e.commit();lastText="";lastConcept="";}
+  for(String subj:ALL_SUBJECTS)e.remove(usedKey(subj));
+  e.remove("kids_quiz_correct_v2").remove("kids_quiz_wrong_v2")
+   .remove("kids_quiz_pending_v2").remove("kids_quiz_seq_v2");
+  e.commit();lastText="";lastConcept="";queuedCacheKey=null;queuedCache.clear();}
  static int usedCount(Context c){
-  int n=0;
-  for(String subj:new String[]{"Toán","Lịch sử","Vật lý",
-   "Sinh học","Tiếng Việt","Địa lý","Công nghệ",
-   "Kỹ năng sống","An toàn","Môi trường","Nghệ thuật",
-   "Thể thao","Tư duy logic","Khoa học tự nhiên xã hội",
-   "Bóng đá","IQ","EQ"})
-   n+=used(c,subj).size();
+  int n=correctIds(c).size()+wrongQueue(c).size();
+  for(String subj:ALL_SUBJECTS)n+=used(c,subj).size();
   return n;}
  // Canonical math identity: exact variant, except commutative
  // forms collapse (3 + 4 == 4 + 3, 3 x 4 == 4 x 3, rectangle
@@ -121,7 +253,41 @@ final class KidsQuiz{
    long a=Long.parseLong(m.group(1)),b=Long.parseLong(m.group(2));
    return "Chu vi "+Math.min(a,b)+"x"+Math.max(a,b);}
   return text;}
+ static Q newMath(Context c,int target,int correct,int step){
+  for(int attempt=0;attempt<2000;attempt++){
+   Q m=math(target,correct+attempt/50);
+   Q q=new Q(m.subject,m.text,m.opts,m.ok,step,2);
+   q.id=identity(q);
+   if(!q.text.equals(lastText)&&!isBlocked(c,q))return q;}
+  // Procedural space exhausted at sane ranges: derive a
+  // fresh addition from the answered counter. Only reached
+  // after thousands of correct math answers; still never a
+  // repeat of a correct/queued question.
+  long base=answeredSeq(c);
+  for(long k=0;k<1000000;k++){
+   long a=100000+((base+k)*37)%900000;
+   long b=1000+((base+k)*91)%9000;
+   Q m=numQ(a+" + "+b+" = ?",a+b,500);
+   Q q=new Q(m.subject,m.text,m.opts,m.ok,step,2);
+   q.id=identity(q);
+   if(!isBlocked(c,q))return q;}
+  Q m=math(target,correct);
+  return new Q(m.subject,m.text,m.opts,m.ok,step,2);}
  static Q nextRun(Context c,int age,int correct,int asked){
+  Q pending=pendingQ(c);
+  if(pending!=null&&!pending.text.isEmpty())
+   return serve(c,pending,queuedIds(c).contains(identity(pending)));
+  // Due wrong repeat first, ahead of subject proportions.
+  List<org.json.JSONObject> queue=wrongQueue(c);
+  if(!queue.isEmpty()&&queue.get(0).optLong("due",0)<=answeredSeq(c)){
+   Q q=qFromJson(queue.get(0).optJSONObject("q"));
+   if(q!=null){
+    // Same question, fresh option order for plain choice so
+    // the child cannot memorise the letter position.
+    if("choice".equals(q.kind)||"listen".equals(q.kind)){
+     String ans=q.opts[q.ok];q.ok=shuffle(q.opts);
+     if(!ans.equals(q.opts[q.ok]))q.ok=Arrays.asList(q.opts).indexOf(ans);}
+    return serve(c,q,true);}}
   int step=correct;
   double level=Math.max(4,age+1+correct/2.0);
   int target=(int)Math.floor(level);
@@ -141,82 +307,59 @@ final class KidsQuiz{
   else if(iq)subj="IQ";
   else if(eqSlot)subj="EQ";
   else{
-   // Prefer subjects that still have unused questions; a
-   // subject resets only when its own bank is exhausted.
    List<String> open=new ArrayList<>();
    for(String s2:subs)
     if(s2.equals("Toán")||hasUnused(c,s2))open.add(s2);
-   // Every bank exhausted: allow them again; picking one
-   // resets only that subject into a new cycle. Without
-   // this the run would degenerate to math only forever.
-   if(open.size()==1)
-    for(String s2:subs)if(!s2.equals("Toán"))open.add(s2);
    subj=open.get(R.nextInt(open.size()));
   }
   if(english){
-   // English follows its own CEFR progression by mastery,
-   // never the age+1 level and never the used-question bank:
-   // spaced review intentionally brings words back in new
-   // exercise types until mastered (KidsEnglish).
-   Q eq=KidsEnglish.next(c,step);
-   lastText=eq.text;lastConcept="english";
-   return eq;
+   // English CEFR progression as before, but exact correct
+   // exercises never repeat and queued-wrong words are held
+   // out until their exact repeat is resolved.
+   Set<String> held=queuedEnglishConcepts(c);
+   for(int attempt=0;attempt<400;attempt++){
+    Q eq=KidsEnglish.nextAttempt(c,step,attempt,held);
+    if(eq==null)break;
+    eq.id=identity(eq);
+    boolean heldInMatch=false;
+    if(eq.concepts!=null)for(String concept:eq.concepts)
+     if(held.contains(concept))heldInMatch=true;
+    if(!heldInMatch&&!isBlocked(c,eq))return serve(c,eq,false);}
+   // Every reachable exact English exercise is correct/
+   // queued: fall back to new math, never repeat a correct.
+   return serve(c,newMath(c,target,correct,step),false);
   }
-  Q q;
-  if(subj.equals("Toán")){
-   q=null;
-   for(int attempt=0;attempt<300&&q==null;attempt++){
-    Q m=math(target,correct);
-    if(!used(c,subj).contains(mathId(m.text))
-     &&!m.text.equals(lastText))
-     q=new Q(m.subject,m.text,m.opts,m.ok,step,2);
-   }
-   if(q==null){
-    // Variant space for this band exhausted: new cycle,
-    // keeping only the previous question excluded.
-    clearUsed(c,subj,lastText.isEmpty()?null:mathId(lastText));
-    for(int attempt=0;attempt<50&&q==null;attempt++){
-     Q m=math(target,correct);
-     if(!m.text.equals(lastText))
-      q=new Q(m.subject,m.text,m.opts,m.ok,step,2);
-    }
-    if(q==null){Q m=math(target,correct);
-     q=new Q(m.subject,m.text,m.opts,m.ok,step,2);}
-   }
-   markUsed(c,subj,mathId(q.text));
-  }else{
-   String[][] bank=bankOf(subj);
-   List<String[]> elig=new ArrayList<>();
-   Set<String> u=used(c,subj);
-   for(String[] e:bank)if(!u.contains(e[1])&&!u.contains(concept(e)))elig.add(e);
-   if(elig.isEmpty()){
-    // Bank exhausted: new cycle for this subject only,
-    // still avoiding the immediately previous question.
-    clearUsed(c,subj,lastText.isEmpty()?null:lastConcept);
-    for(String[] e:bank)if(!concept(e).equals(lastConcept))elig.add(e);
-    if(elig.isEmpty())elig.addAll(Arrays.asList(bank));
-   }
-   final double t=Math.min(18,level);
-   elig.sort((a,b)->Double.compare(
-    Math.abs(t-Integer.parseInt(a[0])),
-    Math.abs(t-Integer.parseInt(b[0]))));
-   // Random among the nearest-level pool (within 1 year of
-   // the closest row, at most 16): tracks the rising level
-   // without always serving the same first rows in order,
-   // which felt like repeats with the old nearest-2 pick.
-   double best=Math.abs(t-Integer.parseInt(elig.get(0)[0]));
-   int pool=0;while(pool<elig.size()&&pool<16
-    &&Math.abs(t-Integer.parseInt(elig.get(pool)[0]))<=best+1.0)pool++;
-   String[] e=elig.get(R.nextInt(Math.max(1,pool)));
-   String[] opts={e[2],e[3],e[4],e[5]};
-   q=new Q(subj,e[1],opts,shuffle(opts),step,2);
-   if(e.length>7)q.why=e[7];
-   lastConcept=concept(e);
-   markUsed(c,subj,lastConcept);
+  if(!subj.equals("Toán")&&!hasUnused(c,subj)){
+   // Fixed-slot bank exhausted (all correct/queued/legacy):
+   // another open subject, else new math. No cycle reset.
+   List<String> open=new ArrayList<>();
+   for(String s2:ALL_SUBJECTS)
+    if(!s2.equals("Toán")&&hasUnused(c,s2))open.add(s2);
+   subj=open.isEmpty()?"Toán":open.get(R.nextInt(open.size()));
   }
-  lastText=q.text;
-  if(subj.equals("Toán"))lastConcept=mathId(q.text);
-  return q;
+  if(subj.equals("Toán"))
+   return serve(c,newMath(c,target,correct,step),false);
+  String[][] bank=bankOf(subj);
+  List<String[]> elig=new ArrayList<>();
+  for(String[] e:bank){
+   Q probe=new Q(subj,e[1],new String[]{e[2],e[3],e[4],e[5]},0,step,2);
+   probe.id=subj+"|"+concept(e);
+   if(!isBlocked(c,probe))elig.add(e);}
+  if(elig.isEmpty())
+   return serve(c,newMath(c,target,correct,step),false);
+  final double t=Math.min(18,level);
+  elig.sort((a,b)->Double.compare(
+   Math.abs(t-Integer.parseInt(a[0])),
+   Math.abs(t-Integer.parseInt(b[0]))));
+  double best=Math.abs(t-Integer.parseInt(elig.get(0)[0]));
+  int pool=0;while(pool<elig.size()&&pool<16
+   &&Math.abs(t-Integer.parseInt(elig.get(pool)[0]))<=best+1.0)pool++;
+  String[] e=elig.get(R.nextInt(Math.max(1,pool)));
+  String[] opts={e[2],e[3],e[4],e[5]};
+  Q q=new Q(subj,e[1],opts,shuffle(opts),step,2);
+  if(e.length>7)q.why=e[7];
+  q.id=subj+"|"+concept(e);
+  return serve(c,q,false);
  }
  static String[][] bankOf(String subj){
   String[][] base=bankBase(subj);
@@ -232,9 +375,10 @@ final class KidsQuiz{
    :subj.equals("Bóng đá")?FOOTBALL_ALL:subj.equals("IQ")?merge(IQ_ALL,IqEqData.rows("IQ"))
    :subj.equals("EQ")?merge(EQ_ALL,IqEqData.rows("EQ")):VIET_ALL;}
  static boolean hasUnused(Context c,String subj){
-  Set<String> u=used(c,subj);
-  for(String[] e:bankOf(subj))
-   if(!u.contains(e[1])&&!u.contains(concept(e)))return true;
+  for(String[] e:bankOf(subj)){
+   Q probe=new Q(subj,e[1],new String[]{e[2],e[3],e[4],e[5]},0,1,2);
+   probe.id=subj+"|"+concept(e);
+   if(!isBlocked(c,probe))return true;}
   return false;}
  // ---- Curated offline bank builders (fact tables below) ----
  static String[] row(int age,String q,String ok,String a,String b,String d,String concept){

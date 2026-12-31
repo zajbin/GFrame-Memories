@@ -719,7 +719,7 @@ public class Main extends Activity{
  String httpGet(String url)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   c.setConnectTimeout(8000);c.setReadTimeout(8000);
-  c.setRequestProperty("User-Agent","GFrameTVMemories/3.30");
+  c.setRequestProperty("User-Agent","GFrameTVMemories/3.33");
   try{
    if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
@@ -3840,8 +3840,8 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  void childProfileDialog(Runnable done){
   LinearLayout box=new LinearLayout(this);box.setOrientation(1);
   box.setPadding(dp(22),dp(14),dp(22),dp(14));
-  box.addView(label(tr("Child name and birth date. Questions start one year above the child age, English 40% on its own CEFR path (A1-B2, placement, mastery and spaced review, listening via the TV speaker, no speaking/typing); other subjects rise in difficulty every correct answer, each correct answer earns +1 minute, 3 wrong ends the run keeping earned minutes. Topics: math, history, physics, biology, Vietnamese, geography, technology, life skills, safety, environment, arts, sports and logic. Other-subject questions never repeat across sessions until a subject bank runs out or an admin resets them in Kids mode; English words return as spaced review in new exercise types until mastered.",
-   "Tên và ngày sinh của bé. Câu hỏi ở trình độ tuổi bé +1, tiếng Anh 40% theo lộ trình CEFR riêng (A1–B2, kiểm tra trình độ, thành thạo và ôn lặp lại, nghe qua loa TV, không nói/gõ chữ); các môn khác mỗi câu đúng độ khó tăng dần, đúng mỗi câu +1 phút tích lũy, sai 3 câu dừng nhưng giữ phút đã đạt. Chủ đề: Toán, Lịch sử, Vật lý, Sinh học, Tiếng Việt, Địa lý, Công nghệ, Kỹ năng sống, An toàn, Môi trường, Nghệ thuật, Thể thao, Tư duy logic. Câu hỏi các môn khác không lặp lại qua các lượt, chỉ đặt lại khi hết ngân hàng câu của môn hoặc admin đặt lại trong Chế độ trẻ em; từ tiếng Anh quay lại ôn theo lịch trong dạng bài khác đến khi thuộc."),14,MUTED));
+  box.addView(label(tr("Child name and birth date. Questions start one year above the child age, English 40% on its own CEFR path (A1-B2, placement, mastery and spaced review, listening via the TV speaker, no speaking/typing); other subjects rise in difficulty every correct answer, each correct answer earns +1 minute, 5 wrong ends the run keeping earned minutes. Topics: math, history, physics, biology, Vietnamese, geography, technology, life skills, safety, environment, arts, sports and logic. A correct question never repeats; a wrong question returns after 20 more answered questions and keeps returning until answered correctly, across runs and sessions. An admin can reset question history in Kids mode.",
+   "Tên và ngày sinh của bé. Câu hỏi ở trình độ tuổi bé +1, tiếng Anh 40% theo lộ trình CEFR riêng (A1–B2, kiểm tra trình độ, thành thạo và ôn lặp lại, nghe qua loa TV, không nói/gõ chữ); các môn khác mỗi câu đúng độ khó tăng dần, đúng mỗi câu +1 phút tích lũy, sai 5 câu dừng nhưng giữ phút đã đạt. Chủ đề: Toán, Lịch sử, Vật lý, Sinh học, Tiếng Việt, Địa lý, Công nghệ, Kỹ năng sống, An toàn, Môi trường, Nghệ thuật, Thể thao, Tư duy logic. Câu trả lời đúng sẽ không bao giờ lặp lại; câu trả lời sai sẽ lặp lại sau 20 câu nữa và tiếp tục quay lại cho tới khi bé trả lời đúng, kể cả qua lượt/phiên khác. Admin có thể đặt lại lịch sử câu hỏi trong Chế độ trẻ em."),14,MUTED));
   EditText name=new EditText(this);name.setSingleLine();
   name.setHint(tr("Child name","Tên bé"));name.setText(Kids.childName(this));
   name.setTextColor(Color.WHITE);box.addView(name);
@@ -3977,17 +3977,17 @@ void addInputCand(java.util.List<android.content.Intent> cands,
    setKidsPin(null);});
   LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,dp(52));
   clp.topMargin=dp(14);content.addView(change,clp);
-  // Quiz questions never repeat (Terry 2026-12-29): used
-  // questions are stored persistently and reset only when a
-  // subject bank is exhausted, or here by the admin (this
-  // dialog is already behind the admin PIN).
+  // Correct questions never repeat; wrong questions queue
+  // for a repeat after 20 answered questions (Terry
+  // 2026-12-31). History/queue persist across sessions and
+  // reset only here by the admin (behind the admin PIN).
   Button quizReset=action("",CYAN);
   quizReset.setId(View.generateViewId());auroraRing(quizReset,PANEL,CYAN);
   quizReset.setBackground(box(PANEL));
   Runnable paintQuizReset=()->quizReset.setText(
-   tr("Reset used quiz questions (","Đặt lại câu hỏi đã dùng (")
+   tr("Reset quiz question history (","Đặt lại lịch sử câu hỏi (")
    +KidsQuiz.usedCount(this)
-   +tr(" used, repeats allowed again)"," câu đã dùng, cho phép lặp lại từ đầu)"));
+   +tr(" recorded, repeats allowed again)"," mục đã ghi, cho phép lặp lại từ đầu)"));
   paintQuizReset.run();
   quizReset.setOnClickListener(x->{
    KidsQuiz.resetUsed(this);paintQuizReset.run();
@@ -4342,7 +4342,7 @@ void addInputCand(java.util.List<android.content.Intent> cands,
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrameTV Memories · v3.30",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrameTV Memories · v3.33",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  TextView info=label(error,14,0xffffbe99);info.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);v.addView(info);
  modeBtn=action("",CYAN);
  modeBtn.setId(View.generateViewId());auroraRing(modeBtn,PANEL,CYAN);

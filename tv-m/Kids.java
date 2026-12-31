@@ -170,7 +170,7 @@ final class Kids{
  // kids dialog; questions start one year above the child's
  // age, each correct answer earns +1 minute accumulated in
  // the run (granted via extend() when the child stops or
- // after 3 wrong answers, keeping what was earned).
+ // after 5 wrong answers, keeping what was earned).
  static String childName(Context c){return p(c).getString("kids_child_name","");}
  static boolean hasChild(Context c){
   return !childName(c).isEmpty()&&p(c).getInt("kids_child_y",0)>0;}

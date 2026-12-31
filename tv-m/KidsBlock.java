@@ -116,7 +116,7 @@ public class KidsBlock extends Activity{
   // Quiz self-extension (Terry 2026-12-29 18:01): run of
   // questions one year above the child's age, English 40%,
   // +1 minute per correct answer accumulated, difficulty up
-  // every correct answer, stop any time, 3 wrong ends the run
+  // every correct answer, stop any time, 5 wrong ends the run
   // keeping the minutes earned, no question limit.
   quizBox=new LinearLayout(this);quizBox.setOrientation(1);
   quizBox.setClipChildren(false);quizBox.setClipToPadding(false);
@@ -708,7 +708,7 @@ public class KidsBlock extends Activity{
  // choice. Questions at child age + 1, English 40%, +2
  // minutes per correct answer accumulated, difficulty steps
  // up every correct answer, child may stop any time and watch
- // with what was earned, 3 wrong ends the run keeping the
+ // with what was earned, 5 wrong ends the run keeping the
  // earned minutes, unlimited questions.
  void showQuizLevels(){
   setClockVisible(false);
@@ -771,6 +771,7 @@ public class KidsBlock extends Activity{
   if(quizReview||quizAdvancing)return;
   stopEngAudio(); // cancel guard: no old audio over next question
   quizAsked++;quizMarkIdx=chosenIdx;
+  KidsQuiz.recordAnswer(this,quiz,correct);
   KidsEnglish.record(this,quiz,correct);if(!quiz.english)AiQuiz.record(this,quiz.subject,correct);
   String ex=quiz.explain==null||quiz.explain.isEmpty()?""
    :" "+quiz.explain;
@@ -797,12 +798,12 @@ public class KidsBlock extends Activity{
    markAnswer(chosen,false);
    setQuizMsg(tr("Correct answer: ","Đáp án đúng: ")
     +correctAns+"."+why
-    +(quiz.english?tr("\nThis will return later for review.",
-      "\nMục này sẽ quay lại ôn sau."):""));
-   if(quizWrong>=3){
+    +tr("\nThis question will return after 20 more questions until you answer it correctly.",
+      "\nCâu này sẽ lặp lại sau 20 câu nữa, cho tới khi bé trả lời đúng."));
+   if(quizWrong>=KidsQuiz.WRONG_LIMIT){
     quizRunning=false;
-    quizPendingResult=tr("3 wrong answers. Run ended, you keep ",
-     "Sai 3 câu. Dừng tại mức đã đạt: ")+(quizCorrect)
+    quizPendingResult=tr("5 wrong answers. Run ended, you keep ",
+     "Sai 5 câu. Dừng tại mức đã đạt: ")+(quizCorrect)
      +tr(" minutes."," phút.");
    }
    updateQuizTitle();
@@ -852,7 +853,7 @@ public class KidsBlock extends Activity{
   // (Terry 2026-12-30) — not repeated in the header info.
   quizMeta.setText(head+"\n"
    +tr("correct ","đúng ")+quizCorrect
-   +" · "+tr("wrong ","sai ")+quizWrong+"/3");
+   +" · "+tr("wrong ","sai ")+quizWrong+"/"+KidsQuiz.WRONG_LIMIT);
   quizMeta.setVisibility(View.VISIBLE);
  }
  void setQuizMsg(String t){
@@ -1310,7 +1311,7 @@ public class KidsBlock extends Activity{
   lp2.topMargin=dp(12);quizBox.addView(more,lp2);
   watch.requestFocus();
  }
- // Run ended (3 wrong): keep the earned minutes.
+ // Run ended (5 wrong): keep the earned minutes.
  void showQuizResult(String text){
   stopEngAudio();
   setClockVisible(false);
