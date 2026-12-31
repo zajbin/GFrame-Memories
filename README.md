@@ -132,8 +132,8 @@ The app uses the Internet and may request permission to install updates. It cont
 
 ## Build and test the Android app
 
-The APK contains no map. For Vietnamese photos, the app requests an index and selected [ward boundary data](MAPS.txt) from GitHub. The requested ranges may reveal the approximate area. Labels depend on coverage and may lag administrative changes.
+The APK contains no map. For Vietnamese photos, the app requests an index and selected [ward boundary data](android/MAPS.txt) from GitHub. The requested ranges may reveal the approximate area. Labels depend on coverage and may lag administrative changes.
 
-On Linux x86-64, install Java 21, curl, Android SDK Platform 34 and Build Tools 34.0.0. Set ANDROID_HOME to the SDK directory. Run `bash build.sh`. The script downloads and verifies Eclipse ECJ 3.38.0, runs framing and disk cache tests, and produces `build/GFrame-Memories-debug.apk`. Local and CI builds use disposable test keys. Keep release signing keys private.
+On Linux x86-64, install Java 21, curl, Android SDK Platform 34 and Build Tools 34.0.0. Set ANDROID_HOME to the SDK directory. Run `cd android && bash build.sh`. The script downloads and verifies Eclipse ECJ 3.38.0, runs framing and disk cache tests, and produces `android/build/GFrame-Memories-debug.apk`. Local and CI builds use disposable test keys. Keep release signing keys private.
 
 © 2026 Terry. All rights reserved.

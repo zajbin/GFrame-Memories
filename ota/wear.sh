@@ -5,7 +5,6 @@ B=$ANDROID_HOME/build-tools/35.0.0
 J=$ANDROID_HOME/platforms/android-34/android.jar
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;35.0.0'
 mkdir -p sync/assets classes tests
-unzip -o ../dist/GWatch-Memories-1.36.apk 'assets/*' -d sync
 echo '34fa9e4b94bf663f4f59643f96f6c4ce74950822c6850ac0e75c2892e51a3cb0  sync/assets/dial.apk' | sha256sum -c -
 sha256sum -c - <<'EOF'
 891aeace37f61af1536861ee66bdcc1584a1ea6a866118ae4218e2ef375aa2a4  sync/assets/art/arm2h.png

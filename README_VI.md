@@ -132,8 +132,8 @@ Ai có liên kết chia sẻ cũng có thể xem album. Hãy che liên kết khi
 
 ## Biên dịch bản Android
 
-APK không chứa bản đồ. Ứng dụng tải danh mục và phần [ranh giới phường, xã](MAPS.txt) cần dùng từ GitHub. Phần dữ liệu được yêu cầu có thể cho biết khu vực gần đúng. Tên địa phương phụ thuộc độ phủ và thời điểm cập nhật của nguồn.
+APK không chứa bản đồ. Ứng dụng tải danh mục và phần [ranh giới phường, xã](android/MAPS.txt) cần dùng từ GitHub. Phần dữ liệu được yêu cầu có thể cho biết khu vực gần đúng. Tên địa phương phụ thuộc độ phủ và thời điểm cập nhật của nguồn.
 
-Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
+Trên Linux x86-64, cài Java 21, curl, Android SDK Platform 34 và Build Tools 34.0.0. Đặt ANDROID_HOME tới thư mục SDK rồi chạy `cd android && bash build.sh`. Script tải và kiểm tra ECJ 3.38.0, kiểm thử chuyển động và cache, sau đó tạo `android/build/GFrame-Memories-debug.apk`. Bản thử dùng khóa riêng do máy tạo. Giữ kín khóa phát hành.
 
 © 2026 Terry. Bảo lưu mọi quyền.

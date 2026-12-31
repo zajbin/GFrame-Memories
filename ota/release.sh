@@ -3,7 +3,7 @@ set -euo pipefail
 B="$ANDROID_HOME/build-tools/35.0.0"
 J="$ANDROID_HOME/platforms/android-34/android.jar"
 case "$APP" in
- android) feed=updates/android.json; base=GFrame-Memories; prefix=v; pkg=io.github.terry.gframe; manifest=AndroidManifest.xml
+ android) feed=updates/android.json; base=GFrame-Memories; prefix=v; pkg=io.github.terry.gframe; manifest=android/AndroidManifest.xml
  cert=63d945d97469b948908f970ecb7d678c7a0696dcae2b57936bfce7ea49f8d09f ;;
  wear) feed=updates/wear-2026.json; base=GWatch-Memories; prefix=wear-v; pkg=io.github.terry.gframe.sync; manifest=wear/sync/AndroidManifest.xml
  cert=5a6e595c8e3a6797eba722e2fc96804bd87293d4e9a3ca0bb5ba02ab97af46ea ;;
