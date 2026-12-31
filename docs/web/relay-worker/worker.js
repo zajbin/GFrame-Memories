@@ -1,10 +1,10 @@
-// GFrame Web — album relay riêng trên Cloudflare Worker (miễn phí).
-// Chỉ đọc trang album Google Photos chia sẻ và trả HTML kèm CORS cho trang GFrame.
-// Mặc định trang GFrame dùng relay công cộng; Worker này chỉ là dự phòng khi relay
+// GWeb Memories — album relay riêng trên Cloudflare Worker (miễn phí).
+// Chỉ đọc trang album Google Photos chia sẻ và trả HTML kèm CORS cho trang GWeb Memories.
+// Mặc định trang GWeb Memories dùng relay công cộng; Worker này chỉ là dự phòng khi relay
 // công cộng chết, nên quota gần như không tốn.
 //
 // Secret bắt buộc đặt trong Dashboard: DEVICE_TOKEN (>= 16 ký tự ngẫu nhiên).
-// Trang GFrame gửi token qua header X-GFrame-Token khi ghép nối.
+// Trang GWeb Memories gửi token qua header X-GFrame-Token khi ghép nối.
 
 const ALLOWED_HOSTS = {
   "photos.app.goo.gl": true,
