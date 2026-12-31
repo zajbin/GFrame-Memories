@@ -47,8 +47,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #lockMsg{position:absolute;left:0;right:0;top:42%;text-align:center;z-index:6;font-size:24px;text-shadow:0 2px 10px #000;display:none;pointer-events:none}
 .panel{position:absolute;left:0;right:0;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 auto;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
 
-.brand{text-align:center;padding:0 52px}
-#closeSetup{position:absolute;right:14px;top:12px;margin:0;width:46px;height:46px;padding:0;font-size:24px;line-height:1;border-radius:12px;background:#1c2530;color:#fff;z-index:2}.brand h1{font-size:30px;margin:2px 0}.brand p{color:#9aa7b4;margin:2px 0 10px}
+.brand{text-align:center;padding:0 168px}
+#closeSetup,#langVi,#langEn{position:absolute;top:12px;margin:0;width:46px;height:46px;padding:0;line-height:1;border-radius:12px;background:#1c2530;color:#fff;z-index:2}
+#closeSetup{right:14px;font-size:24px}
+#langEn{right:68px}
+#langVi{right:122px}
+#langVi svg,#langEn svg{display:block;margin:0 auto;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+#langVi,#langEn{opacity:.55}
+#langVi.on,#langEn.on{opacity:1;border-color:#7ff3ff;box-shadow:0 0 0 1px #7ff3ff}
+@media(max-width:560px){.brand{text-align:left;padding:0 168px 0 0}.brand h1{font-size:24px}}.brand h1{font-size:30px;margin:2px 0}.brand p{color:#9aa7b4;margin:2px 0 10px}
 h2{font-size:18px;margin:20px 0 8px}p,li{font-size:16px;line-height:1.45;color:#dde3ea}
 input[type=text],input[type=password]{width:100%;font-size:18px;padding:12px;box-sizing:border-box;border-radius:10px;border:1px solid #445;background:#0d1117;color:#fff}
 button{font-size:17px;padding:11px 16px;margin:7px 6px 7px 0;border:1px solid #30363a;border-radius:10px;background:#1c2530;color:#fff}
@@ -63,14 +70,12 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 .mode{display:block;width:100%;text-align:left;box-sizing:border-box}
 .mode.on{border-color:#7ff3ff;background:#042024}
 .switch{font-size:17px;display:block;margin:12px 0}
-.lang button.on{border-color:#7ff3ff;color:#7ff3ff}
 .foot{margin-top:18px;border-top:1px solid #30363a;padding-top:8px}
 .foot a{color:#7ff3ff;text-decoration:none;font-size:16px;margin-right:18px}
 .small{font-size:14px;color:#9aa7b4}.hidden{display:none!important}
 #qrCanvas{display:block;margin:12px auto;background:#fff;border-radius:8px;max-width:92%}
 #pairCount{text-align:center;font-size:22px;color:#7ff3ff}
 #pairDetail{word-break:break-all;line-height:1.6}
-#fsBtn{position:absolute;left:14px;top:12px;z-index:8;margin:0;padding:8px 12px;font-size:22px;line-height:1;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);border-radius:10px;color:#fff}
 #menuBtn{position:absolute;right:14px;bottom:14px;z-index:8;margin:0;width:52px;height:52px;padding:0;font-size:28px;line-height:1;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);border-radius:12px;color:#fff}
 #toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
 </style></head><body>
@@ -80,12 +85,12 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <div id="shade"></div>
 <div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time"></div></div>
 <div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
-<div id="lockMsg"></div><button id="fsBtn" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button><button id="menuBtn" title="Cài đặt" aria-label="Cài đặt">☰</button>
+<div id="lockMsg"></div><button id="menuBtn" title="Cài đặt" aria-label="Cài đặt">☰</button>
 </div>
 <div id="toast"></div>
 
 <div id="setup" class="panel hidden">
-<button id="closeSetup" title="Đóng, lưu và phát" aria-label="Đóng, lưu và phát">✕</button>
+<button id="langVi" title="Tiếng Việt" aria-label="Tiếng Việt"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#da251d"/><polygon points="15,4 16.8,9.2 22.3,9.3 17.9,12.5 19.5,17.7 15,14.6 10.5,17.7 12.1,12.5 7.7,9.3 13.2,9.2" fill="#ffde00"/></svg></button><button id="langEn" title="English" aria-label="English"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#012169"/><path d="M0 0L30 21M30 0L0 21" stroke="#fff" stroke-width="4"/><path d="M0 0L30 21M30 0L0 21" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V21M0 10.5H30" stroke="#fff" stroke-width="7"/><path d="M15 0V21M0 10.5H30" stroke="#C8102E" stroke-width="4.2"/></svg></button><button id="closeSetup" title="Đóng, lưu và phát" aria-label="Đóng, lưu và phát">✕</button>
 <div class="brand"><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p></div>
 <p id="loaded" class="small"></p>
 <h2>Album Google Photos</h2>
@@ -105,7 +110,6 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <button id="pairBtn" class="cyan" style="width:100%;text-align:left"></button>
 <div class="rowBtns"><button id="fsSetupBtn" class="cyan"></button><button id="installBtn" class="primary"></button></div>
 <p class="small" id="installState"></p><p class="small" id="wakeState"></p>
-<div class="lang"><button id="langVi">Tiếng Việt</button><button id="langEn">English</button></div>
 <h2 id="modeTitle">Chế độ phát</h2>
 <button class="mode" data-mode="0">🖼 <span class="modeName"></span></button>
 <button class="mode" data-mode="1">🎞 <span class="modeName"></span></button>
@@ -411,24 +415,25 @@ document.mozFullScreenElement||document.msFullscreenElement||null}
 function refreshAppButtons(){var fs=!!fsElement(),st=isStandalone();
 if($('fsSetupBtn'))$('fsSetupBtn').innerHTML=esc(fs?t('fsExit'):t('fs'));
 var panelOpen=($('setup')&&$('setup').className.indexOf('hidden')<0)||($('pinPanel')&&$('pinPanel').className.indexOf('hidden')<0)||($('help')&&$('help').className.indexOf('hidden')<0)||($('pairPanel')&&$('pairPanel').className.indexOf('hidden')<0);
-if($('fsBtn')){$('fsBtn').innerHTML=fs?'✕':'⛶';$('fsBtn').title=fs?t('fsExit'):t('fs');
-$('fsBtn').style.display=locked?'none':''}
 if($('menuBtn')){$('menuBtn').title=t('menu');$('menuBtn').setAttribute('aria-label',t('menu'));
 $('menuBtn').style.display=(locked||panelOpen)?'none':''}
 if($('installBtn'))$('installBtn').innerHTML=esc(t('install'));
 if($('installState'))$('installState').innerHTML=st?esc(t('installed')):'';renderWakeState()}
-function toggleFullscreen(){var el=document.documentElement;
+function enterFullscreen(silent){if(fsElement()||isStandalone())return;
+var el=document.documentElement;
+var req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+if(!req){if(!silent)toast(t('fsFail'));return}
+try{var r=req.call(el);if(r&&r.catch)r.catch(function(){if(!silent)toast(t('fsFail'))})}
+catch(e){if(!silent)toast(t('fsFail'))}}
+function toggleFullscreen(){
 if(fsElement()){var ex=document.exitFullscreen||document.webkitExitFullscreen||
 document.mozCancelFullScreen||document.msExitFullscreen;
 if(ex)ex.call(document);else toast(t('fsFail'));return}
-var req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
-if(!req){toast(t('fsFail'));return}
-try{var r=req.call(el);if(r&&r.catch)r.catch(function(){toast(t('fsFail'))})}
-catch(e){toast(t('fsFail'))}}
+enterFullscreen(false)}
 function installGuide(){hidePanels();$('helpTitle').innerHTML=esc(t('installGuide'));
 $('helpBody').innerHTML=vi?
-'<p><b>Cách nhanh nhất:</b> bấm nút <b>Cài GWeb như ứng dụng</b> trong Cài đặt nếu trình duyệt hiện hộp thoại cài đặt. Sau khi cài, mở biểu tượng <b>GWeb</b> ngoài màn hình chính/màn hình nền: trang chạy toàn màn hình, không còn thanh địa chỉ.</p><p><b>Chrome/Edge trên máy tính:</b> bấm biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc menu <b>⋮ / … → Cài đặt GWeb Memories / Ứng dụng → Cài đặt trang này như ứng dụng</b>.</p><p><b>Android (Chrome):</b> menu <b>⋮ → Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b>, rồi mở biểu tượng GWeb.</p><p><b>iPhone/iPad (kể cả iOS đời thấp):</b> mở trang bằng <b>Safari</b> → nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) → <b>Thêm vào Màn hình chính</b> → <b>Thêm</b>. Sau đó luôn mở từ biểu tượng GWeb, không mở trong Safari nữa, thì không thấy thanh địa chỉ. iOS cũ không có hộp thoại cài tự động và trang không tự phóng toàn màn hình được, nên đây là cách đúng cho máy cũ.</p><p class="small">Nút ⛶ ở góc trên trái phóng/thoát toàn màn hình ngay trong trình duyệt (máy/trình duyệt nào hỗ trợ). Thoát toàn màn hình: bấm ⛶/✕ lần nữa, phím Esc, hoặc vuốt từ cạnh màn hình theo máy.</p>':
-'<p><b>Fastest way:</b> tap <b>Install GWeb as an app</b> in Settings if the browser shows an install prompt. Afterwards open the <b>GWeb</b> icon on the Home Screen/desktop: it runs full screen with no address bar.</p><p><b>Chrome/Edge on a computer:</b> click the install icon at the end of the address bar, or menu <b>⋮ / … → Install GWeb Memories / Apps → Install this site as an app</b>.</p><p><b>Android (Chrome):</b> menu <b>⋮ → Install app</b> or <b>Add to Home screen</b>, then open the GWeb icon.</p><p><b>iPhone/iPad (including old iOS):</b> open this page in <b>Safari</b> → <b>Share</b> button → <b>Add to Home Screen</b> → <b>Add</b>. Then always open it from the GWeb icon instead of Safari to hide the address bar. Old iOS has no automatic install prompt and the page cannot force full screen itself, so this is the correct route for old devices.</p><p class="small">The ⛶ button at top-left toggles full screen in the browser where supported. Exit with ⛶/✕ again, Esc, or an edge swipe depending on the device.</p>';
+'<p><b>Cách nhanh nhất:</b> bấm nút <b>Cài GWeb như ứng dụng</b> trong Cài đặt nếu trình duyệt hiện hộp thoại cài đặt. Sau khi cài, mở biểu tượng <b>GWeb</b> ngoài màn hình chính/màn hình nền: trang chạy toàn màn hình, không còn thanh địa chỉ.</p><p><b>Chrome/Edge trên máy tính:</b> bấm biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc menu <b>⋮ / … → Cài đặt GWeb Memories / Ứng dụng → Cài đặt trang này như ứng dụng</b>.</p><p><b>Android (Chrome):</b> menu <b>⋮ → Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b>, rồi mở biểu tượng GWeb.</p><p><b>iPhone/iPad (kể cả iOS đời thấp):</b> mở trang bằng <b>Safari</b> → nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) → <b>Thêm vào Màn hình chính</b> → <b>Thêm</b>. Sau đó luôn mở từ biểu tượng GWeb, không mở trong Safari nữa, thì không thấy thanh địa chỉ. iOS cũ không có hộp thoại cài tự động và trang không tự phóng toàn màn hình được, nên đây là cách đúng cho máy cũ.</p><p class="small">Trang tự vào toàn màn hình ngay khi mở/chạm lần đầu (máy/trình duyệt nào hỗ trợ; trình duyệt thường đòi một lần chạm mới cho phép). Thoát toàn màn hình: nút Toàn màn hình trong Cài đặt, phím Esc, hoặc vuốt từ cạnh màn hình theo máy — chạm tiếp theo trang sẽ tự vào lại toàn màn hình.</p>':
+'<p><b>Fastest way:</b> tap <b>Install GWeb as an app</b> in Settings if the browser shows an install prompt. Afterwards open the <b>GWeb</b> icon on the Home Screen/desktop: it runs full screen with no address bar.</p><p><b>Chrome/Edge on a computer:</b> click the install icon at the end of the address bar, or menu <b>⋮ / … → Install GWeb Memories / Apps → Install this site as an app</b>.</p><p><b>Android (Chrome):</b> menu <b>⋮ → Install app</b> or <b>Add to Home screen</b>, then open the GWeb icon.</p><p><b>iPhone/iPad (including old iOS):</b> open this page in <b>Safari</b> → <b>Share</b> button → <b>Add to Home Screen</b> → <b>Add</b>. Then always open it from the GWeb icon instead of Safari to hide the address bar. Old iOS has no automatic install prompt and the page cannot force full screen itself, so this is the correct route for old devices.</p><p class="small">The page enters full screen automatically on open/first tap where supported (browsers usually require one tap). Exit via the Full screen button in Settings, Esc, or an edge swipe — the next tap re-enters full screen automatically.</p>';
 $('help').className='panel';refreshAppButtons()}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;refreshAppButtons()},false);
 window.addEventListener('appinstalled',function(){deferredInstall=null;refreshAppButtons();toast(t('installed'))},false);
@@ -440,7 +445,6 @@ if('serviceWorker' in navigator&&window.isSecureContext){
 try{var swp=navigator.serviceWorker.register('service-worker.js');
 if(swp&&swp.catch)swp.catch(function(){})}catch(e){}}
 
-$('fsBtn').onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation();toggleFullscreen()};
 $('menuBtn').onclick=function(e){if(e){if(e.stopPropagation)e.stopPropagation();if(e.preventDefault)e.preventDefault()}openSettings()};
 $('fsSetupBtn').onclick=toggleFullscreen;
 $('installBtn').onclick=function(){if(isStandalone()){toast(t('installed'));return}
@@ -565,8 +569,8 @@ if(d.album){hidePanels();loadAlbum()}else showSetup()};
 
 $('helpBtn').onclick=function(){hidePanels();$('helpTitle').innerHTML=esc(t('help'));
 $('helpBody').innerHTML=vi?
-'<p>GWeb Memories chạy ngay trên trình duyệt của mọi thiết bị có web: máy tính bảng đời thấp, iPad/iPhone iOS đời thấp, điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app; chỉ cần mở link, dán link album là trình chiếu. Thiết bị càng cũ thì một số tính năng (video tự phát, giữ màn hình sáng, khóa nút Home) càng phụ thuộc vào trình duyệt/hệ điều hành của máy.</p><p>Bấm nút ☰ ở góc dưới bên phải để vào cài đặt (nhấn giữ màn hình cũng được). Chỉnh xong bấm nút ✕ ở góc trên bên phải của menu để lưu mọi cài đặt, thoát menu và bắt đầu trình chiếu. Chạm 1 lần để xem tiếp, chạm đúp để quay lại. Khi đã khóa nút ☰ ẩn đi: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, nhấn giữ để nhập PIN vào cài đặt. Quên PIN: dùng mã khôi phục.</p><p>Khóa thoát khỏi trang (trang web không tự chặn được nút Home): iOS dùng Truy cập được hướng dẫn (Guided Access) — Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn, bật và đặt mật mã, mở trang này rồi bấm Home 3 lần → Bắt đầu (thoát: bấm Home 3 lần, nhập mật mã). Android dùng Ghim màn hình (Screen pinning) trong Cài đặt bảo mật. Máy tính/TV dùng chế độ toàn màn hình của trình duyệt.</p><p>Bấm nút ⛶ để phóng toàn màn hình, hoặc cài GWeb như ứng dụng / Thêm vào Màn hình chính (Cài đặt → Cài GWeb như ứng dụng) để mở từ biểu tượng GWeb không còn thanh địa chỉ. Trang tự xin Wake Lock giữ màn hình sáng trên trình duyệt hỗ trợ (Chrome/Android/máy tính, Safari mới). Máy cũ như iOS 9 không có Wake Lock: đặt Cài đặt → Màn hình & Độ sáng → Tự động khóa = Không bao giờ (Android: thời gian chờ màn hình dài nhất/tắt trình tiết kiệm màn hình) và cắm sạc để trình chiếu liên tục.</p><p class="small">Album mặc định đọc qua relay CORS công cộng miễn phí; nếu relay chết sẽ tự chuyển sang Cloudflare Worker riêng đã ghép (nếu có). Ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
-'<p>GWeb Memories runs in the browser of any device with web access: old tablets, iPads/iPhones on old iOS, Android phones/tablets, computers and TVs with a browser. No app install needed — open the link, paste an album link and it plays. On older devices some features (video autoplay, keeping the screen awake, locking the Home button) depend on the device browser/OS.</p><p>Tap the ☰ button at the bottom-right for settings (holding the screen also works). When done, tap ✕ at the top-right of the menu to save all settings, leave the menu and start the slideshow. Tap for next, double-tap to go back. While locked the ☰ button is hidden: single tap = next, double-tap = previous, hold to enter the PIN for settings. Forgot PIN: use the recovery code.</p><p>Locking exit from the page (a web page cannot block the Home button itself): on iOS use Guided Access — Settings → General → Accessibility → Guided Access, then triple-click Home → Start. On Android use Screen pinning in security settings. On a computer/TV use the browser full-screen mode.</p><p>Tap ⛶ for full screen, or install GWeb as an app / Add to Home Screen (Settings → Install GWeb as an app) and open it from the GWeb icon with no address bar. The page requests a Wake Lock to keep the screen awake where supported (Chrome/Android/computers, newer Safari). Old devices such as iOS 9 have no Wake Lock: set Settings → Display & Brightness → Auto-Lock → Never (Android: longest screen timeout / screen saver off) and keep it plugged in.</p><p class="small">Album HTML is read via a free public CORS relay by default, falling back to your paired Cloudflare Worker if the relay is down. Photos load directly from Google.</p>';
+'<p>GWeb Memories chạy ngay trên trình duyệt của mọi thiết bị có web: máy tính bảng đời thấp, iPad/iPhone iOS đời thấp, điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app; chỉ cần mở link, dán link album là trình chiếu. Thiết bị càng cũ thì một số tính năng (video tự phát, giữ màn hình sáng, khóa nút Home) càng phụ thuộc vào trình duyệt/hệ điều hành của máy.</p><p>Bấm nút ☰ ở góc dưới bên phải để vào cài đặt (nhấn giữ màn hình cũng được). Chỉnh xong bấm nút ✕ ở góc trên bên phải của menu để lưu mọi cài đặt, thoát menu và bắt đầu trình chiếu. Chạm 1 lần để xem tiếp, chạm đúp để quay lại. Khi đã khóa nút ☰ ẩn đi: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, nhấn giữ để nhập PIN vào cài đặt. Quên PIN: dùng mã khôi phục.</p><p>Khóa thoát khỏi trang (trang web không tự chặn được nút Home): iOS dùng Truy cập được hướng dẫn (Guided Access) — Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn, bật và đặt mật mã, mở trang này rồi bấm Home 3 lần → Bắt đầu (thoát: bấm Home 3 lần, nhập mật mã). Android dùng Ghim màn hình (Screen pinning) trong Cài đặt bảo mật. Máy tính/TV dùng chế độ toàn màn hình của trình duyệt.</p><p>Trang tự vào toàn màn hình khi mở/chạm lần đầu (trình duyệt hỗ trợ); hoặc cài GWeb như ứng dụng / Thêm vào Màn hình chính (Cài đặt → Cài GWeb như ứng dụng) để mở từ biểu tượng GWeb không còn thanh địa chỉ. Trang tự xin Wake Lock giữ màn hình sáng trên trình duyệt hỗ trợ (Chrome/Android/máy tính, Safari mới). Máy cũ như iOS 9 không có Wake Lock: đặt Cài đặt → Màn hình & Độ sáng → Tự động khóa = Không bao giờ (Android: thời gian chờ màn hình dài nhất/tắt trình tiết kiệm màn hình) và cắm sạc để trình chiếu liên tục.</p><p class="small">Album mặc định đọc qua relay CORS công cộng miễn phí; nếu relay chết sẽ tự chuyển sang Cloudflare Worker riêng đã ghép (nếu có). Ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
+'<p>GWeb Memories runs in the browser of any device with web access: old tablets, iPads/iPhones on old iOS, Android phones/tablets, computers and TVs with a browser. No app install needed — open the link, paste an album link and it plays. On older devices some features (video autoplay, keeping the screen awake, locking the Home button) depend on the device browser/OS.</p><p>Tap the ☰ button at the bottom-right for settings (holding the screen also works). When done, tap ✕ at the top-right of the menu to save all settings, leave the menu and start the slideshow. Tap for next, double-tap to go back. While locked the ☰ button is hidden: single tap = next, double-tap = previous, hold to enter the PIN for settings. Forgot PIN: use the recovery code.</p><p>Locking exit from the page (a web page cannot block the Home button itself): on iOS use Guided Access — Settings → General → Accessibility → Guided Access, then triple-click Home → Start. On Android use Screen pinning in security settings. On a computer/TV use the browser full-screen mode.</p><p>The page enters full screen automatically on open/first tap where supported; or install GWeb as an app / Add to Home Screen (Settings → Install GWeb as an app) and open it from the GWeb icon with no address bar. The page requests a Wake Lock to keep the screen awake where supported (Chrome/Android/computers, newer Safari). Old devices such as iOS 9 have no Wake Lock: set Settings → Display & Brightness → Auto-Lock → Never (Android: longest screen timeout / screen saver off) and keep it plugged in.</p><p class="small">Album HTML is read via a free public CORS relay by default, falling back to your paired Cloudflare Worker if the relay is down. Photos load directly from Google.</p>';
 $('help').className='panel';refreshAppButtons()};
 $('helpClose').onclick=showSetup;
 $('pinCancel').onclick=function(){hidePanels();if(!photos.length)showSetup()};
@@ -607,12 +611,13 @@ else{lastTap=now;tapTimer=setTimeout(function(){nextPhoto();startTimer()},360)}}
 document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
 window.addEventListener('resize',tickClock,false);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseWakeLock();else{tickClock();requestWakeLock()}},false);
-document.addEventListener('click',function(){requestWakeLock()},false);
-document.addEventListener('touchend',function(){requestWakeLock()},false);
+document.addEventListener('click',function(){requestWakeLock();enterFullscreen(true)},false);
+document.addEventListener('touchend',function(){requestWakeLock();enterFullscreen(true)},false);
+document.addEventListener('keydown',function(){enterFullscreen(true)},false);
 
 $('album').value=store('gf_album')||'';$('workerUrl').value=store('gf_worker_url')||'';$('workerToken').value=store('gf_worker_token')||'';
 applyLang();renderHistory();tickClock();setInterval(tickClock,1000);
 if(locked){$('lockMsg').innerHTML=esc(t('locked')).replace(/\n/g,'<br>')}
-requestWakeLock();
+requestWakeLock();enterFullscreen(true);
 if($('album').value)loadAlbum();else showSetup();
 </script></body></html>
