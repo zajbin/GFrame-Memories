@@ -40,7 +40,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #time{display:table-cell;vertical-align:middle;font-weight:bold;line-height:1;white-space:nowrap}
 #date{color:#7ff3ff}
 #weather{color:#b6ff5e}
-#caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:72%}
+#caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:94%}
 #capDate{color:#39ff14;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #capPlace{color:#7ff3ff;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
@@ -76,16 +76,16 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 #qrCanvas{display:block;margin:12px auto;background:#fff;border-radius:8px;max-width:92%}
 #pairCount{text-align:center;font-size:22px;color:#7ff3ff}
 #pairDetail{word-break:break-all;line-height:1.6}
-#menuBtn{position:absolute;right:14px;bottom:14px;z-index:8;margin:0;width:52px;height:52px;padding:0;font-size:28px;line-height:1;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);border-radius:12px;color:#fff}
+#time{cursor:pointer;pointer-events:auto}
 #toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
 </style></head><body>
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
 <video id="video" muted loop playsinline webkit-playsinline></video>
 <div id="shade"></div>
-<div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time"></div></div>
+<div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
 <div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
-<div id="lockMsg"></div><button id="menuBtn" title="Cài đặt" aria-label="Cài đặt">☰</button>
+<div id="lockMsg"></div>
 </div>
 <div id="toast"></div>
 
@@ -415,8 +415,7 @@ document.mozFullScreenElement||document.msFullscreenElement||null}
 function refreshAppButtons(){var fs=!!fsElement(),st=isStandalone();
 if($('fsSetupBtn'))$('fsSetupBtn').innerHTML=esc(fs?t('fsExit'):t('fs'));
 var panelOpen=($('setup')&&$('setup').className.indexOf('hidden')<0)||($('pinPanel')&&$('pinPanel').className.indexOf('hidden')<0)||($('help')&&$('help').className.indexOf('hidden')<0)||($('pairPanel')&&$('pairPanel').className.indexOf('hidden')<0);
-if($('menuBtn')){$('menuBtn').title=t('menu');$('menuBtn').setAttribute('aria-label',t('menu'));
-$('menuBtn').style.display=(locked||panelOpen)?'none':''}
+if($('time')){$('time').title=t('menu');$('time').setAttribute('aria-label',t('menu'))}
 if($('installBtn'))$('installBtn').innerHTML=esc(t('install'));
 if($('installState'))$('installState').innerHTML=st?esc(t('installed')):'';renderWakeState()}
 function enterFullscreen(silent){if(fsElement()||isStandalone())return;
@@ -445,7 +444,7 @@ if('serviceWorker' in navigator&&window.isSecureContext){
 try{var swp=navigator.serviceWorker.register('service-worker.js');
 if(swp&&swp.catch)swp.catch(function(){})}catch(e){}}
 
-$('menuBtn').onclick=function(e){if(e){if(e.stopPropagation)e.stopPropagation();if(e.preventDefault)e.preventDefault()}openSettings()};
+$('time').onclick=function(e){if(e){if(e.stopPropagation)e.stopPropagation();if(e.preventDefault)e.preventDefault()}openSettings()};
 $('fsSetupBtn').onclick=toggleFullscreen;
 $('installBtn').onclick=function(){if(isStandalone()){toast(t('installed'));return}
 if(deferredInstall){var p=deferredInstall;deferredInstall=null;p.prompt();
@@ -569,8 +568,8 @@ if(d.album){hidePanels();loadAlbum()}else showSetup()};
 
 $('helpBtn').onclick=function(){hidePanels();$('helpTitle').innerHTML=esc(t('help'));
 $('helpBody').innerHTML=vi?
-'<p>GWeb Memories chạy ngay trên trình duyệt của mọi thiết bị có web: máy tính bảng đời thấp, iPad/iPhone iOS đời thấp, điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app; chỉ cần mở link, dán link album là trình chiếu. Thiết bị càng cũ thì một số tính năng (video tự phát, giữ màn hình sáng, khóa nút Home) càng phụ thuộc vào trình duyệt/hệ điều hành của máy.</p><p>Bấm nút ☰ ở góc dưới bên phải để vào cài đặt (nhấn giữ màn hình cũng được). Chỉnh xong bấm nút ✕ ở góc trên bên phải của menu để lưu mọi cài đặt, thoát menu và bắt đầu trình chiếu. Chạm 1 lần để xem tiếp, chạm đúp để quay lại. Khi đã khóa nút ☰ ẩn đi: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, nhấn giữ để nhập PIN vào cài đặt. Quên PIN: dùng mã khôi phục.</p><p>Khóa thoát khỏi trang (trang web không tự chặn được nút Home): iOS dùng Truy cập được hướng dẫn (Guided Access) — Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn, bật và đặt mật mã, mở trang này rồi bấm Home 3 lần → Bắt đầu (thoát: bấm Home 3 lần, nhập mật mã). Android dùng Ghim màn hình (Screen pinning) trong Cài đặt bảo mật. Máy tính/TV dùng chế độ toàn màn hình của trình duyệt.</p><p>Trang tự vào toàn màn hình khi mở/chạm lần đầu (trình duyệt hỗ trợ); hoặc cài GWeb như ứng dụng / Thêm vào Màn hình chính (Cài đặt → Cài GWeb như ứng dụng) để mở từ biểu tượng GWeb không còn thanh địa chỉ. Trang tự xin Wake Lock giữ màn hình sáng trên trình duyệt hỗ trợ (Chrome/Android/máy tính, Safari mới). Máy cũ như iOS 9 không có Wake Lock: đặt Cài đặt → Màn hình & Độ sáng → Tự động khóa = Không bao giờ (Android: thời gian chờ màn hình dài nhất/tắt trình tiết kiệm màn hình) và cắm sạc để trình chiếu liên tục.</p><p class="small">Album mặc định đọc qua relay CORS công cộng miễn phí; nếu relay chết sẽ tự chuyển sang Cloudflare Worker riêng đã ghép (nếu có). Ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
-'<p>GWeb Memories runs in the browser of any device with web access: old tablets, iPads/iPhones on old iOS, Android phones/tablets, computers and TVs with a browser. No app install needed — open the link, paste an album link and it plays. On older devices some features (video autoplay, keeping the screen awake, locking the Home button) depend on the device browser/OS.</p><p>Tap the ☰ button at the bottom-right for settings (holding the screen also works). When done, tap ✕ at the top-right of the menu to save all settings, leave the menu and start the slideshow. Tap for next, double-tap to go back. While locked the ☰ button is hidden: single tap = next, double-tap = previous, hold to enter the PIN for settings. Forgot PIN: use the recovery code.</p><p>Locking exit from the page (a web page cannot block the Home button itself): on iOS use Guided Access — Settings → General → Accessibility → Guided Access, then triple-click Home → Start. On Android use Screen pinning in security settings. On a computer/TV use the browser full-screen mode.</p><p>The page enters full screen automatically on open/first tap where supported; or install GWeb as an app / Add to Home Screen (Settings → Install GWeb as an app) and open it from the GWeb icon with no address bar. The page requests a Wake Lock to keep the screen awake where supported (Chrome/Android/computers, newer Safari). Old devices such as iOS 9 have no Wake Lock: set Settings → Display & Brightness → Auto-Lock → Never (Android: longest screen timeout / screen saver off) and keep it plugged in.</p><p class="small">Album HTML is read via a free public CORS relay by default, falling back to your paired Cloudflare Worker if the relay is down. Photos load directly from Google.</p>';
+'<p>GWeb Memories chạy ngay trên trình duyệt của mọi thiết bị có web: máy tính bảng đời thấp, iPad/iPhone iOS đời thấp, điện thoại/máy tính bảng Android, máy tính và TV có trình duyệt. Không cần cài app; chỉ cần mở link, dán link album là trình chiếu. Thiết bị càng cũ thì một số tính năng (video tự phát, giữ màn hình sáng, khóa nút Home) càng phụ thuộc vào trình duyệt/hệ điều hành của máy.</p><p>Chạm vào số Giờ:Phút ở góc trên bên phải để vào cài đặt (nhấn giữ màn hình cũng được; nếu tắt Giờ &amp; thời tiết thì nhấn giữ màn hình). Chỉnh xong bấm nút ✕ ở góc trên bên phải của menu để lưu mọi cài đặt, thoát menu và bắt đầu trình chiếu. Chạm 1 lần để xem tiếp, chạm đúp để quay lại. Khi đã khóa: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, chạm vào Giờ:Phút hoặc nhấn giữ để nhập PIN vào cài đặt. Quên PIN: dùng mã khôi phục.</p><p>Khóa thoát khỏi trang (trang web không tự chặn được nút Home): iOS dùng Truy cập được hướng dẫn (Guided Access) — Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn, bật và đặt mật mã, mở trang này rồi bấm Home 3 lần → Bắt đầu (thoát: bấm Home 3 lần, nhập mật mã). Android dùng Ghim màn hình (Screen pinning) trong Cài đặt bảo mật. Máy tính/TV dùng chế độ toàn màn hình của trình duyệt.</p><p>Trang tự vào toàn màn hình khi mở/chạm lần đầu (trình duyệt hỗ trợ); hoặc cài GWeb như ứng dụng / Thêm vào Màn hình chính (Cài đặt → Cài GWeb như ứng dụng) để mở từ biểu tượng GWeb không còn thanh địa chỉ. Trang tự xin Wake Lock giữ màn hình sáng trên trình duyệt hỗ trợ (Chrome/Android/máy tính, Safari mới). Máy cũ như iOS 9 không có Wake Lock: đặt Cài đặt → Màn hình & Độ sáng → Tự động khóa = Không bao giờ (Android: thời gian chờ màn hình dài nhất/tắt trình tiết kiệm màn hình) và cắm sạc để trình chiếu liên tục.</p><p class="small">Album mặc định đọc qua relay CORS công cộng miễn phí; nếu relay chết sẽ tự chuyển sang Cloudflare Worker riêng đã ghép (nếu có). Ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
+'<p>GWeb Memories runs in the browser of any device with web access: old tablets, iPads/iPhones on old iOS, Android phones/tablets, computers and TVs with a browser. No app install needed — open the link, paste an album link and it plays. On older devices some features (video autoplay, keeping the screen awake, locking the Home button) depend on the device browser/OS.</p><p>Tap the HH:MM clock at the top-right for settings (holding the screen also works; if Clock &amp; weather is off, hold the screen). When done, tap ✕ at the top-right of the menu to save all settings, leave the menu and start the slideshow. Tap for next, double-tap to go back. While locked: single tap = next, double-tap = previous, tap HH:MM or hold to enter the PIN for settings. Forgot PIN: use the recovery code.</p><p>Locking exit from the page (a web page cannot block the Home button itself): on iOS use Guided Access — Settings → General → Accessibility → Guided Access, then triple-click Home → Start. On Android use Screen pinning in security settings. On a computer/TV use the browser full-screen mode.</p><p>The page enters full screen automatically on open/first tap where supported; or install GWeb as an app / Add to Home Screen (Settings → Install GWeb as an app) and open it from the GWeb icon with no address bar. The page requests a Wake Lock to keep the screen awake where supported (Chrome/Android/computers, newer Safari). Old devices such as iOS 9 have no Wake Lock: set Settings → Display & Brightness → Auto-Lock → Never (Android: longest screen timeout / screen saver off) and keep it plugged in.</p><p class="small">Album HTML is read via a free public CORS relay by default, falling back to your paired Cloudflare Worker if the relay is down. Photos load directly from Google.</p>';
 $('help').className='panel';refreshAppButtons()};
 $('helpClose').onclick=showSetup;
 $('pinCancel').onclick=function(){hidePanels();if(!photos.length)showSetup()};
