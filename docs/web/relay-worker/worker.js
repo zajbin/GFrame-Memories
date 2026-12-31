@@ -18,7 +18,7 @@ function cors(extra) {
   const h = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Access-Control-Allow-Headers": "X-GFrame-Token, Content-Type",
+    "Access-Control-Allow-Headers": "X-GFrame-Token, Content-Type, Range",
     "Access-Control-Max-Age": "86400",
     "Cache-Control": "no-store"
   };
