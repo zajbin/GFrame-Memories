@@ -60,15 +60,19 @@ export default {
       if (auth === false) return json({ ok: false, error: "bad_token" }, 401);
       return json({ ok: true, service: "gframe-relay", tokenSet: auth === true });
     }
-    if (url.pathname !== "/album") return json({ error: "not_found" }, 404);
+    if (url.pathname !== "/album" && url.pathname !== "/exif") return json({ error: "not_found" }, 404);
     if (auth === false) return json({ error: "bad_token" }, 401);
     if (rateLimited(request)) return json({ error: "rate_limited" }, 429);
 
     let target;
     try { target = new URL(url.searchParams.get("url") || ""); }
     catch (e) { return json({ error: "bad_url" }, 400); }
-    if (target.protocol !== "https:" || !ALLOWED_HOSTS[target.hostname] ||
-        (target.hostname === "goo.gl" && target.pathname.indexOf("/photos") !== 0)) {
+    const isExif = url.pathname === "/exif";
+    const photoHost = /^lh[0-9]+\.googleusercontent\.com$/.test(target.hostname);
+    if (target.protocol !== "https:" ||
+        (isExif ? !photoHost
+                : (!ALLOWED_HOSTS[target.hostname] ||
+                   (target.hostname === "goo.gl" && target.pathname.indexOf("/photos") !== 0)))) {
       return json({ error: "host_not_allowed" }, 403);
     }
 
@@ -79,7 +83,7 @@ export default {
       resp = await fetch(target.toString(), {
         redirect: "follow",
         signal: ctl.signal,
-        headers: {
+        headers: isExif ? { "Range": "bytes=0-65535", "Accept-Encoding": "identity" } : {
           "User-Agent": "Mozilla/5.0 (iPad; CPU OS 9_3_5 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/13G36 Safari/601.1",
           "Accept": "text/html,application/xhtml+xml",
           "Accept-Language": "vi,en;q=0.8"
@@ -92,9 +96,10 @@ export default {
     clearTimeout(timer);
     if (!resp.ok) return json({ error: "upstream_" + resp.status }, 502);
 
-    const buf = await resp.arrayBuffer();
+    let buf = await resp.arrayBuffer();
+    if (isExif && buf.byteLength > 65536) buf = buf.slice(0, 65536);
     if (buf.byteLength > MAX_BYTES) return json({ error: "too_large" }, 502);
-    const headers = cors({ "Content-Type": "text/html; charset=utf-8" });
+    const headers = cors({ "Content-Type": isExif ? "application/octet-stream" : "text/html; charset=utf-8" });
     if (auth === null) headers["X-GFrame-Warning"] = "DEVICE_TOKEN not set";
     return new Response(buf, { status: 200, headers });
   }
