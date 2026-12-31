@@ -122,11 +122,21 @@ public class Ota extends Activity {
    File file=null;
    try{
     String v=j.getString("versionName");
-    String path=(watch(this)?"wear-v"+v+"/GFrame-Wear-":"v"+v+"/GFrame-Memories-")+v+".apk";
+    // Use the feed URL verbatim when present (tag/asset naming may change
+    // between releases; hard-coding the path 404'd on GFrameTV v3.23).
+    // Still pin the origin to this repo's release downloads. Feeds without
+    // a url field (wear) keep the historical hard-coded path.
+    String url=j.optString("url","");
+    if(url.isEmpty()){
+     String path=(watch(this)?"wear-v"+v+"/GFrame-Wear-":"v"+v+"/GFrame-Memories-")+v+".apk";
+     url="https://github.com/"+REPO+"/releases/download/"+path;
+    }else if(!url.startsWith("https://github.com/"+REPO+"/releases/download/")){
+     throw new IOException();
+    }
     file=File.createTempFile("update-",".apk",getCacheDir());
     MessageDigest d=MessageDigest.getInstance("SHA-256");
     try(OutputStream out=new java.security.DigestOutputStream(new FileOutputStream(file),d)){
-     transfer(wifi,"https://github.com/"+REPO+"/releases/download/"+path,out,12*1024*1024);
+     transfer(wifi,url,out,12*1024*1024);
     }
     String hash=String.format(Locale.US,"%064x",new java.math.BigInteger(1,d.digest()));
     if(!hash.equals(j.getString("sha256")))throw new IOException();

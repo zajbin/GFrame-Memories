@@ -19,7 +19,15 @@ public class Main extends Activity{
  volatile String progress="";
 
  String link;
- boolean playing;
+ boolean playing,clockOn;
+ boolean lockArmed,pinDialogOpen;long lastPinAttempt;
+ ClockCluster clock;FrameLayout playFrame;
+ volatile String wxText="";volatile int wxCode=-1;volatile long wxAt,wxLocAt;
+ volatile double wxLat,wxLon;volatile String wxPlace="";volatile boolean wxBusy;
+ volatile Thread wxThread;android.location.LocationListener locListener;
+ final Runnable clockTick=()->{updateClock();fetchWeather(false);
+  long now=System.currentTimeMillis();h.postDelayed(this.clockTick,60000-now%60000+1000);};
+
  int mode;
  volatile Movie movie;
  Motion screen;
@@ -44,7 +52,7 @@ public class Main extends Activity{
   super.onStop();
  }
  protected void onDestroy(){if(worker!=null)cancel();geocoder.close();places.shutdownNow();super.onDestroy();}
- void cancel(){generation++;if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();
+ void cancel(){stopClock();generation++;if(movie!=null){movie.stop();movie=null;}places.getQueue().clear();
  if(resolving){
   resolving=false;
   addressDiagnostic=tr("Lookup stopped when leaving playback","Đã dừng tra cứu khi rời trình chiếu");
@@ -95,17 +103,30 @@ public class Main extends Activity{
  String tr(String en,String vn){return vi?vn:en;}
  protected void onCreate(Bundle b){
   super.onCreate(b);
-  mode=getPreferences(0).getInt("mediaMode",0);
+  mode=getPreferences(0).getInt("mediaMode",0);clockOn=getPreferences(0).getBoolean("clockWeather",true);
   vi=getPreferences(0).getBoolean("vietnamese","vi".equals(Locale.getDefault().getLanguage()));
   Ota.auto(this,null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   getWindow().setStatusBarColor(Color.BLACK);
   getWindow().setNavigationBarColor(Color.BLACK);
   link=getPreferences(0).getString("album_v2","");
+  lockArmed=getPreferences(0).getBoolean("lock_armed",false)&&hasPin();
   playing=!link.isEmpty();
-  if(!playing)form("");
+  if(!playing){if(lockArmed)lockedGate();else form("");}
  }
  protected void onStart(){super.onStart();if(playing)play();}
+ protected void onResume(){
+  super.onResume();
+  // If the lock was unpinned via the system gesture and the app is
+  // brought back, re-pin (with a cooldown so declining the system
+  // pin prompt does not loop). Settings still needs the PIN.
+  if(lockArmed&&playing&&!pinDialogOpen&&!inLockTask()
+   &&SystemClock.elapsedRealtime()-lastPinAttempt>30000)startPinning();
+ }
+ public void onBackPressed(){
+  if(playing&&lockArmed){askUnlock();return;}
+  super.onBackPressed();
+ }
  static final int CYAN=0xff00f4ff,LIME=0xffaeff62,MUTED=0xffabb5bd,PANEL=0xff101315;
  EditText albumField;
  // Underlying link behind the settings field when it shows the
@@ -336,12 +357,28 @@ public class Main extends Activity{
   else if(!s.isEmpty()){info.setVisibility(View.VISIBLE);info.setText(linkError());}
  });
  v.addView(choices,-1,-2);
+ CheckBox clockToggle=new CheckBox(this);
+ clockToggle.setText(tr("Clock & weather (top-right, GPS location)","Giờ & thời tiết (góc trên phải, vị trí GPS)"));
+ clockToggle.setTextColor(Color.WHITE);clockToggle.setTextSize(15);clockToggle.setChecked(clockOn);
+ clockToggle.setPadding(dp(14),dp(8),dp(9),dp(8));clockToggle.setMinHeight(dp(54));
+ clockToggle.setBackground(box(PANEL));
+ clockToggle.setOnCheckedChangeListener((b,on)->{clockOn=on;
+  getPreferences(0).edit().putBoolean("clockWeather",on).apply();
+  if(on)requestLocationPermission();});
+ v.addView(clockToggle,-1,-2);
+ Button lockBtn=action(hasPin()
+  ?tr("Slideshow lock: lock now / change PIN","Khóa trình chiếu: khóa ngay / đổi PIN")
+  :tr("Slideshow lock: set a PIN","Khóa trình chiếu: đặt mã PIN"),CYAN);
+ lockBtn.setBackground(box(PANEL));lockBtn.setGravity(Gravity.CENTER);
+ lockBtn.setOnClickListener(x->lockSettings());
+ LinearLayout.LayoutParams lockLp=new LinearLayout.LayoutParams(-1,-2);
+ lockLp.topMargin=dp(9);v.addView(lockBtn,lockLp);
  TextView hint=label(tr("Photos 30s · Muted clips up to 40s","Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng"),13,MUTED);hint.setGravity(Gravity.CENTER);v.addView(hint);
  LinearLayout foot=new LinearLayout(this);foot.setOrientation(wide?0:1);foot.setPadding(dp(14),0,dp(14),dp(10));col.addView(foot,span,-2);
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
- "Hold for settings. Tap or swipe left to advance. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
+ "Hold for settings. Tap or swipe left to advance. Slideshow lock (PIN + screen pinning) is in settings: while locked, tap/swipe only change the photo and the PIN is needed for settings. Note: Android lets the user unpin with its own gesture (device lock applies if set); returning to the app re-pins. Forgot PIN: use the recovery code shown when the PIN was set. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Khóa trình chiếu (PIN + ghim màn hình) nằm trong cài đặt: khi đã khóa, chạm/vuốt chỉ đổi ảnh, vào cài đặt cần PIN. Lưu ý: Android vẫn cho gỡ ghim bằng thao tác của hệ thống (có khóa máy thì phải mở khóa máy); quay lại app sẽ ghim lại. Quên PIN: dùng mã khôi phục đã hiện khi đặt PIN. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));update.setBackgroundColor(Color.TRANSPARENT);update.setTextColor(CYAN);foot.addView(update,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button support=new Button(this);support.setAllCaps(false);
@@ -352,6 +389,194 @@ public class Main extends Activity{
   catch(android.content.ActivityNotFoundException e){new android.app.AlertDialog.Builder(this).setMessage(url).setPositiveButton("OK",null).show();}
  });support.setTextColor(LIME);support.setBackgroundColor(Color.TRANSPARENT);foot.addView(support,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  setContentView(root);
+ }
+
+ // ---- Slideshow lock (PIN + Android screen pinning) ----
+ // While locked, tap/swipe only change the photo; long-press or Back
+ // asks for the PIN before settings/Home. Screen pinning blocks the
+ // Home/Recents gestures. Without Device Owner, Android still lets
+ // the user unpin with its own gesture (and the device lock, if set)
+ // — that is an Android limit; returning to the app re-pins and the
+ // PIN is still required for settings. Recovery: the 8-digit code
+ // shown once when the PIN is set, or clear app data/reinstall
+ // (album link is then lost).
+ interface PinCallback{void onPin(String pin);}
+ boolean hasPin(){return !getPreferences(0).getString("lock_pin_hash","").isEmpty();}
+ boolean inLockTask(){
+  try{return ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE))
+   .isInLockTaskMode();}catch(Exception e){return false;}
+ }
+ void startPinning(){
+  lastPinAttempt=SystemClock.elapsedRealtime();
+  try{if(!inLockTask())startLockTask();}catch(Exception ignored){}
+ }
+ void stopPinning(){try{if(inLockTask())stopLockTask();}catch(Exception ignored){}}
+ void setArmed(boolean on){
+  lockArmed=on;getPreferences(0).edit().putBoolean("lock_armed",on).apply();
+ }
+ void lockedGate(){
+  FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
+  TextView t=label(tr("Slideshow locked\nTap to enter PIN","Đã khóa trình chiếu\nChạm để nhập PIN"),20,Color.WHITE);
+  t.setGravity(Gravity.CENTER);root.addView(t,new FrameLayout.LayoutParams(-1,-1));
+  root.setOnClickListener(x->askUnlock());
+  setContentView(root);
+ }
+ void unlockToSettings(){
+  setArmed(false);stopPinning();form("");
+ }
+ void askUnlock(){
+  if(pinDialogOpen)return;
+  askVerifiedPin(tr("Enter PIN to unlock","Nhập PIN để mở khóa"),()->unlockToSettings());
+ }
+ void lockSettings(){
+  if(!hasPin()){askNewPin(()->lockSettings());return;}
+  String[] items={tr("Lock slideshow now","Khóa trình chiếu ngay"),
+   tr("Change PIN","Đổi mã PIN"),
+   tr("Remove PIN (turn lock off)","Xoá PIN (tắt khóa)")};
+  new android.app.AlertDialog.Builder(this)
+   .setTitle(tr("Slideshow lock","Khóa trình chiếu"))
+   .setItems(items,(d,which)->{
+    if(which==0){
+     if(!Album.valid(link)){
+      Toast.makeText(this,tr("Set an album first","Hãy chọn album trước"),Toast.LENGTH_LONG).show();
+      return;
+     }
+     setArmed(true);play();
+    }else if(which==1){
+     askVerifiedPin(tr("Enter current PIN","Nhập PIN hiện tại"),()->askNewPin(null));
+    }else{
+     askVerifiedPin(tr("Enter PIN to remove it","Nhập PIN để xoá"),()->{
+      getPreferences(0).edit().remove("lock_pin_hash").remove("lock_pin_salt")
+       .remove("lock_rec_hash").remove("lock_rec_salt").apply();
+      setArmed(false);stopPinning();form("");
+     });
+    }
+   }).setNegativeButton(tr("Close","Đóng"),null).show();
+ }
+ EditText pinField(String hint){
+  EditText e=new EditText(this);e.setHint(hint);e.setSingleLine();
+  e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+   |android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+  e.setTextSize(20);e.setGravity(Gravity.CENTER);
+  return e;
+ }
+ void pinDialog(String title,EditText[] fields,PinCallback cb,Runnable onForgot){
+  pinDialogOpen=true;
+  LinearLayout box=new LinearLayout(this);box.setOrientation(1);
+  box.setPadding(dp(22),dp(10),dp(22),dp(4));
+  for(EditText f:fields)box.addView(f,-1,-2);
+  android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(this)
+   .setTitle(title).setView(box).setCancelable(false)
+   .setPositiveButton("OK",(d,w)->{pinDialogOpen=false;
+    StringBuilder joined=new StringBuilder();
+    for(EditText f:fields){if(joined.length()>0)joined.append('\n');
+     joined.append(f.getText().toString().trim());}
+    cb.onPin(joined.toString());})
+   .setNegativeButton(tr("Cancel","Huỷ"),(d,w)->pinDialogOpen=false);
+  if(onForgot!=null)b.setNeutralButton(tr("Forgot PIN","Quên PIN"),
+   (d,w)->{pinDialogOpen=false;onForgot.run();});
+  android.app.AlertDialog dlg=b.show();
+  fields[0].requestFocus();
+  dlg.getWindow().setSoftInputMode(
+   WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+ }
+ long lockoutLeft(){
+  return SlideLock.lockoutRemaining(
+   getPreferences(0).getLong("lock_until",0),System.currentTimeMillis());
+ }
+ void notePinFail(){
+  android.content.SharedPreferences p=getPreferences(0);
+  int fails=p.getInt("lock_fails",0)+1;
+  android.content.SharedPreferences.Editor e=p.edit();
+  if(fails>=SlideLock.MAX_FAILS){
+   e.putInt("lock_fails",0)
+    .putLong("lock_until",System.currentTimeMillis()+SlideLock.LOCKOUT_MS);
+  }else e.putInt("lock_fails",fails);
+  e.apply();
+ }
+ void askVerifiedPin(String title,Runnable onOk){
+  long left=lockoutLeft();
+  if(left>0){
+   Toast.makeText(this,tr("Too many wrong PINs. Try again in ",
+    "Sai PIN quá nhiều lần. Thử lại sau ")+((left+59999)/60000)
+    +tr(" min"," phút"),Toast.LENGTH_LONG).show();
+   return;
+  }
+  pinDialog(title,new EditText[]{pinField("PIN")},pin->{
+   android.content.SharedPreferences p=getPreferences(0);
+   if(SlideLock.verify(pin,p.getString("lock_pin_salt",""),
+     p.getString("lock_pin_hash",""))){
+    p.edit().remove("lock_fails").remove("lock_until").apply();
+    onOk.run();
+   }else{
+    notePinFail();
+    Toast.makeText(this,tr("Wrong PIN","Sai mã PIN"),Toast.LENGTH_SHORT).show();
+    if(lockArmed&&playing)askUnlock();
+   }
+  },()->askRecovery());
+ }
+ void askRecovery(){
+  long left=lockoutLeft();
+  if(left>0){
+   Toast.makeText(this,tr("Locked out. Try again in ","Đang tạm khóa. Thử lại sau ")
+    +((left+59999)/60000)+tr(" min"," phút"),Toast.LENGTH_LONG).show();
+   return;
+  }
+  EditText field=pinField("XXXX-XXXX");
+  field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+  pinDialog(tr("Enter recovery code","Nhập mã khôi phục"),
+   new EditText[]{field},code->{
+   android.content.SharedPreferences p=getPreferences(0);
+   if(SlideLock.verify(SlideLock.normalizeRecovery(code),
+     p.getString("lock_rec_salt",""),p.getString("lock_rec_hash",""))){
+    p.edit().remove("lock_pin_hash").remove("lock_pin_salt")
+     .remove("lock_rec_hash").remove("lock_rec_salt")
+     .remove("lock_fails").remove("lock_until").apply();
+    Toast.makeText(this,tr("PIN removed. Set a new PIN in settings.",
+     "Đã xoá PIN. Hãy đặt PIN mới trong cài đặt."),Toast.LENGTH_LONG).show();
+    unlockToSettings();
+   }else{
+    notePinFail();
+    Toast.makeText(this,tr("Wrong recovery code","Sai mã khôi phục"),
+     Toast.LENGTH_SHORT).show();
+   }
+  },null);
+ }
+ void askNewPin(Runnable onDone){
+  pinDialog(tr("Set PIN (4-8 digits)","Đặt mã PIN (4-8 số)"),
+   new EditText[]{pinField(tr("New PIN","PIN mới")),
+    pinField(tr("Repeat PIN","Nhập lại PIN"))},joined->{
+   String[] parts=joined.split("\n",-1);
+   String pin=parts[0],again=parts.length>1?parts[1]:"";
+   if(!SlideLock.validPin(pin)){
+    Toast.makeText(this,tr("PIN must be 4-8 digits","PIN phải gồm 4-8 số"),
+     Toast.LENGTH_LONG).show();return;
+   }
+   if(!pin.equals(again)){
+    Toast.makeText(this,tr("PINs do not match","Hai lần nhập PIN không khớp"),
+     Toast.LENGTH_LONG).show();return;
+   }
+   String salt=SlideLock.newSaltHex(),recSalt=SlideLock.newSaltHex();
+   String recovery=SlideLock.newRecoveryCode();
+   getPreferences(0).edit()
+    .putString("lock_pin_salt",salt)
+    .putString("lock_pin_hash",SlideLock.hash(pin,salt))
+    .putString("lock_rec_salt",recSalt)
+    .putString("lock_rec_hash",
+     SlideLock.hash(SlideLock.normalizeRecovery(recovery),recSalt))
+    .remove("lock_fails").remove("lock_until").apply();
+   pinDialogOpen=true;
+   new android.app.AlertDialog.Builder(this)
+    .setTitle(tr("Recovery code","Mã khôi phục"))
+    .setMessage(tr("Save this code somewhere safe. It is shown only once "
+     +"and unlocks the slideshow if you forget the PIN:\n\n",
+     "Hãy lưu mã này ở nơi an toàn. Mã chỉ hiện một lần và dùng để mở "
+     +"khóa khi quên PIN:\n\n")+recovery)
+    .setCancelable(false)
+    .setPositiveButton(tr("Saved","Đã lưu"),(d,w)->{pinDialogOpen=false;
+     if(onDone!=null)onDone.run();else form("");})
+    .show();
+  },null);
  }
  void controls(FrameLayout frame,int id,java.util.concurrent.BlockingQueue<Integer> moves){
   class Touch extends GestureDetector.SimpleOnGestureListener {
@@ -367,7 +592,7 @@ public class Main extends Activity{
     if(e.getActionMasked()==MotionEvent.ACTION_UP&&!held)move(-1);
     return true;
    }
-   public void onLongPress(MotionEvent e){held=true;if(id==generation)form("");}
+   public void onLongPress(MotionEvent e){held=true;if(id==generation){if(lockArmed)askUnlock();else form("");}}
   }
   Touch touch=new Touch();
   GestureDetector detector=new GestureDetector(this,touch);
@@ -380,6 +605,151 @@ public class Main extends Activity{
    }
    return true;
   });
+ }
+
+ boolean hasLocationPermission(){
+  return checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+   ==android.content.pm.PackageManager.PERMISSION_GRANTED
+   ||checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+   ==android.content.pm.PackageManager.PERMISSION_GRANTED;
+ }
+ void requestLocationPermission(){
+  if(!hasLocationPermission())requestPermissions(new String[]{
+   android.Manifest.permission.ACCESS_COARSE_LOCATION,
+   android.Manifest.permission.ACCESS_FINE_LOCATION},77);
+ }
+ public void onRequestPermissionsResult(int code,String[] perms,int[] grants){
+  super.onRequestPermissionsResult(code,perms,grants);
+  if(code==77&&playing&&clockOn)startLocation();
+ }
+ void startClock(FrameLayout frame){
+  if(!clockOn)return;
+  clock=new ClockCluster(this);
+  FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
+  cp.topMargin=dp(20);cp.rightMargin=dp(20);frame.addView(clock,cp);
+  android.content.SharedPreferences p=getPreferences(0);
+  wxLat=p.getFloat("wx_lat",0);wxLon=p.getFloat("wx_lon",0);
+  wxPlace=p.getString("wx_place","");wxText=p.getString("wx_text","");
+  wxCode=p.getInt("wx_code",-1);wxAt=p.getLong("wx_at",0);wxLocAt=p.getLong("wx_loc_at",0);
+  updateClock();h.removeCallbacks(clockTick);
+  long now=System.currentTimeMillis();
+  h.postDelayed(clockTick,60000-now%60000+1000);
+  if(hasLocationPermission())startLocation();else requestLocationPermission();
+  fetchWeather(false);
+ }
+ void stopClock(){
+  h.removeCallbacks(clockTick);
+  if(locListener!=null){
+   try{((android.location.LocationManager)getSystemService(LOCATION_SERVICE))
+    .removeUpdates(locListener);}catch(Exception ignored){}
+   locListener=null;
+  }
+  Thread t=wxThread;wxThread=null;if(t!=null)t.interrupt();
+  clock=null;playFrame=null;
+ }
+ void updateClock(){if(clock!=null)clock.update(vi,wxText,wxCode);}
+ void startLocation(){
+  if(!clockOn||!hasLocationPermission()||locListener!=null)return;
+  android.location.LocationManager lm=
+   (android.location.LocationManager)getSystemService(LOCATION_SERVICE);
+  locListener=new android.location.LocationListener(){
+   public void onLocationChanged(android.location.Location loc){handleLocation(loc);}
+   public void onProviderEnabled(String p){}
+   public void onProviderDisabled(String p){}
+   public void onStatusChanged(String p,int s,Bundle e){}
+  };
+  android.location.Location best=null;
+  String[] providers={android.location.LocationManager.PASSIVE_PROVIDER,
+   android.location.LocationManager.NETWORK_PROVIDER,
+   android.location.LocationManager.GPS_PROVIDER};
+  for(String provider:providers){
+   try{
+    android.location.Location loc=lm.getLastKnownLocation(provider);
+    if(loc!=null&&(best==null||loc.getTime()>best.getTime()))best=loc;
+   }catch(Exception ignored){}
+  }
+  if(best!=null)handleLocation(best);
+  // No continuous GPS polling: passive/network updates only wake the
+  // app after >=1 hour AND >=5 km movement. One single GPS fix is
+  // requested only when there is no cached position at all.
+  try{lm.requestLocationUpdates(android.location.LocationManager.PASSIVE_PROVIDER,
+   60*60*1000L,5000f,locListener);}catch(Exception ignored){}
+  try{lm.requestLocationUpdates(android.location.LocationManager.NETWORK_PROVIDER,
+   60*60*1000L,5000f,locListener);}catch(Exception ignored){}
+  if(best==null&&wxLat==0){
+   try{lm.requestSingleUpdate(android.location.LocationManager.GPS_PROVIDER,
+    locListener,Looper.getMainLooper());}catch(Exception ignored){}
+  }
+ }
+ void handleLocation(android.location.Location loc){
+  if(loc==null||!clockOn)return;
+  double lat=loc.getLatitude(),lon=loc.getLongitude();
+  double moved=WxGate.distanceM(wxLat,wxLon,lat,lon);
+  boolean first=wxLat==0&&wxLon==0;
+  long now=System.currentTimeMillis();
+  if(!first&&(moved<5000||now-wxLocAt<60*60*1000L))return;
+  wxLat=lat;wxLon=lon;wxLocAt=now;
+  getPreferences(0).edit().putFloat("wx_lat",(float)lat)
+   .putFloat("wx_lon",(float)lon).putLong("wx_loc_at",now).apply();
+  fetchWeather(first);
+ }
+ void fetchWeather(boolean movedFar){
+  if(!clockOn||wxBusy||(wxLat==0&&wxLon==0))return;
+  if(!WxGate.shouldFetch(wxAt,System.currentTimeMillis(),movedFar,wxText.isEmpty()))return;
+  wxBusy=true;
+  final double lat=wxLat,lon=wxLon;
+  wxThread=new Thread(()->{
+   try{
+    String place=wxPlace;
+    try{
+     java.util.List<android.location.Address> rows=
+      new android.location.Geocoder(this,Locale.getDefault()).getFromLocation(lat,lon,1);
+     if(rows!=null&&!rows.isEmpty()){
+      android.location.Address a=rows.get(0);
+      place=a.getLocality()!=null?a.getLocality():
+       a.getSubAdminArea()!=null?a.getSubAdminArea():
+       a.getAdminArea()!=null?a.getAdminArea():"";
+     }
+    }catch(Exception ignored){}
+    HttpURLConnection c=(HttpURLConnection)new URL(
+     "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon
+     +"&current=temperature_2m,weather_code,precipitation").openConnection();
+    c.setConnectTimeout(8000);c.setReadTimeout(8000);
+    c.setRequestProperty("User-Agent","GFrameMemories/3.26");
+    String body;
+    try{
+     if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
+     ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
+     InputStream in=c.getInputStream();while((n=in.read(buf))>0)out.write(buf,0,n);
+     body=out.toString("UTF-8");
+    }finally{c.disconnect();}
+    org.json.JSONObject cur=new org.json.JSONObject(body).getJSONObject("current");
+    double temp=cur.getDouble("temperature_2m");int code=cur.getInt("weather_code");
+    double precip=cur.optDouble("precipitation",0);
+    if(code>=51&&code<=67&&precip<=0.1)code=3;
+    if(code>=80&&code<=82&&precip<=0.1)code=3;
+    String cond;
+    if(code==0)cond=tr("Clear","Trời quang");
+    else if(code<=2)cond=tr("Partly cloudy","Ít mây");
+    else if(code==3)cond=tr("Overcast","Nhiều mây");
+    else if(code==45||code==48)cond=tr("Fog","Sương mù");
+    else if(code>=51&&code<=57)cond=tr("Drizzle","Mưa phùn");
+    else if(code>=61&&code<=67)cond=tr("Rain","Mưa");
+    else if(code>=71&&code<=77)cond=tr("Snow","Tuyết");
+    else if(code>=80&&code<=82)cond=tr("Showers","Mưa rào");
+    else if(code>=95)cond=tr("Thunderstorm","Dông");
+    else cond="";
+    wxPlace=place;wxCode=code;wxAt=System.currentTimeMillis();
+    wxText=Math.round(temp)+"°C"+(cond.isEmpty()?"":" · "+cond)
+     +(place.isEmpty()?"":" · "+place);
+    getPreferences(0).edit().putString("wx_place",wxPlace)
+     .putString("wx_text",wxText).putInt("wx_code",wxCode)
+     .putLong("wx_at",wxAt).apply();
+    h.post(()->updateClock());
+   }catch(Exception ignored){/* clock/date remain, weather retries later */}
+   finally{wxBusy=false;wxThread=null;}
+  });
+  wxThread.start();
  }
  void play(){
  cancel();albumField=null;final int choice=mode;playing=true;int id=generation;String url=link;
@@ -405,7 +775,10 @@ public class Main extends Activity{
  if(motion.current!=null)loading.setVisibility(View.GONE);
  String initial=displayed;
  java.util.concurrent.BlockingQueue<Integer> moves=new java.util.concurrent.ArrayBlockingQueue<>(8);
- controls(frame,id,moves);setContentView(frame);
+ controls(frame,id,moves);playFrame=frame;setContentView(frame);startClock(frame);
+ if(lockArmed){startPinning();
+  Toast.makeText(this,tr("Slideshow locked · hold to unlock with PIN",
+   "Đã khóa trình chiếu · nhấn giữ để mở bằng PIN"),Toast.LENGTH_LONG).show();}
  Disk disk=new Disk(getCacheDir(),url);
  android.graphics.Point pixels=new android.graphics.Point();
  getWindowManager().getDefaultDisplay().getRealSize(pixels);

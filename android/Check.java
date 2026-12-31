@@ -21,5 +21,21 @@ class Check{
  Disk next=new Disk(root,"b");ok(next.files().length==0);
  d.save(sample(8));ok(next.files().length==0);
  next.save(sample(4));Disk.clear(root);next.save(sample(9));ok(next.files().length==0);
+ ok(WxGate.shouldFetch(0,1000,false,true));
+ ok(!WxGate.shouldFetch(1000000,1000000+59*60*1000L,false,false));
+ ok(WxGate.shouldFetch(1000000,1000000+60*60*1000L,false,false));
+ ok(WxGate.shouldFetch(1000000,1000000,true,false));
+ ok(WxGate.distanceM(10.9,106.8,10.9,106.8)<1);
+ ok(WxGate.distanceM(10.9,106.8,11.0,106.8)>10000);
+ String salt=SlideLock.newSaltHex(),hash=SlideLock.hash("1234",salt);
+ ok(SlideLock.verify("1234",salt,hash));ok(!SlideLock.verify("1235",salt,hash));
+ ok(!SlideLock.verify("1234",SlideLock.newSaltHex(),hash));
+ ok(SlideLock.validPin("1234")&&SlideLock.validPin("12345678"));
+ ok(!SlideLock.validPin("123")&&!SlideLock.validPin("123456789")&&!SlideLock.validPin("12a4"));
+ String rec=SlideLock.newRecoveryCode();
+ ok(rec.matches("[0-9]{4}-[0-9]{4}"));
+ ok(SlideLock.normalizeRecovery(rec).length()==8);
+ ok(SlideLock.lockoutRemaining(10000,4000)==6000);
+ ok(SlideLock.lockoutRemaining(4000,10000)==0);
  System.out.println("PASS: eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}
