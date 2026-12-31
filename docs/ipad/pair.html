@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GFrame Memories — Ghép nối</title>
+<style>
+html,body{margin:0;padding:0;background:#0d1117;color:#fff;font-family:Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:22px 18px 40px;box-sizing:border-box}
+h1{font-size:26px;text-align:center;margin:6px 0 2px}.sub{text-align:center;color:#9aa7b4;margin:0 0 18px}
+h2{font-size:17px;margin:20px 0 8px}p{font-size:15px;line-height:1.5;color:#dde3ea}
+.small{font-size:13px;color:#9aa7b4}
+input[type=text],input[type=password]{width:100%;font-size:17px;padding:12px;box-sizing:border-box;border-radius:10px;border:1px solid #445;background:#161c24;color:#fff;margin-bottom:8px}
+button{font-size:17px;padding:12px 18px;border:1px solid #30363a;border-radius:10px;background:#1c2530;color:#fff;width:100%}
+button.primary{background:#0b6e4f;border-color:#0b6e4f}
+button:disabled{opacity:.45}
+#msg{margin-top:16px;font-size:16px;line-height:1.5}
+.lang{text-align:right}.lang button{width:auto;padding:7px 12px;font-size:14px;margin-left:6px}
+.lang button.on{border-color:#7ff3ff;color:#7ff3ff}
+</style></head><body>
+<div class="wrap">
+<div class="lang"><button id="langVi">Tiếng Việt</button><button id="langEn">English</button></div>
+<h1>GFrame Memories</h1><p class="sub" id="sub"></p>
+<p id="intro"></p>
+<h2 id="albumT"></h2>
+<input id="album" type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off">
+<h2 id="relayT"></h2>
+<input id="workerUrl" type="text" placeholder="https://gframe-relay.ten-cua-ban.workers.dev" autocapitalize="off" autocorrect="off">
+<input id="workerToken" type="password" placeholder="DEVICE_TOKEN" autocapitalize="off" autocorrect="off">
+<p class="small" id="note"></p>
+<button id="send" class="primary"></button>
+<p id="msg"></p>
+</div>
+<script src="pair-lib.js"></script>
+<script>
+var $=function(id){return document.getElementById(id)};
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var vi=store('gf_vi')!=='0';
+var T={vi:{sub:'Ghép nối sang iPad',intro:'Dán thông tin bên dưới rồi bấm Gửi. iPad sẽ hiện màn hình xác nhận trước khi lưu. Mã QR chỉ dùng được 5 phút và một lần.',
+albumT:'Album Google Photos (tuỳ chọn)',relayT:'Relay dự phòng Cloudflare Worker (tuỳ chọn)',
+note:'Chỉ gửi phần bạn điền. Thông tin được mã hoá đầu-cuối; máy trung gian chỉ thấy bản mã.',
+send:'Gửi sang iPad',sending:'Đang gửi…',wait:'Đã gửi, đang chờ iPad xác nhận nhận…',
+ok:'Đã tới iPad. Hãy bấm Chấp nhận trên màn hình iPad để hoàn tất.',
+timeout:'Chưa thấy iPad phản hồi. Kiểm tra iPad còn hiện mã QR không rồi gửi lại.',
+badLink:'Mã QR không hợp lệ hoặc đã hết hạn. Hãy tạo mã QR mới trên iPad.',
+empty:'Hãy điền ít nhất link album hoặc địa chỉ Worker.',
+badAlbum:'Link album phải là link chia sẻ Google Photos.',
+badWorker:'Địa chỉ Worker phải bắt đầu bằng https:// và DEVICE_TOKEN dài ít nhất 16 ký tự.',
+connFail:'Không kết nối được máy trung gian. Kiểm tra mạng rồi thử lại.'},
+en:{sub:'Pair to iPad',intro:'Paste the details below and tap Send. The iPad shows a confirmation screen before saving. The QR code works once, for 5 minutes.',
+albumT:'Google Photos album (optional)',relayT:'Backup relay Cloudflare Worker (optional)',
+note:'Only filled fields are sent. Data is end-to-end encrypted; the relay only sees ciphertext.',
+send:'Send to iPad',sending:'Sending…',wait:'Sent, waiting for the iPad to acknowledge…',
+ok:'Delivered to the iPad. Tap Accept on the iPad screen to finish.',
+timeout:'No response from the iPad yet. Check the QR is still shown, then send again.',
+badLink:'Invalid or expired QR code. Create a new QR code on the iPad.',
+empty:'Fill in at least the album link or the Worker address.',
+badAlbum:'The album link must be a Google Photos sharing link.',
+badWorker:'Worker address must start with https:// and DEVICE_TOKEN must be at least 16 characters.',
+connFail:'Could not connect to the relay. Check the network and retry.'}};
+function t(k){return T[vi?'vi':'en'][k]}
+function applyLang(){$('sub').innerHTML=t('sub');$('intro').innerHTML=t('intro');
+$('albumT').innerHTML=t('albumT');$('relayT').innerHTML=t('relayT');
+$('note').innerHTML=t('note');$('send').innerHTML=t('send');
+$('langVi').className=vi?'on':'';$('langEn').className=vi?'':'on'}
+$('langVi').onclick=function(){vi=true;store('gf_vi','1');applyLang()};
+$('langEn').onclick=function(){vi=false;store('gf_vi','0');applyLang()};
+function parseFrag(){var h=location.hash.replace(/^#/,'');var m=/s=([0-9a-f]{16})\.([0-9a-f]{32})\.([0-2])/.exec(h);
+return m?{session:m[1],secret:m[2],broker:parseInt(m[3],10)}:null}
+var info=parseFrag(),client=null,done=false,ackTimer=null;
+function msg(s){$('msg').innerHTML=s}
+if(!info||typeof GFPair==='undefined'){msg(t('badLink'));$('send').disabled=true}
+$('send').onclick=function(){if(done)return;
+var album=$('album').value.replace(/^\s+|\s+$/g,'');
+var wu=$('workerUrl').value.replace(/^\s+|\s+$/g,'').replace(/\/+$/,'');
+var tk=$('workerToken').value.replace(/^\s+|\s+$/g,'');
+if(!album&&!wu&&!tk){msg(t('empty'));return}
+if(album&&!/^https:\/\/(photos\.app\.goo\.gl\/|photos\.google\.com\/share\/|goo\.gl\/photos\/)/.test(album)){msg(t('badAlbum'));return}
+if((wu||tk)&&(!/^https:\/\//.test(wu)||tk.length<16)){msg(t('badWorker'));return}
+$('send').disabled=true;msg(t('sending'));
+var topic='gframe/pair/'+info.session;
+var payload=GFPair.seal({type:'pair',sessionId:info.session,
+exp:new Date().getTime()+300000,album:album,workerUrl:wu,token:tk},info.secret);
+client=GFPair.mqttConnect(GFPair.BROKERS[info.broker],topic,function(m){
+var obj=GFPair.unseal(m,info.secret);
+if(obj&&obj.type==='ack'&&obj.sessionId===info.session&&!done){done=true;
+clearTimeout(ackTimer);
+if(client){client.publish('',true);setTimeout(function(){client.close()},600)}
+msg(t('ok'))}},
+function(api){api.publish(payload,true);msg(t('wait'));
+ackTimer=setTimeout(function(){if(!done){msg(t('timeout'));$('send').disabled=false;
+if(client)client.close();client=null}},25000)},
+function(){if(!done){msg(t('connFail'));$('send').disabled=false}})};
+applyLang();
+</script></body></html>

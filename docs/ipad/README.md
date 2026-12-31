@@ -1,6 +1,6 @@
 # GFrame Memories Web — iPad 2 / iOS 9
 
-Bản nháp một file `index.html`, JavaScript ES5, không thư viện ngoài. Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng Safari iOS 9.
+Bản nháp `index.html` + `pair.html` + `pair-lib.js`, JavaScript ES5, không thư viện ngoài (QR/mã hoá/MQTT tự viết trong `pair-lib.js`). Giao diện/chức năng sao chép từ GFrame (máy tính bảng) trong khả năng Safari iOS 9.
 
 ## Đã dựng (khả thi)
 
@@ -17,7 +17,7 @@ Bản nháp một file `index.html`, JavaScript ES5, không thư viện ngoài. 
 |---|---|---|
 | Chặn vuốt/nút Home tuyệt đối (ghim màn hình Android) | Trang web không chặn được nút Home/đa nhiệm của iOS | Guided Access của iOS (hướng dẫn trong app): bấm Home 3 lần |
 | Tự giữ màn hình luôn sáng | iOS 9 không có Wake Lock cho web | Cài đặt → Tự động khóa = Không bao giờ |
-| Quét QR ghép album | Safari iOS 9 không có camera API (getUserMedia) | Dán link thủ công |
+| Quét QR ghép album bằng camera iPad | Safari iOS 9 không có camera API (getUserMedia) | Ghép QR ngược: iPad hiện QR, điện thoại quét và gửi (xem dưới) |
 | Đọc toàn bộ album lớn (phân trang) | CORS: phải đọc HTML qua relay công cộng, chỉ lấy ảnh ở trang đầu; relay có thể chậm/chết và thấy link album | Chỉ dùng link sẵn sàng chia sẻ; muốn chắc chắn cần server relay riêng |
 | Caption ngày chụp + địa điểm từng ảnh/video (EXIF/GPS) | HTML album qua relay không cho metadata đáng tin cậy; tải file gốc để đọc EXIF quá nặng cho iPad 2 | Hiện tên album; bỏ caption từng ảnh |
 | Video chắc chắn phát tự động tắt tiếng, cắt 40 giây, cache 3 clip | iOS 9 thường đòi chạm để phát video, không hỗ trợ autoplay muted (iOS 10+ mới có); URL video Google không ổn định; bộ nhớ iPad 2 chỉ 512 MB | Thử phát, lỗi thì về ảnh; chế độ Chỉ hình là chính |
@@ -45,3 +45,26 @@ Relay công cộng có thể chết bất cứ lúc nào và thấy link album; 
 2. **Dự phòng — Cloudflare Worker riêng của từng nhà** (`relay-worker/worker.js`): chỉ chạy khi toàn bộ relay công cộng thất bại, nên gần như không tốn quota Cloudflare miễn phí. Nếu relay công cộng vừa chết trong 6 giờ qua, trang thử Worker trước để khỏi chờ timeout; sau 6 giờ lại ưu tiên relay công cộng.
 
 Ghép nối ngay trong trang: Cài đặt → “Relay dự phòng (Cloudflare Worker riêng)” → **Hướng dẫn tạo Worker** (5 bước chi tiết VI/EN, kèm ô code để sao chép) → dán địa chỉ `https://…workers.dev` + `DEVICE_TOKEN` → **Lưu & kiểm tra** (trang gọi `/health` kèm header `X-GFrame-Token` trước khi lưu). Worker chỉ cho phép host album Google Photos, bắt buộc token ≥16 ký tự (so sánh hằng-thời-gian), giới hạn mềm 30 lượt/phút/IP, timeout 15 giây, trần 10 MB. Token lưu localStorage trên thiết bị. Mỗi nhà tự tạo Worker riêng, không dùng chung.
+
+## Ghép nối QR ngược (đã triển khai trong bản nháp, chưa test iPad thật)
+
+Cài đặt → **Ghép bằng điện thoại (quét QR)** → iPad hiện QR + đếm ngược 5 phút →
+điện thoại quét mở `pair.html`, dán link album và/hoặc địa chỉ Worker +
+`DEVICE_TOKEN` → Gửi. Dữ liệu mã hoá đầu-cuối XSalsa20-Poly1305 (khoá nằm
+trong QR, fragment `#` không gửi lên GitHub Pages), truyền qua MQTT công cộng
+WSS (EMQX → HiveMQ → Mosquitto, broker nào nối được thì QR ghi broker đó để
+điện thoại dùng đúng broker), publish retained + ack mã hoá + xoá retained.
+iPad hiện màn hình xác nhận (album, host Worker, token che `••••1234`) rồi mới
+lưu `gf_album`/`gf_worker_url`/`gf_worker_token` và tải album. Không cần cùng
+Wi-Fi, không tốn quota Cloudflare. QR là mật khẩu tạm 5 phút, dùng một lần.
+
+Rủi ro chưa kiểm chứng: chứng chỉ TLS của broker WSS trên iOS 9.3.5 có thể bị
+Safari từ chối — phải test thật trên iPad 2; nếu cả 3 broker lỗi thì cần
+Worker ghép nối dùng chung làm hộp thư (chỉ lưu bản mã). Broker công cộng
+không cam kết uptime; topic công khai nhưng chỉ lộ bản mã.
+
+Kiểm chứng tại máy: SHA-256 vector `abc`, Poly1305 RFC 8439 vector + đối
+chiếu 0–256 byte với bản tham chiếu, seal/unseal + sửa gói/sai khoá bị loại,
+QR giải mã ngược + syndrome Reed-Solomon = 0 ở version 1/7/10, luồng MQTT
+giả lập iPad↔điện thoại (spam bị bỏ, ack, xoá retained) PASS, HTTP local 200
+cả 3 file, không arrow/`let`/`const`/`fetch`/template string.

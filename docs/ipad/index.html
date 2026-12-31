@@ -46,6 +46,9 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 .foot{margin-top:18px;border-top:1px solid #30363a;padding-top:8px}
 .foot a{color:#7ff3ff;text-decoration:none;font-size:16px;margin-right:18px}
 .small{font-size:14px;color:#9aa7b4}.hidden{display:none!important}
+#qrCanvas{display:block;margin:12px auto;background:#fff;border-radius:8px;max-width:92%}
+#pairCount{text-align:center;font-size:22px;color:#7ff3ff}
+#pairDetail{word-break:break-all;line-height:1.6}
 #toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
 </style></head><body>
 <div id="stage">
@@ -70,6 +73,7 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <button id="delAlbum" class="danger">Xoá</button>
 </div>
 <p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
+<button id="pairBtn" class="cyan" style="width:100%;text-align:left"></button>
 <div class="lang"><button id="langVi">Tiếng Việt</button><button id="langEn">English</button></div>
 <h2 id="modeTitle">Chế độ phát</h2>
 <button class="mode" data-mode="0">🖼 <span class="modeName"></span></button>
@@ -90,6 +94,13 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <span class="small">GFrame Web · iPad</span></div>
 </div>
 
+<div id="pairPanel" class="panel hidden"><h1 id="pairTitle" style="font-size:26px"></h1>
+<div id="pairQrView"><p id="pairHint"></p><canvas id="qrCanvas" width="420" height="420"></canvas>
+<p id="pairCount"></p><p class="small" id="pairState"></p>
+<button id="pairCancel"></button></div>
+<div id="pairConfirmView" class="hidden"><p id="pairDetail"></p>
+<button id="pairAccept" class="primary"></button><button id="pairReject" class="danger"></button></div></div>
+
 <div id="pinPanel" class="panel hidden"><h1 id="pinTitle" style="font-size:26px"></h1>
 <p id="pinHint" class="small"></p>
 <input id="pinEntry" type="password" inputmode="numeric" placeholder="PIN">
@@ -100,6 +111,7 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <div id="help" class="panel hidden"><h1 style="font-size:26px" id="helpTitle"></h1><div id="helpBody"></div>
 <button id="helpClose" class="primary">OK</button></div>
 
+<script src="pair-lib.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var vi=store('gf_vi')!=='0';
@@ -107,8 +119,8 @@ var photos=[],bag=[],backStack=[],index=-1,timer=null,lastTap=0,tapTimer=null,pr
 var weatherAt=0,albumAt=0,front=0,panFlip=0,mode=parseInt(store('gf_mode')||'0',10);
 var locked=store('gf_lock')==='1'&&!!store('gf_pin'),pinAction=null,albumName='';
 var T={
-vi:{credit:'Phát triển bởi Terry',play:'▶ Phát album',paste:'Dán',del:'Xoá',share:'Ai có liên kết đều có thể xem album này.',mode:'Chế độ phát',modes:['Chỉ hình','Hình và video ngẫu nhiên','Chỉ video'],clock:'Giờ & thời tiết',hint:'Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng',help:'Hướng dẫn và bộ nhớ đệm',update:'Kiểm tra cập nhật',lockSet:'Khóa trình chiếu: đặt mã PIN',lockNow:'Khóa trình chiếu: khóa ngay / đổi PIN',loading:'Đang mở album…',items:'Đã đọc số mục trong album · ',bad:'Hãy sao chép liên kết chia sẻ album từ G Photo.',fail:'Không đọc được album. Kiểm tra link/mạng rồi thử lại.',locked:'Đã khóa trình chiếu\nChạm để nhập PIN',toastLock:'Đã khóa · chạm: ảnh sau · chạm đúp: ảnh trước · nhấn giữ: mở khóa',first:'Đây là ảnh đầu tiên',pinNew:'Đặt mã PIN (4–8 số)',pinHint:'Nếu quên PIN, nhập giờ hiện tại dạng HHMM, ví dụ 0940.',pinEnter:'Nhập PIN để mở khóa',pinCur:'Nhập PIN hiện tại',pinWrong:'Sai mã PIN.',pinLen:'PIN phải gồm 4–8 số',pinMatch:'Hai lần nhập PIN không khớp',rec:'Mã khôi phục (chỉ hiện một lần, hãy lưu lại): ',forgot:'Quên PIN: nhập mã khôi phục',recWrong:'Sai mã khôi phục',lockout:'Sai PIN quá nhiều lần. Thử lại sau ',min:' phút',hist:'Album đã dùng',histEmpty:'Chưa có album nào.',pick:'Chọn album để phát ngay. ✕ xoá khỏi danh sách này.',videoFail:'Chưa phát được video, chuyển sang ảnh.',relayT:'Relay dự phòng (Cloudflare Worker riêng)',relayN:'Mặc định dùng relay công cộng miễn phí. Chỉ khi relay công cộng chết, trang mới dùng Worker riêng của bạn, nên gần như không tốn quota Cloudflare.',wSave:'Lưu & kiểm tra',wGuide:'Hướng dẫn tạo Worker',wDel:'Xoá ghép nối',wNone:'Chưa ghép Worker dự phòng.',wOk:'Đã ghép Worker dự phòng: ',wChecking:'Đang kiểm tra Worker…',wGood:'Worker hoạt động tốt, đã lưu ghép nối.',wBad:'Không kết nối được Worker. Kiểm tra địa chỉ và DEVICE_TOKEN.',wUrlBad:'Địa chỉ Worker phải bắt đầu bằng https://',wTokBad:'DEVICE_TOKEN phải dài ít nhất 16 ký tự.',wDeleted:'Đã xoá ghép nối Worker.',relayFail2:'Relay công cộng không đọc được, đang thử Worker riêng…'},
-en:{credit:'Developed by Terry',play:'▶ Play album',paste:'Paste',del:'Delete',share:'Anyone with this link can view the album.',mode:'Playback mode',modes:['Photos only','Shuffle photos and videos','Videos only'],clock:'Clock & weather',hint:'Photos 30s · Muted clips up to 40s',help:'Help and cache',update:'Check for updates',lockSet:'Slideshow lock: set a PIN',lockNow:'Slideshow lock: lock now / change PIN',loading:'Opening album…',items:'Album items loaded · ',bad:'Please use an album sharing link from G Photo.',fail:'Could not read the album. Check the link/network and retry.',locked:'Slideshow locked\nTap to enter PIN',toastLock:'Locked · tap: next · double-tap: previous · hold: unlock',first:'This is the first photo',pinNew:'Set a PIN (4–8 digits)',pinHint:'If you forget the PIN, enter the current time as HHMM, e.g. 0940.',pinEnter:'Enter PIN to unlock',pinCur:'Enter current PIN',pinWrong:'Wrong PIN.',pinLen:'PIN must be 4–8 digits',pinMatch:'PINs do not match',rec:'Recovery code (shown once, save it): ',forgot:'Forgot PIN: enter recovery code',recWrong:'Wrong recovery code',lockout:'Too many wrong PINs. Try again in ',min:' min',hist:'Previous albums',histEmpty:'No albums yet.',pick:'Pick an album to play it. ✕ removes it from this list.',videoFail:'Could not play video, showing photos.',relayT:'Backup relay (your own Cloudflare Worker)',relayN:'The free public relay is used by default. Your own Worker is only used when the public relay is down, so it uses almost no Cloudflare quota.',wSave:'Save & test',wGuide:'Worker setup guide',wDel:'Remove pairing',wNone:'No backup Worker paired.',wOk:'Backup Worker paired: ',wChecking:'Testing Worker…',wGood:'Worker works; pairing saved.',wBad:'Could not reach the Worker. Check the URL and DEVICE_TOKEN.',wUrlBad:'Worker URL must start with https://',wTokBad:'DEVICE_TOKEN must be at least 16 characters.',wDeleted:'Worker pairing removed.',relayFail2:'Public relay failed, trying your Worker…'}};
+vi:{credit:'Phát triển bởi Terry',play:'▶ Phát album',paste:'Dán',del:'Xoá',share:'Ai có liên kết đều có thể xem album này.',mode:'Chế độ phát',modes:['Chỉ hình','Hình và video ngẫu nhiên','Chỉ video'],clock:'Giờ & thời tiết',hint:'Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng',help:'Hướng dẫn và bộ nhớ đệm',update:'Kiểm tra cập nhật',lockSet:'Khóa trình chiếu: đặt mã PIN',lockNow:'Khóa trình chiếu: khóa ngay / đổi PIN',loading:'Đang mở album…',items:'Đã đọc số mục trong album · ',bad:'Hãy sao chép liên kết chia sẻ album từ G Photo.',fail:'Không đọc được album. Kiểm tra link/mạng rồi thử lại.',locked:'Đã khóa trình chiếu\nChạm để nhập PIN',toastLock:'Đã khóa · chạm: ảnh sau · chạm đúp: ảnh trước · nhấn giữ: mở khóa',first:'Đây là ảnh đầu tiên',pinNew:'Đặt mã PIN (4–8 số)',pinHint:'Nếu quên PIN, nhập giờ hiện tại dạng HHMM, ví dụ 0940.',pinEnter:'Nhập PIN để mở khóa',pinCur:'Nhập PIN hiện tại',pinWrong:'Sai mã PIN.',pinLen:'PIN phải gồm 4–8 số',pinMatch:'Hai lần nhập PIN không khớp',rec:'Mã khôi phục (chỉ hiện một lần, hãy lưu lại): ',forgot:'Quên PIN: nhập mã khôi phục',recWrong:'Sai mã khôi phục',lockout:'Sai PIN quá nhiều lần. Thử lại sau ',min:' phút',hist:'Album đã dùng',histEmpty:'Chưa có album nào.',pick:'Chọn album để phát ngay. ✕ xoá khỏi danh sách này.',videoFail:'Chưa phát được video, chuyển sang ảnh.',relayT:'Relay dự phòng (Cloudflare Worker riêng)',relayN:'Mặc định dùng relay công cộng miễn phí. Chỉ khi relay công cộng chết, trang mới dùng Worker riêng của bạn, nên gần như không tốn quota Cloudflare.',wSave:'Lưu & kiểm tra',wGuide:'Hướng dẫn tạo Worker',wDel:'Xoá ghép nối',wNone:'Chưa ghép Worker dự phòng.',wOk:'Đã ghép Worker dự phòng: ',wChecking:'Đang kiểm tra Worker…',wGood:'Worker hoạt động tốt, đã lưu ghép nối.',wBad:'Không kết nối được Worker. Kiểm tra địa chỉ và DEVICE_TOKEN.',wUrlBad:'Địa chỉ Worker phải bắt đầu bằng https://',wTokBad:'DEVICE_TOKEN phải dài ít nhất 16 ký tự.',wDeleted:'Đã xoá ghép nối Worker.',relayFail2:'Relay công cộng không đọc được, đang thử Worker riêng…',pairBtn:'Ghép bằng điện thoại (quét QR): gửi link album + Worker',pairTitle:'Ghép bằng điện thoại',pairHint:'Dùng điện thoại quét mã QR này, dán link album và/hoặc địa chỉ Worker + DEVICE_TOKEN, rồi bấm Gửi. Mã chỉ dùng một lần.',pairWait:'Đang chờ điện thoại gửi…',pairConn:'Đang kết nối máy trung gian…',pairFail:'Không kết nối được máy trung gian (có thể do chứng chỉ cũ của iPad). Hãy dán tay như cũ hoặc thử lại.',pairExpired:'Mã QR đã hết hạn. Hãy tạo mã mới.',pairCancel:'Huỷ',pairAccept:'Chấp nhận',pairReject:'Từ chối',pairConfirm:'Điện thoại vừa gửi thông tin ghép nối. Kiểm tra rồi bấm Chấp nhận mới lưu:',pairAlbum:'Album: ',pairWorker:'Worker: ',pairToken:'DEVICE_TOKEN: ',pairNone:'(không gửi)',pairDone:'Đã ghép nối xong.',pairBad:'Thông tin gửi tới không hợp lệ, đã bỏ qua.'},
+en:{credit:'Developed by Terry',play:'▶ Play album',paste:'Paste',del:'Delete',share:'Anyone with this link can view the album.',mode:'Playback mode',modes:['Photos only','Shuffle photos and videos','Videos only'],clock:'Clock & weather',hint:'Photos 30s · Muted clips up to 40s',help:'Help and cache',update:'Check for updates',lockSet:'Slideshow lock: set a PIN',lockNow:'Slideshow lock: lock now / change PIN',loading:'Opening album…',items:'Album items loaded · ',bad:'Please use an album sharing link from G Photo.',fail:'Could not read the album. Check the link/network and retry.',locked:'Slideshow locked\nTap to enter PIN',toastLock:'Locked · tap: next · double-tap: previous · hold: unlock',first:'This is the first photo',pinNew:'Set a PIN (4–8 digits)',pinHint:'If you forget the PIN, enter the current time as HHMM, e.g. 0940.',pinEnter:'Enter PIN to unlock',pinCur:'Enter current PIN',pinWrong:'Wrong PIN.',pinLen:'PIN must be 4–8 digits',pinMatch:'PINs do not match',rec:'Recovery code (shown once, save it): ',forgot:'Forgot PIN: enter recovery code',recWrong:'Wrong recovery code',lockout:'Too many wrong PINs. Try again in ',min:' min',hist:'Previous albums',histEmpty:'No albums yet.',pick:'Pick an album to play it. ✕ removes it from this list.',videoFail:'Could not play video, showing photos.',relayT:'Backup relay (your own Cloudflare Worker)',relayN:'The free public relay is used by default. Your own Worker is only used when the public relay is down, so it uses almost no Cloudflare quota.',wSave:'Save & test',wGuide:'Worker setup guide',wDel:'Remove pairing',wNone:'No backup Worker paired.',wOk:'Backup Worker paired: ',wChecking:'Testing Worker…',wGood:'Worker works; pairing saved.',wBad:'Could not reach the Worker. Check the URL and DEVICE_TOKEN.',wUrlBad:'Worker URL must start with https://',wTokBad:'DEVICE_TOKEN must be at least 16 characters.',wDeleted:'Worker pairing removed.',relayFail2:'Public relay failed, trying your Worker…',pairBtn:'Pair with phone (scan QR): send album link + Worker',pairTitle:'Pair with phone',pairHint:'Scan this QR code with your phone, paste the album link and/or Worker address + DEVICE_TOKEN, then tap Send. One-time code.',pairWait:'Waiting for the phone…',pairConn:'Connecting to relay…',pairFail:'Could not connect to the relay (possibly the iPad old certificates). Paste manually or retry.',pairExpired:'QR code expired. Create a new one.',pairCancel:'Cancel',pairAccept:'Accept',pairReject:'Reject',pairConfirm:'Your phone sent pairing details. Check them, then tap Accept to save:',pairAlbum:'Album: ',pairWorker:'Worker: ',pairToken:'DEVICE_TOKEN: ',pairNone:'(not sent)',pairDone:'Pairing complete.',pairBad:'Received details were invalid and ignored.'}};
 function t(k){return T[vi?'vi':'en'][k]}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -196,7 +208,7 @@ function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backSta
 function startTimer(){if(timer)clearInterval(timer);timer=setInterval(function(){
 if(document.hidden)return;nextPhoto();
 if(new Date().getTime()-albumAt>3600000&&store('gf_album'))loadAlbum()},30000)}
-function hidePanels(){$('setup').className='panel hidden';$('pinPanel').className='panel hidden';$('help').className='panel hidden'}
+function hidePanels(){$('setup').className='panel hidden';$('pinPanel').className='panel hidden';$('help').className='panel hidden';$('pairPanel').className='panel hidden'}
 function showSetup(){hidePanels();applyLang();$('setup').className='panel';renderHistory()}
 function hashPin(s,salt){var h=5381,i,r,str=salt+':'+s;for(r=0;r<4000;r++)for(i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)}
 function newSalt(){return String(Math.floor(Math.random()*1e9))}
@@ -225,7 +237,7 @@ $('helpBtn').innerHTML=esc(t('help'));$('updateLink').innerHTML=esc(t('update'))
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
 $('workerSave').innerHTML=esc(t('wSave'));$('workerGuide').innerHTML=esc(t('wGuide'));
-$('workerDel').innerHTML=esc(t('wDel'));renderRelayState();
+$('workerDel').innerHTML=esc(t('wDel'));$('pairBtn').innerHTML=esc(t('pairBtn'));renderRelayState();
 var names=document.getElementsByClassName('modeName'),i;
 for(i=0;i<names.length;i++)names[i].innerHTML=esc(t('modes')[i]);
 var modes=document.getElementsByClassName('mode');
@@ -309,6 +321,60 @@ else $('relayState').innerHTML=esc(t('wBad'))},
 function(){$('relayState').innerHTML=esc(t('wBad'))},15000,{'X-GFrame-Token':tk})};
 $('workerDel').onclick=function(){store('gf_worker_url',null);store('gf_worker_token',null);
 $('workerUrl').value='';$('workerToken').value='';renderRelayState();toast(t('wDeleted'))};
+
+/* Reverse QR pairing: iPad shows QR, phone sends album/Worker encrypted
+   via public MQTT relay; confirm screen before saving. See PAIRING-QR.md */
+var pairClient=null,pairTimer=null,pairData=null,pairSession='',pairSecret='',pairExp=0,pairGot=false;
+function pairStop(clearRetained){if(pairTimer)clearInterval(pairTimer);pairTimer=null;
+if(pairClient){if(clearRetained)pairClient.publish('',true);
+var c=pairClient;pairClient=null;setTimeout(function(){c.close()},400)}}
+function pairShowQr(){$('pairQrView').className='';$('pairConfirmView').className='hidden';
+$('pairTitle').innerHTML=esc(t('pairTitle'));$('pairHint').innerHTML=esc(t('pairHint'));
+$('pairCancel').innerHTML=esc(t('pairCancel'));hidePanels();$('pairPanel').className='panel'}
+function pairTryBroker(idx){if(idx>=GFPair.BROKERS.length){
+$('pairState').innerHTML=esc(t('pairFail'));$('pairCount').innerHTML='';return}
+$('pairState').innerHTML=esc(t('pairConn'));
+var topic='gframe/pair/'+pairSession;
+pairClient=GFPair.mqttConnect(GFPair.BROKERS[idx],topic,function(m){
+if(pairGot||new Date().getTime()>pairExp)return;
+var obj=GFPair.unseal(m,pairSecret);
+if(!obj||obj.type!=='pair'||obj.sessionId!==pairSession||!obj.exp||obj.exp<new Date().getTime())return;
+var album=String(obj.album||''),wu=String(obj.workerUrl||'').replace(/\/+$/,''),tk=String(obj.token||'');
+if((album&&!validAlbum(album))||((wu||tk)&&(!/^https:\/\//.test(wu)||tk.length<16))||(!album&&!wu)){
+$('pairState').innerHTML=esc(t('pairBad'));return}
+pairGot=true;pairData={album:album,workerUrl:wu,token:tk};
+if(pairClient)pairClient.publish(GFPair.seal({type:'ack',sessionId:pairSession},pairSecret),false);
+if(pairTimer)clearInterval(pairTimer);
+$('pairQrView').className='hidden';$('pairConfirmView').className='';
+$('pairAccept').innerHTML=esc(t('pairAccept'));$('pairReject').innerHTML=esc(t('pairReject'));
+$('pairDetail').innerHTML=esc(t('pairConfirm'))+'<br><b>'+esc(t('pairAlbum'))+'</b>'+
+esc(album||t('pairNone'))+'<br><b>'+esc(t('pairWorker'))+'</b>'+esc(wu||t('pairNone'))+
+'<br><b>'+esc(t('pairToken'))+'</b>'+esc(tk?'••••'+tk.slice(-4):t('pairNone'))},
+function(api){var base=location.href.split('#')[0].split('?')[0];
+base=base.replace(/index\.html$/,'');
+var url=base+'pair.html#s='+pairSession+'.'+pairSecret+'.'+idx;
+if(!GFPair.drawQr($('qrCanvas'),url)){$('pairState').innerHTML=esc(t('pairFail'));return}
+$('pairState').innerHTML=esc(t('pairWait'));
+pairTimer=setInterval(function(){var left=Math.ceil((pairExp-new Date().getTime())/1000);
+if(left<=0){pairStop(true);$('pairCount').innerHTML='';
+$('pairState').innerHTML=esc(t('pairExpired'));return}
+$('pairCount').innerHTML=Math.floor(left/60)+':'+pad(left%60)},500)},
+function(){if(!pairGot&&pairClient){pairClient=null;pairTryBroker(idx+1)}})}
+$('pairBtn').onclick=function(){if(typeof GFPair==='undefined'){toast(t('pairFail'));return}
+pairStop(false);pairData=null;pairGot=false;
+pairSession=GFPair.hex(GFPair.rand(8));pairSecret=GFPair.hex(GFPair.rand(16));
+pairExp=new Date().getTime()+300000;pairShowQr();$('pairCount').innerHTML='5:00';
+pairTryBroker(0)};
+$('pairCancel').onclick=function(){pairStop(true);showSetup()};
+$('pairReject').onclick=function(){pairStop(true);pairData=null;showSetup()};
+$('pairAccept').onclick=function(){if(!pairData)return;
+var d=pairData;pairData=null;pairStop(true);
+if(d.workerUrl){store('gf_worker_url',d.workerUrl);store('gf_worker_token',d.token);
+store('gf_public_dead','0');$('workerUrl').value=d.workerUrl;$('workerToken').value=d.token}
+if(d.album)$('album').value=d.album;
+renderRelayState();toast(t('pairDone'));
+if(d.album){hidePanels();loadAlbum()}else showSetup()};
+
 $('helpBtn').onclick=function(){hidePanels();$('helpTitle').innerHTML=esc(t('help'));
 $('helpBody').innerHTML=vi?
 '<p>Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp, chạm đúp hoặc vuốt phải để quay lại. Khi đã khóa: chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, vuốt bị bỏ qua, vào cài đặt cần PIN. Quên PIN: dùng mã khôi phục.</p><p>Khóa nút Home: Cài đặt → Cài đặt chung → Trợ năng → Truy cập được hướng dẫn (Guided Access), bật và đặt mật mã; mở trang này, bấm Home 3 lần → Bắt đầu. Thoát: bấm Home 3 lần, nhập mật mã.</p><p>Thêm vào Màn hình chính để chạy toàn màn hình. Đặt Tự động khóa màn hình = Không bao giờ để trình chiếu liên tục.</p><p class="small">Album mặc định đọc qua relay CORS công cộng miễn phí; nếu relay chết sẽ tự chuyển sang Cloudflare Worker riêng đã ghép (nếu có). Ảnh tải trực tiếp từ Google. Chỉ dùng link sẵn sàng chia sẻ.</p>':
