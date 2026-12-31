@@ -1,4 +1,4 @@
-# GFrame Relay Worker (dự phòng cho GFrame Web iPad)
+# GFrame Relay Worker (dự phòng cho GFrame Web)
 
 `worker.js` là Cloudflare Worker miễn phí đọc trang album Google Photos chia sẻ và trả HTML kèm CORS cho GFrame Web. Trang GFrame mặc định dùng relay công cộng; Worker này chỉ chạy khi relay công cộng chết.
 

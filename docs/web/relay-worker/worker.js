@@ -1,4 +1,4 @@
-// GFrame Web (iPad) — album relay riêng trên Cloudflare Worker (miễn phí).
+// GFrame Web — album relay riêng trên Cloudflare Worker (miễn phí).
 // Chỉ đọc trang album Google Photos chia sẻ và trả HTML kèm CORS cho trang GFrame.
 // Mặc định trang GFrame dùng relay công cộng; Worker này chỉ là dự phòng khi relay
 // công cộng chết, nên quota gần như không tốn.
