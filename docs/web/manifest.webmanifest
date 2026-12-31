@@ -1,1 +1,31 @@
-{"background_color":"#000000","description":"Khung ảnh Google Photos chạy trên trình duyệt / Google Photos frame in the browser","display":"fullscreen","display_override":["fullscreen","standalone","minimal-ui"],"icons":[{"purpose":"any","sizes":"192x192","src":"icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icons/icon-maskable-512.png","type":"image/png"}],"lang":"vi","name":"GWeb Memories","orientation":"any","scope":".","short_name":"GWeb","start_url":".","theme_color":"#000000"}
+{
+  "background_color": "#000000",
+  "description": "Khung ảnh Google Photos chạy trên trình duyệt / Google Photos frame in the browser",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone",
+    "minimal-ui"
+  ],
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "vi",
+  "name": "GWeb Memories",
+  "orientation": "any",
+  "scope": ".",
+  "short_name": "GWeb",
+  "start_url": ".",
+  "theme_color": "#000000"
+}

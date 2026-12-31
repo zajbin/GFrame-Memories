@@ -1,7 +1,7 @@
 /* GWeb Memories service worker.
    Only the app shell is cached so modern browsers can install GWeb as an app.
    Album HTML, relay responses and Google Photos images are never cached here. */
-var CACHE = 'gweb-shell-v1';
+var CACHE = 'gweb-shell-v2';
 var SHELL = [
   './',
   './index.html',
@@ -10,7 +10,6 @@ var SHELL = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
   './icons/icon-180.png',
   './icons/icon-152.png',
   './icons/icon-120.png'

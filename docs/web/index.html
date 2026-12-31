@@ -45,7 +45,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #capPlace{color:#7ff3ff;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
 #lockMsg{position:absolute;left:0;right:0;top:42%;text-align:center;z-index:6;font-size:24px;text-shadow:0 2px 10px #000;display:none;pointer-events:none}
-.panel{position:absolute;left:0;right:0;top:50%;width:640px;max-width:94%;max-height:94%;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 auto;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:rgba(16,20,27,.97);border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20}
+.panel{position:fixed;left:50%;top:12px;bottom:12px;width:640px;max-width:calc(100% - 24px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;margin:0;-webkit-transform:translateX(-50%) translateZ(0);transform:translateX(-50%) translateZ(0);background:rgba(16,20,27,.97);background-clip:padding-box;border:1px solid #30363a;border-radius:18px;padding:22px 24px;box-sizing:border-box;z-index:20;scrollbar-width:thin;scrollbar-color:#3a4656 transparent}
+.panel::-webkit-scrollbar{width:8px}
+.panel::-webkit-scrollbar-track{background:transparent;margin:18px 0}
+.panel::-webkit-scrollbar-thumb{background:#3a4656;border-radius:8px}
 
 .brand{text-align:center;padding:0 168px}
 #closeSetup,#langVi,#langEn{position:absolute;top:12px;margin:0;width:46px;height:46px;padding:0;line-height:1;border-radius:12px;background:#1c2530;color:#fff;z-index:2}
@@ -62,8 +65,9 @@ button{font-size:17px;padding:11px 16px;margin:7px 6px 7px 0;border:1px solid #3
 textarea{width:100%;height:150px;font-size:12px;box-sizing:border-box;border-radius:10px;border:1px solid #445;background:#0d1117;color:#9fd8a8}
 button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff}button.danger{color:#ff9d8a}
 .rowBtns button{vertical-align:top}
-#albumRow{display:table;width:100%;border:1px solid #445;border-radius:10px;background:#0d1117;box-sizing:border-box;border-spacing:6px 5px}
-#album{display:table-cell;width:100%;border:0;background:transparent;padding:8px 4px 8px 8px}
+#albumRow{display:table;table-layout:fixed;width:100%;border:1px solid #445;border-radius:10px;background:#0d1117;box-sizing:border-box;border-spacing:6px 5px}
+#albumCell{display:table-cell;vertical-align:middle}
+#album{width:100%;border:0;background:transparent;padding:8px 4px 8px 8px;box-sizing:border-box;text-overflow:ellipsis}
 #histBtn,#delAlbum,#paste{display:table-cell;width:72px;height:44px;margin:0;padding:0;vertical-align:middle;background:#213539}
 #histBtn{width:56px;font-size:20px}
 #delAlbum{color:#86e4c7}
@@ -97,7 +101,7 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 <div class="brand"><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p></div>
 <p id="loaded" class="small"></p>
 <h2>Album Google Photos</h2>
-<div id="albumRow"><input id="album" type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button><button id="paste" class="cyan">Dán</button></div>
+<div id="albumRow"><div id="albumCell"><input id="album" type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button><button id="paste" class="cyan">Dán</button></div>
 <div id="history" class="hidden"></div>
 <p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
 <h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
