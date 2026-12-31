@@ -16,20 +16,8 @@
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 #stage{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
-.layer{position:absolute;left:-6%;top:-6%;width:112%;height:112%;background-position:center;background-repeat:no-repeat;background-size:cover;opacity:0;-webkit-transition:opacity 1.1s ease;will-change:transform,opacity}
+.layer{position:absolute;left:0;top:0;width:100%;height:100%;background-position:0 0;background-repeat:no-repeat;background-size:cover;opacity:0;will-change:opacity,background-position,background-size}
 .layer.show{opacity:1}
-.layer.pan0{-webkit-animation:pan0 30s ease-in-out forwards}
-.layer.pan1{-webkit-animation:pan1 30s ease-in-out forwards}
-.layer.pan2{-webkit-animation:pan2 30s ease-in-out forwards}
-.layer.pan3{-webkit-animation:pan3 30s ease-in-out forwards}
-.layer.pan4{-webkit-animation:pan4 30s ease-in-out forwards}
-.layer.pan5{-webkit-animation:pan5 30s ease-in-out forwards}
-@-webkit-keyframes pan0{from{-webkit-transform:scale(1.02) translate3d(-2.2%,-1.2%,0)}to{-webkit-transform:scale(1.15) translate3d(1.6%,1%,0)}}
-@-webkit-keyframes pan1{from{-webkit-transform:scale(1.15) translate3d(2%,-1.4%,0)}to{-webkit-transform:scale(1.03) translate3d(-1.6%,1.2%,0)}}
-@-webkit-keyframes pan2{from{-webkit-transform:scale(1.03) translate3d(2.2%,1.4%,0)}to{-webkit-transform:scale(1.16) translate3d(-1.4%,-1.2%,0)}}
-@-webkit-keyframes pan3{from{-webkit-transform:scale(1.16) translate3d(-2%,1.6%,0)}to{-webkit-transform:scale(1.04) translate3d(1.8%,-1%,0)}}
-@-webkit-keyframes pan4{from{-webkit-transform:scale(1.05) translate3d(0,2%,0)}to{-webkit-transform:scale(1.17) translate3d(-1%,-1.8%,0)}}
-@-webkit-keyframes pan5{from{-webkit-transform:scale(1.17) translate3d(1%,-2%,0)}to{-webkit-transform:scale(1.05) translate3d(0,1.8%,0)}}
 #video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none}
 #shade{position:absolute;left:0;right:0;top:0;height:150px;background:-webkit-linear-gradient(top,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:3;pointer-events:none}
 #cluster{position:absolute;right:18px;top:12px;display:table;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%}
@@ -155,7 +143,7 @@ var vi=store('gf_vi')!=='0';
 var photos=[],photoDays=[],bag=[],backStack=[],index=-1,timer=null,lastTap=0,tapTimer=null,pressTimer=null;
 var capXhr=null,capSeq=0,placeCache={},placeDiag='';
 function setPlaceDiag(m){placeDiag=m;var e=document.getElementById('placeDiag');if(e)e.innerHTML=esc((vi?'Địa điểm ảnh: ':'Photo place: ')+m)}
-var weatherAt=0,albumAt=0,front=0,panFlip=-1,mode=parseInt(store('gf_mode')||'0',10);
+var weatherAt=0,albumAt=0,front=0,mode=parseInt(store('gf_mode')||'0',10);
 var locked=store('gf_lock')==='1'&&!!store('gf_pin'),pinAction=null,albumName='',albumUrl='',albumEditing=false;
 var T={
 vi:{credit:'Phát triển bởi Terry',closeSave:'Đóng, lưu và phát',paste:'Dán',del:'Xoá',share:'Ai có liên kết đều có thể xem album này.',mode:'Chế độ phát',modes:['Chỉ hình','Hình và video ngẫu nhiên','Chỉ video'],clock:'Giờ & thời tiết',hint:'Ảnh 30 giây · Video tối đa 40 giây, tắt tiếng',help:'Hướng dẫn và bộ nhớ đệm',clearCache:'🧹 Xoá bộ nhớ đệm (cache)',cacheNote:'Ảnh không lưu bền vững: chỉ tải trước 3 ảnh kế tiếp trong RAM, cache ảnh do trình duyệt tự quản lý. Trang chỉ lưu đệm giao diện (~0,3 MB) + tên địa điểm/thời tiết. Xoá cache giữ nguyên album, cài đặt, PIN và Worker, rồi tải lại trang.',clearConfirm:'Xoá bộ nhớ đệm và tải lại trang? Album, cài đặt, PIN và Worker vẫn giữ nguyên.',clearing:'Đang xoá cache…',cacheCleared:'Đã xoá cache, trang đã tải lại bản mới.',update:'Kiểm tra cập nhật',lockSet:'Khóa trình chiếu: đặt mã PIN',lockNow:'Khóa trình chiếu: khóa ngay / đổi PIN',loading:'Đang mở album…',items:'Đã đọc số mục trong album · ',bad:'Hãy sao chép liên kết chia sẻ album từ G Photo.',fail:'Không đọc được album. Kiểm tra link/mạng rồi thử lại.',locked:'Đã khóa trình chiếu\nChạm để nhập PIN',toastLock:'Đã khóa · chạm: ảnh sau · chạm đúp: ảnh trước · nhấn giữ: mở khóa',first:'Đây là ảnh đầu tiên',pinNew:'Đặt mã PIN (4–8 số)',pinHint:'Nếu quên PIN, nhập giờ hiện tại dạng HHMM, ví dụ 0940.',pinEnter:'Nhập PIN để mở khóa',pinCur:'Nhập PIN hiện tại',pinWrong:'Sai mã PIN.',pinLen:'PIN phải gồm 4–8 số',pinMatch:'Hai lần nhập PIN không khớp',rec:'Mã khôi phục (chỉ hiện một lần, hãy lưu lại): ',forgot:'Quên PIN: nhập mã khôi phục',recWrong:'Sai mã khôi phục',lockout:'Sai PIN quá nhiều lần. Thử lại sau ',min:' phút',hist:'Album đã dùng',histEmpty:'Chưa có album nào.',pick:'Chọn album rồi bấm ✕ ở góc trên bên phải để lưu và phát. ✕ cạnh album xoá khỏi danh sách này.',videoFail:'Chưa phát được video, chuyển sang ảnh.',relayT:'Relay dự phòng (Cloudflare Worker riêng)',relayN:'Mặc định dùng relay công cộng miễn phí. Chỉ khi relay công cộng chết, trang mới dùng Worker riêng của bạn, nên gần như không tốn quota Cloudflare.',wSave:'Lưu & kiểm tra',wGuide:'Hướng dẫn tạo Worker',wDel:'Xoá ghép nối',wNone:'Chưa ghép Worker dự phòng.',wOk:'Đã ghép Worker dự phòng: ',wChecking:'Đang kiểm tra Worker…',wGood:'Worker hoạt động tốt, đã lưu ghép nối.',wNoSecret:'⚠ Worker chưa đặt secret DEVICE_TOKEN trong Cloudflare (Settings → Variables and Secrets) — ai biết địa chỉ cũng dùng được Worker. Hãy đặt secret trùng token đã nhập rồi Lưu & kiểm tra lại.',wBad:'Không kết nối được Worker. Kiểm tra địa chỉ và DEVICE_TOKEN.',wUrlBad:'Địa chỉ Worker phải bắt đầu bằng https://',wTokBad:'DEVICE_TOKEN phải dài ít nhất 16 ký tự.',wDeleted:'Đã xoá ghép nối Worker.',relayFail2:'Relay công cộng không đọc được, đang thử Worker riêng…',wakeOn:'Giữ màn hình sáng: đang bật (Wake Lock).',wakeOff:'Giữ màn hình sáng: máy/trình duyệt này không hỗ trợ Wake Lock — đặt Tự động khóa = Không bao giờ.',menu:'Cài đặt',install:'⬇ Cài GWeb như ứng dụng',installed:'Đã chạy như ứng dụng (không hiện thanh địa chỉ).',installGuide:'Cài GWeb như ứng dụng',fsFail:'Trình duyệt này không cho trang tự phóng toàn màn hình. Hãy thêm vào Màn hình chính rồi mở từ biểu tượng GWeb.',pairBtn:'Ghép bằng điện thoại (quét QR): gửi link album + Worker',pairTitle:'Ghép bằng điện thoại',pairHint:'Dùng điện thoại quét mã QR này, dán link album và/hoặc địa chỉ Worker + DEVICE_TOKEN, rồi bấm Gửi. Mã chỉ dùng một lần.',pairWait:'Đang chờ điện thoại gửi…',pairConn:'Đang kết nối máy trung gian…',pairFail:'Không kết nối được máy trung gian (có thể do chứng chỉ cũ của thiết bị/trình duyệt). Hãy dán tay như cũ hoặc thử lại.',pairExpired:'Mã QR đã hết hạn. Hãy tạo mã mới.',pairCancel:'Huỷ',pairAccept:'Chấp nhận',pairReject:'Từ chối',pairConfirm:'Điện thoại vừa gửi thông tin ghép nối. Kiểm tra rồi bấm Chấp nhận mới lưu:',pairAlbum:'Album: ',pairWorker:'Worker: ',pairToken:'DEVICE_TOKEN: ',pairNone:'(không gửi)',pairDone:'Đã ghép nối xong.',pairBad:'Thông tin gửi tới không hợp lệ, đã bỏ qua.'},
@@ -383,14 +371,92 @@ if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)back
 index=i;updateCaption(i);
 if(mode===2||(mode===1&&backStack.length>=10&&index%11===10)){tryVideo(i);return}
 showPhoto(i)}
+
+/* Pan/Zoom ported 1:1 from GFrame Android / GFrameTV Pan.java:
+   cover-crop pan on one axis, 1.5s hold, travel forth then back by
+   29s (21s when a face box is known), ramp=.08 easing, random reverse.
+   Face zoom (when the browser FaceDetector finds faces): from 21.5s,
+   6.5s smoothstep crop onto the face-group box, same ratio/clamp math.
+   Crossfade 1100ms cosine, old layer keeps its own pan age/reverse. */
+var panState=[null,null],panRaf=0;
+function panCrop(st,age,w,h){
+ var bw=st.bw,bh=st.bh,faces=!!st.box;
+ var travel=Math.min(age-1500,(faces?21000:29000)-age);
+ var u=Math.max(0,Math.min(1,travel/(faces?9500:13500))),ramp=.08;
+ var q=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)*(1-u)/(2*ramp):u-ramp/2;
+ q/=1-ramp;if(st.reverse)q=1-q;
+ var left,top,width,height;
+ if(bw*h>bh*w){height=bh;width=bh*w/h;top=0;left=(bw-width)*q}
+ else{width=bw;height=bw*h/w;left=0;top=(bh-height)*q}
+ if(faces&&age>21500){
+  var box=st.box,fw=box[2]-box[0],fh=box[3]-box[1];
+  var zoom=(fw>0&&fh>0)?Math.min(width/fw,height/fh):1;
+  if(zoom>1.01){
+   var k=Math.min(1,(age-21500)/6500),mix=k*k*(3-2*k);
+   var zw=width/zoom,zh=height/zoom;
+   var tx=zw>=bw?(bw-zw)/2:Math.max(0,Math.min(bw-zw,(box[0]+box[2])/2-zw/2));
+   var ty=zh>=bh?(bh-zh)/2:Math.max(0,Math.min(bh-zh,(box[1]+box[3])/2-zh/2));
+   left+=(tx-left)*mix;top+=(ty-top)*mix;
+   width+=(zw-width)*mix;height+=(zh-height)*mix;
+  }
+ }
+ return[left,top,width,height];
+}
+function panCanZoom(st,w,h){
+ if(!st.box)return false;
+ var scale=Math.min(st.bw/w,st.bh/h),box=st.box;
+ var fw=box[2]-box[0],fh=box[3]-box[1];
+ return fw>0&&fh>0&&Math.min(scale*w/fw,scale*h/fh)>1.01;
+}
+function panDraw(){
+ panRaf=0;
+ var now=new Date().getTime(),w=window.innerWidth||1024,h=window.innerHeight||768;
+ var layers=[$('layerA'),$('layerB')],active=false,i;
+ for(i=0;i<2;i++){
+  var st=panState[i];if(!st)continue;
+  var age=now-st.start,el=layers[i];
+  if(st.old&&now-st.oldSince>=1100){panState[i]=null;el.className='layer';el.style.opacity=0;continue}
+  var crop=panCrop(st,age,w,h),scale=w/crop[2];
+  el.style.backgroundSize=Math.round(st.bw*scale)+'px '+Math.round(st.bh*scale)+'px';
+  el.style.backgroundPosition=Math.round(-crop[0]*scale)+'px '+Math.round(-crop[1]*scale)+'px';
+  if(st.old)el.style.opacity=1;
+  else el.style.opacity=age>=1100?1:(0.5-0.5*Math.cos(Math.PI*age/1100));
+  if(age<(panCanZoom(st,w,h)?28000:29000)||age<1100)active=true;
+ }
+ if(active)panKick();
+}
+function panKick(){
+ if(panRaf)return;
+ if(window.requestAnimationFrame)panRaf=requestAnimationFrame(panDraw);
+ else panRaf=setTimeout(panDraw,33);
+}
+function detectFaces(img,st){
+ try{
+  if(!window.FaceDetector)return;
+  var det=new FaceDetector({maxDetectedFaces:16,fastMode:true});
+  det.detect(img).then(function(found){
+   if(!found||!found.length)return;
+   var l=1e9,t=1e9,r=-1e9,b=-1e9,i;
+   for(i=0;i<found.length;i++){
+    var bb=found[i].boundingBox,d=bb.width/3.3,cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;
+    if(d<5)continue;
+    l=Math.min(l,cx-1.65*d);r=Math.max(r,cx+1.65*d);
+    t=Math.min(t,cy-1.8*d);b=Math.max(b,cy+2.3*d);
+   }
+   if(r>l&&b>t){st.box=[Math.max(0,l),Math.max(0,t),Math.min(st.bw,r),Math.min(st.bh,b)];panKick()}
+  },function(){});
+ }catch(e){}
+}
 function showPhoto(i){var img=new Image(),url=photoUrl(i);
 img.onload=function(){var layers=[$('layerA'),$('layerB')];front=1-front;
 var el=layers[front],old=layers[1-front];
-el.style.backgroundImage='url("'+url+'")';
-var pv;do{pv=Math.floor(Math.random()*6)}while(pv===panFlip);panFlip=pv;
-el.className='layer';void el.offsetWidth;
-el.className='layer show pan'+pv;
-old.className=old.className.replace(' show','');$('video').style.display='none';preload()};
+el.style.backgroundImage='url("'+url+'")';el.style.zIndex=2;old.style.zIndex=1;
+if(panState[1-front]){panState[1-front].old=true;panState[1-front].oldSince=new Date().getTime()}
+var st={bw:img.naturalWidth||1024,bh:img.naturalHeight||768,
+start:new Date().getTime(),reverse:Math.random()<0.5,box:null,old:false};
+panState[front]=st;el.className='layer show';el.style.opacity=0;
+detectFaces(img,st);panKick();
+$('video').style.display='none';preload()};
 img.onerror=function(){setTimeout(nextPhoto,400)};img.src=url}
 function tryVideo(i){var v=$('video');v.src=photos[i]+'=m22';v.style.display='block';
 var p=v.play();if(p&&p.catch)p.catch(function(){toast(t('videoFail'));showPhoto(i)});
@@ -700,7 +766,7 @@ var now=new Date().getTime();
 if(now-lastTap<350){if(tapTimer)clearTimeout(tapTimer);lastTap=0;prevPhoto();startTimer()}
 else{lastTap=now;tapTimer=setTimeout(function(){nextPhoto();startTimer()},360)}},false);
 document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
-window.addEventListener('resize',tickClock,false);
+window.addEventListener('resize',function(){tickClock();panKick()},false);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseWakeLock();else{tickClock();requestWakeLock()}},false);
 document.addEventListener('click',function(){requestWakeLock();enterFullscreen(true)},false);
 document.addEventListener('touchend',function(){requestWakeLock();enterFullscreen(true)},false);
