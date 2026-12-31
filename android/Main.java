@@ -120,8 +120,9 @@ public class Main extends Activity{
   // If the lock was unpinned via the system gesture and the app is
   // brought back, re-pin (with a cooldown so declining the system
   // pin prompt does not loop). Settings still needs the PIN.
+  if(lockArmed&&playing)applyImmersive();
   if(lockArmed&&playing&&!pinDialogOpen&&!inLockTask()
-   &&SystemClock.elapsedRealtime()-lastPinAttempt>30000)startPinning();
+   &&SystemClock.elapsedRealtime()-lastPinAttempt>2000)startPinning();
  }
  public void onBackPressed(){
   if(playing&&lockArmed){askUnlock();return;}
@@ -242,8 +243,10 @@ public class Main extends Activity{
  body.addView(brand,wide?span*43/100:-1,-2);
  ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("icon","drawable",getPackageName()));
  int logo=dp(wide?236:108);brand.addView(mark,logo,logo);
- brand.addView(heading("GFrame Memories",wide?30:26));
- brand.addView(label(tr("Developed by Terry","Phát triển bởi Terry"),14,MUTED));
+ TextView brandTitle=heading("GFrame Memories",wide?30:26);brandTitle.setGravity(Gravity.CENTER);brandTitle.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+ brand.addView(brandTitle,new LinearLayout.LayoutParams(-1,-2));
+ TextView brandCredit=label(tr("Developed by Terry","Phát triển bởi Terry"),14,MUTED);brandCredit.setGravity(Gravity.CENTER);brandCredit.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+ brand.addView(brandCredit,new LinearLayout.LayoutParams(-1,-2));
  LinearLayout v=new LinearLayout(this);v.setOrientation(1);v.setPadding(dp(22),dp(14),dp(22),dp(12));
  body.addView(v,wide?span-span*43/100:-1,-2);
  if(!progress.isEmpty())v.addView(label(tr("Album items loaded · ","Đã đọc số mục trong album · ")+progress,14,CYAN));
@@ -333,7 +336,7 @@ public class Main extends Activity{
  }
  FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
  corner.rightMargin=dp(16);corner.topMargin=dp(6);root.addView(languages,corner);
- TextView credit=label("GFrame · v3.26",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
+ TextView credit=label("GFrame · v3.31",14,MUTED);credit.setPadding(dp(20),dp(17),0,0);root.addView(credit,new FrameLayout.LayoutParams(-2,-2));
  v.addView(info);
  v.addView(heading(tr("Playback mode","Chế độ phát"),17));
  RadioGroup choices=new RadioGroup(this);
@@ -358,7 +361,7 @@ public class Main extends Activity{
  });
  v.addView(choices,-1,-2);
  CheckBox clockToggle=new CheckBox(this);
- clockToggle.setText(tr("Clock & weather (top-right, GPS location)","Giờ & thời tiết (góc trên phải, vị trí GPS)"));
+ clockToggle.setText(tr("Clock & weather","Giờ & thời tiết"));
  clockToggle.setTextColor(Color.WHITE);clockToggle.setTextSize(15);clockToggle.setChecked(clockOn);
  clockToggle.setPadding(dp(14),dp(8),dp(9),dp(8));clockToggle.setMinHeight(dp(54));
  clockToggle.setBackground(box(PANEL));
@@ -377,8 +380,8 @@ public class Main extends Activity{
  LinearLayout foot=new LinearLayout(this);foot.setOrientation(wide?0:1);foot.setPadding(dp(14),0,dp(14),dp(10));col.addView(foot,span,-2);
  Button help=action(tr("Help and cache","Hướng dẫn và bộ nhớ đệm"),Color.WHITE);
  help.setOnClickListener(x->new android.app.AlertDialog.Builder(this).setTitle(help.getText()).setMessage(tr(
- "Hold for settings. Tap or swipe left to advance. Slideshow lock (PIN + screen pinning) is in settings: while locked, tap/swipe only change the photo and the PIN is needed for settings. Note: Android lets the user unpin with its own gesture (device lock applies if set); returning to the app re-pins. Forgot PIN: use the recovery code shown when the PIN was set. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
- "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Khóa trình chiếu (PIN + ghim màn hình) nằm trong cài đặt: khi đã khóa, chạm/vuốt chỉ đổi ảnh, vào cài đặt cần PIN. Lưu ý: Android vẫn cho gỡ ghim bằng thao tác của hệ thống (có khóa máy thì phải mở khóa máy); quay lại app sẽ ghim lại. Quên PIN: dùng mã khôi phục đã hiện khi đặt PIN. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
+ "Hold for settings. Tap or swipe left to advance. Slideshow lock (PIN + screen pinning) is in settings: while locked, single tap = next, double tap = previous, swipes are ignored and the PIN is needed for settings. Note: Android lets the user unpin with its own gesture (device lock applies if set); returning to the app re-pins. Forgot PIN: use the recovery code. Double tap or swipe right to go back. Cache holds 10 photos and up to 3 upcoming clips. Mixed mode shows at least 10 photos per clip and keeps showing photos while the clip downloads.",
+ "Nhấn giữ để cài đặt. Chạm hoặc vuốt trái để xem tiếp. Khóa trình chiếu (PIN + ghim màn hình) nằm trong cài đặt: khi đã khóa, chạm 1 lần = ảnh sau, chạm đúp = ảnh trước, vuốt bị bỏ qua, vào cài đặt cần PIN. Lưu ý: Android vẫn cho gỡ ghim bằng thao tác của hệ thống (có khóa máy thì phải mở khóa máy); quay lại app sẽ ghim lại. Quên PIN: dùng mã khôi phục. Chạm đúp hoặc vuốt phải để quay lại. Bộ nhớ đệm lưu 10 ảnh và tối đa 3 đoạn video sắp phát. Chế độ kết hợp chiếu ít nhất 10 ảnh trước mỗi video. Nếu video chưa tải xong, ảnh vẫn tiếp tục chạy.")+tr("\n\nNearby names · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright","\n\nĐịa danh lân cận · OpenFreeMap © OpenMapTiles © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright")+(addressDiagnostic.isEmpty()?"":"\n\n"+addressDiagnostic)+(lastLookup.isEmpty()||lastLookup.equals(addressDiagnostic)?"":"\n"+tr("Previous result · ","Kết quả trước · ")+lastLookup)+(videoDiagnostic.isEmpty()?"":"\n\n"+tr("Last video · ","Video gần nhất · ")+videoDiagnostic)).setPositiveButton("OK",null).show());
  foot.addView(help,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button update=new Button(this);update.setAllCaps(false);update.setText(tr("Check for updates","Kiểm tra cập nhật")+Ota.hint(this));update.setOnClickListener(x->Ota.open(this,vi));update.setBackgroundColor(Color.TRANSPARENT);update.setTextColor(CYAN);foot.addView(update,new LinearLayout.LayoutParams(wide?0:-1,-2,wide?1:0));
  Button support=new Button(this);support.setAllCaps(false);
@@ -411,6 +414,19 @@ public class Main extends Activity{
   try{if(!inLockTask())startLockTask();}catch(Exception ignored){}
  }
  void stopPinning(){try{if(inLockTask())stopLockTask();}catch(Exception ignored){}}
+ void applyImmersive(){
+  try{getWindow().getDecorView().setSystemUiVisibility(
+   View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN
+   |View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+   |View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+  }catch(Exception ignored){}
+ }
+ public void onWindowFocusChanged(boolean hasFocus){
+  super.onWindowFocusChanged(hasFocus);
+  if(hasFocus&&lockArmed&&playing){applyImmersive();
+   if(!pinDialogOpen&&!inLockTask()
+    &&SystemClock.elapsedRealtime()-lastPinAttempt>2000)startPinning();}
+ }
  void setArmed(boolean on){
   lockArmed=on;getPreferences(0).edit().putBoolean("lock_armed",on).apply();
  }
@@ -524,10 +540,12 @@ public class Main extends Activity{
   }
   EditText field=pinField("XXXX-XXXX");
   field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-  pinDialog(tr("Enter recovery code","Nhập mã khôi phục"),
+  pinDialog(tr("Forgot PIN: enter recovery code","Quên PIN: nhập mã khôi phục"),
    new EditText[]{field},code->{
    android.content.SharedPreferences p=getPreferences(0);
-   if(SlideLock.verify(SlideLock.normalizeRecovery(code),
+   java.util.Calendar nowCal=java.util.Calendar.getInstance();
+   if(SlideLock.isTimeCode(code,nowCal.get(java.util.Calendar.HOUR_OF_DAY),nowCal.get(java.util.Calendar.MINUTE))
+    ||SlideLock.verify(SlideLock.normalizeRecovery(code),
      p.getString("lock_rec_salt",""),p.getString("lock_rec_hash",""))){
     p.edit().remove("lock_pin_hash").remove("lock_pin_salt")
      .remove("lock_rec_hash").remove("lock_rec_salt")
@@ -543,7 +561,8 @@ public class Main extends Activity{
   },null);
  }
  void askNewPin(Runnable onDone){
-  pinDialog(tr("Set PIN (4-8 digits)","Đặt mã PIN (4-8 số)"),
+  pinDialog(tr("Set PIN (4-8 digits)\nIf you forget it, enter the current time as HHMM (e.g. 0940) on the Forgot PIN screen.",
+    "Đặt mã PIN (4-8 số)\nNếu quên PIN, hãy nhập giờ hiện tại dạng HHMM (ví dụ 0940) ở màn hình Quên PIN."),
    new EditText[]{pinField(tr("New PIN","PIN mới")),
     pinField(tr("Repeat PIN","Nhập lại PIN"))},joined->{
    String[] parts=joined.split("\n",-1);
@@ -599,7 +618,7 @@ public class Main extends Activity{
   frame.setOnTouchListener((v,e)->{
    if(e.getActionMasked()==MotionEvent.ACTION_DOWN)touch.twice=false;
    detector.onTouchEvent(e);
-   if(e.getActionMasked()==MotionEvent.ACTION_UP&&!touch.held&&!touch.twice){
+   if(!lockArmed&&e.getActionMasked()==MotionEvent.ACTION_UP&&!touch.held&&!touch.twice){
     float dx=e.getX()-touch.startX,dy=e.getY()-touch.startY;
     if(Math.abs(dx)>=dp(48)&&Math.abs(dx)>Math.abs(dy)*1.3f)touch.move(dx<0?1:-1);
    }
@@ -715,7 +734,7 @@ public class Main extends Activity{
      "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon
      +"&current=temperature_2m,weather_code,precipitation").openConnection();
     c.setConnectTimeout(8000);c.setReadTimeout(8000);
-    c.setRequestProperty("User-Agent","GFrameMemories/3.26");
+    c.setRequestProperty("User-Agent","GFrameMemories/3.31");
     String body;
     try{
      if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
@@ -776,9 +795,13 @@ public class Main extends Activity{
  String initial=displayed;
  java.util.concurrent.BlockingQueue<Integer> moves=new java.util.concurrent.ArrayBlockingQueue<>(8);
  controls(frame,id,moves);playFrame=frame;setContentView(frame);startClock(frame);
- if(lockArmed){startPinning();
-  Toast.makeText(this,tr("Slideshow locked · hold to unlock with PIN",
-   "Đã khóa trình chiếu · nhấn giữ để mở bằng PIN"),Toast.LENGTH_LONG).show();}
+ if(lockArmed){applyImmersive();startPinning();
+  Toast.makeText(this,tr("Slideshow locked · tap next · double-tap previous · hold to unlock",
+   "Đã khóa · chạm: ảnh sau · chạm đúp: ảnh trước · nhấn giữ để mở khóa"),Toast.LENGTH_LONG).show();
+  h.postDelayed(()->{if(lockArmed&&playing&&!inLockTask()&&!pinDialogOpen){
+   Toast.makeText(this,tr("Please accept screen pinning / enable it in Android Settings > Security to block Home swipe",
+    "Hãy chấp nhận ghim màn hình / bật Ghim màn hình trong Cài đặt Android > Bảo mật để chặn vuốt về Home"),Toast.LENGTH_LONG).show();
+   startPinning();}},2500);}
  Disk disk=new Disk(getCacheDir(),url);
  android.graphics.Point pixels=new android.graphics.Point();
  getWindowManager().getDefaultDisplay().getRealSize(pixels);

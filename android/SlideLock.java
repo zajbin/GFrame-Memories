@@ -46,6 +46,16 @@ final class SlideLock{
   if(code==null)return "";
   return code.replaceAll("[^0-9]","");
  }
+ // Forgot-PIN fallback requested by Terry: current local time HHMM,
+ // accepting one minute either side for typing across a minute edge.
+ static boolean isTimeCode(String code,int hour,int minute){
+  if(code==null)return false;String c=code.replaceAll("[^0-9]","");
+  if(c.length()!=4)return false;
+  int cur=hour*60+minute;
+  for(int d=-1;d<=1;d++){int t=(cur+d+1440)%1440;
+   if(c.equals(String.format("%02d%02d",t/60,t%60)))return true;}
+  return false;
+ }
  static long lockoutRemaining(long lockUntil,long now){
   return Math.max(0,lockUntil-now);
  }

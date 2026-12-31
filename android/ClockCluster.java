@@ -4,6 +4,7 @@ import android.graphics.*;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.text.TextUtils;
 import android.widget.*;
 import java.util.*;
 
@@ -39,10 +40,16 @@ final class ClockCluster extends LinearLayout{
  ClockCluster(Context c){
   super(c);setOrientation(0);setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
   setFocusable(false);
-  int blockH=sp(42); // time block height; the two left lines split it
+  int screenW=getResources().getDisplayMetrics().widthPixels;
+  int screenDp=Math.round(screenW/getResources().getDisplayMetrics().density);
+  // Auto-scale by available width: portrait phones/tablets shrink,
+  // landscape tablets grow slightly; time itself is never ellipsized.
+  float scale=screenDp<600?0.80f:(screenDp>1000?1.15f:1.0f);
+  float lineSp=LINE_SP*scale,timeSp=TIME_SP*scale;
+  int blockH=sp(42*scale); // time block height; the two left lines split it
   LinearLayout left=new LinearLayout(c);left.setOrientation(1);
   left.setFocusable(false);
-  date=label("",LINE_SP,CYAN);date.setIncludeFontPadding(false);
+  date=label("",lineSp,CYAN);date.setIncludeFontPadding(false);
   date.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
   date.setShadowLayer(sp(4),0,sp(1),0xdd000000);
   left.addView(date,new LayoutParams(-1,0,1f));
@@ -50,25 +57,31 @@ final class ClockCluster extends LinearLayout{
   weatherRow.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
   weatherRow.setFocusable(false);
   icon=new WeatherIcon(c);
-  LayoutParams ip=new LayoutParams(sp(17),sp(17));
+  LayoutParams ip=new LayoutParams(sp(17*scale),sp(17*scale));
   ip.rightMargin=sp(4);
   weatherRow.addView(icon,ip);
-  weather=label("",LINE_SP,LIME);weather.setIncludeFontPadding(false);
+  weather=label("",lineSp,LIME);weather.setIncludeFontPadding(false);
   weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
   weather.setShadowLayer(sp(4),0,sp(1),0xdd000000);
   weatherRow.addView(weather);
   left.addView(weatherRow,new LayoutParams(-1,0,1f));
-  addView(left,new LayoutParams(-2,blockH));
-  time=label("",TIME_SP,Color.WHITE);time.setTypeface(Typeface.DEFAULT_BOLD);
+  LayoutParams lp=new LayoutParams(0,blockH,1f);addView(left,lp);
+  time=label("",timeSp,Color.WHITE);time.setTypeface(Typeface.DEFAULT_BOLD);
   time.setIncludeFontPadding(false);
   time.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-  time.setPadding(sp(10),0,0,0);
+  time.setPadding(sp(10),0,0,0);time.setEllipsize(null);time.setMinWidth(sp(104*scale));
   time.setShadowLayer(sp(4),0,sp(1),0xdd000000);
   addView(time,new LayoutParams(-2,blockH));
  }
- TextView label(String s,int size,int color){
+ protected void onMeasure(int wSpec,int hSpec){
+  int maxW=getResources().getDisplayMetrics().widthPixels-sp(40);
+  int capped=MeasureSpec.makeMeasureSpec(Math.max(sp(180),maxW),MeasureSpec.AT_MOST);
+  super.onMeasure(capped,hSpec);
+ }
+ TextView label(String s,float size,int color){
   TextView t=new TextView(getContext());t.setText(s);t.setTextSize(size);
   t.setTextColor(color);t.setPadding(0,0,0,0);t.setSingleLine(true);
+  t.setEllipsize(TextUtils.TruncateAt.END);
   return t;
  }
  void update(boolean vi,String weatherText,int weatherCode){

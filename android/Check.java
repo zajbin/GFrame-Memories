@@ -36,6 +36,7 @@ class Check{
  ok(rec.matches("[0-9]{4}-[0-9]{4}"));
  ok(SlideLock.normalizeRecovery(rec).length()==8);
  ok(SlideLock.lockoutRemaining(10000,4000)==6000);
+  ok(SlideLock.isTimeCode("0940",9,40));ok(SlideLock.isTimeCode("0939",9,40));ok(!SlideLock.isTimeCode("0942",9,40));ok(SlideLock.isTimeCode("0000",23,59));
  ok(SlideLock.lockoutRemaining(4000,10000)==0);
  System.out.println("PASS: eviction, duplicate, restart, 300 offline picks, dates, album switch, forget, stale writes");
  }}
