@@ -457,7 +457,7 @@ function photoUrl(i){var w=Math.round((window.innerWidth||1024)*((window.deviceP
 function show(i,push){if(!photos.length)return;
 if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
 index=i;updateCaption(i);
-if(mode===2||(mode===1&&backStack.length>=10&&index%11===10)){tryVideo(i);return}
+window.showCount=(window.showCount||0)+1;if(mode===2||(mode===1&&window.showCount>10&&window.showCount%11===0)){tryVideo(i);return}
 showPhoto(i)}
 
 /* Pan/Zoom ported 1:1 from GFrame Android / GFrameTV Pan.java:
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v75';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v76';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
