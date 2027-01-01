@@ -545,22 +545,30 @@ var knownVideo={},videoPre=[];
 function preloadVideos(){for(var n=1;n<=2&&n<=bag.length;n++){
 var idx=bag[bag.length-n];if(knownVideo[idx]===false)continue;
 var pv=document.createElement('video');pv.muted=true;pv.preload='auto';
-pv.src=photos[idx]+videoFmt();try{pv.load()}catch(e){}
+pv.src=videoSrcs(idx)[0];try{pv.load()}catch(e){}
 videoPre.push(pv);if(videoPre.length>4)videoPre.shift()}}
 function videoFmt(){return (window.innerWidth||1024)>1400?'=m22':'=m18'}
-function tryVideo(i){var v=$('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.poster=photoUrl(i);v.src=photos[i]+videoFmt();v.style.display='block';try{v.load()}catch(e){}
-var done=false;
+function videoSrcs(i){var wc=workerCfg(),fmt=videoFmt(),alt=fmt==='=m18'?'=m22':'=m18',out=[];
+function add(u){if(out.indexOf(u)<0)out.push(u)}
+function proxy(f){return wc.url+'/video?url='+encodeURIComponent(photos[i]+f)+'&token='+encodeURIComponent(wc.token)}
+if(wc){add(proxy(fmt));add(photos[i]+fmt);add(proxy(alt));add(photos[i]+alt)}
+else{add(photos[i]+fmt);add(photos[i]+alt)}
+return out}
+function tryVideo(i){var v=$('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.poster=photoUrl(i);v.style.display='block';
+var srcs=videoSrcs(i),si=0,done=false,deadline=new Date().getTime()+(mode===2?20000:8000);
+function attempt(){v.src=srcs[si];try{v.load()}catch(e){}
+var p=v.play();if(p&&p.catch)p.catch(function(){if(!v.paused||done)return;fail()})}
 function fail(){if(done)return;
-if(!window['vf'+i]){window['vf'+i]=1;v.src=photos[i]+(videoFmt()==='=m18'?'=m22':'=m18');
-var p2=v.play();if(p2&&p2.catch)p2.catch(function(){});return}
+if(si<srcs.length-1&&new Date().getTime()<deadline){si++;attempt();return}
 done=true;knownVideo[i]=false;v.style.display='none';
+try{store('gf_video_diag','Video '+(v.error?v.error.code:'timeout')+' · '+srcs.length+' đường thử')}catch(e){}
 if(mode===2){window.skipCount=(window.skipCount||0)+1;
 if(window.skipCount>8){window.skipCount=0;showPhoto(i);startTimer();return}
 setTimeout(function(){nextPhoto();startTimer()},1200)}else showPhoto(i)}
-var p=v.play();if(p&&p.catch)p.catch(function(){if(!v.paused)return;fail()});
-v.onerror=function(){toast('Video lỗi '+(v.error?v.error.code:'?'));fail()};
+v.onerror=function(){fail()};
 v.oncanplay=function(){knownVideo[i]=true;window.skipCount=0;done=true};
-setTimeout(function(){if(v.readyState<2)fail()},mode===2?15000:6000)}
+attempt();
+setTimeout(function(){if(v.readyState<2)fail()},mode===2?20000:8000)}
 function preload(){if(window.battHold)return;for(var n=1;n<=10&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
@@ -953,7 +961,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v50';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v51';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}

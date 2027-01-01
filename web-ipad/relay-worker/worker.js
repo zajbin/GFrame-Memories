@@ -13,7 +13,7 @@
 // là thấy chính trang GWeb Memories — Worker lấy trang + file phụ từ GitHub
 // Pages rồi trả lại, không cần token. Nhờ vậy thiết bị cũ (iPad 2/iOS 9) bị
 // chặn mọi request chéo miền vẫn gọi /health, /album... cùng miền được.
-// Trang/file phụ không cần token; /health, /album, /exif, /geocode vẫn bắt
+// Trang/file phụ không cần token; /health, /album, /exif, /geocode, /video vẫn bắt
 // buộc DEVICE_TOKEN như cũ.
 
 const ALLOWED_HOSTS = {
@@ -284,10 +284,45 @@ export default {
       return respond(cb, { ok: true, service: "gframe-relay", tokenSet: auth === true });
     }
     if (url.pathname !== "/album" && url.pathname !== "/exif" && url.pathname !== "/geocode" &&
-        url.pathname !== "/place" && url.pathname !== "/weather") return json({ error: "not_found" }, 404);
+        url.pathname !== "/place" && url.pathname !== "/weather" &&
+        url.pathname !== "/video") return json({ error: "not_found" }, 404);
     if (auth === false) return respond(cb, { ok: false, error: "bad_token" }, 401);
-    if (rateLimited(request)) return respond(cb, { ok: false, error: "rate_limited" }, 429);
+    if (url.pathname !== "/video" && rateLimited(request)) return respond(cb, { ok: false, error: "rate_limited" }, 429);
 
+
+    if (url.pathname === "/video") {
+      // Proxy video Google Photos cho iPad cũ: iOS 9 trả lỗi 4
+      // (MEDIA_ERR_SRC_NOT_SUPPORTED) với response trực tiếp từ lh3.
+      // Qua Worker: ép Content-Type video/mp4, passthrough Range để
+      // Safari tua/đọc từng đoạn được. Token bắt buộc như các route khác
+      // (qua query vì thẻ <video> không gửi header được).
+      let target;
+      try { target = new URL(url.searchParams.get("url") || ""); }
+      catch (e) { return json({ ok: false, error: "bad_url" }, 400); }
+      if (target.protocol !== "https:" ||
+          !/^lh[0-9]+\.googleusercontent\.com$/.test(target.hostname))
+        return json({ ok: false, error: "host_not_allowed" }, 403);
+      const range = request.headers.get("Range");
+      let resp;
+      try {
+        resp = await fetch(target.toString(), {
+          redirect: "follow",
+          headers: Object.assign(
+            { "User-Agent": "Mozilla/5.0 (iPad; CPU OS 9_3_5 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/13G36 Safari/601.1",
+              "Accept-Encoding": "identity" },
+            range ? { "Range": range } : {})
+        });
+      } catch (e) { return json({ ok: false, error: "fetch_failed" }, 502); }
+      if (!resp.ok && resp.status !== 206)
+        return json({ ok: false, error: "upstream_" + resp.status }, 502);
+      const headers = cors({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes" });
+      for (const h of ["Content-Range", "Content-Length", "ETag", "Last-Modified"]) {
+        const val = resp.headers.get(h);
+        if (val) headers[h] = val;
+      }
+      if (auth === null) headers["X-GFrame-Warning"] = "DEVICE_TOKEN not set";
+      return new Response(resp.body, { status: resp.status, headers });
+    }
     if (url.pathname === "/place") {
       const q = (url.searchParams.get("q") || "").slice(0, 80);
       if (q.length < 2) return json({ error: "bad_query" }, 400);
