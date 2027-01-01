@@ -32,6 +32,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #date{color:#7ff3ff}
 #weather{color:#b6ff5e}
 #caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:94%}
+#capOnDay{color:#fff;font-size:62px;font-weight:900;line-height:1.15;white-space:nowrap}
 #capDate{color:#39ff14;-webkit-transition:color .3s;transition:color .3s;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #capPlace{color:#7ff3ff;-webkit-transition:color .3s;transition:color .3s;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
@@ -620,7 +621,7 @@ function tickClock(){var phase=Math.floor(new Date().getTime()/1800000)%2;
 if(window.swapPhase!==phase){window.swapPhase=phase;
 document.body.className=phase?'swap':'';
 var cl=$('cluster'),tm=$('time'),lf=$('clusterLeft');
-if(cl&&tm&&lf){if(phase)cl.appendChild(tm);else cl.appendChild(lf)}}var d=new Date();
+if(cl&&tm&&lf){cl.appendChild(tm)}}var d=new Date();
 var days=vi?['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 $('time').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
 $('date').innerHTML=days[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
@@ -965,7 +966,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v58';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v59';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
