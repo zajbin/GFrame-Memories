@@ -87,6 +87,9 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 #onDay.show{opacity:1;-webkit-animation:onDayPulse 2.4s ease-in-out infinite;animation:onDayPulse 2.4s ease-in-out infinite}
 @-webkit-keyframes onDayPulse{0%,100%{-webkit-transform:scale(1)}50%{-webkit-transform:scale(1.045)}}
 @keyframes onDayPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+body.swap #cluster{right:auto;left:18px;text-align:left}
+body.swap #clusterLeft{text-align:left;padding-right:0;padding-left:12px}
+body.swap #caption{left:auto;right:18px;text-align:right}
 </style></head><body>
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
@@ -571,10 +574,11 @@ var modes=document.getElementsByClassName('mode');
 for(i=0;i<modes.length;i++)modes[i].className='mode'+(i===mode?' on':'');
 $('langVi').className=vi?'on':'';$('langEn').className=vi?'':'on';tickClock()}
 function pad(n){return(n<10?'0':'')+n}
-function tickClock(){var off=[[0,0],[6,4],[-6,4],[6,-2],[-6,-2]][new Date().getHours()%5];
-var tr='translate('+off[0]+'px,'+off[1]+'px)';
-if($('cluster')){$('cluster').style.webkitTransform=tr;$('cluster').style.transform=tr}
-if($('caption')){$('caption').style.webkitTransform=tr;$('caption').style.transform=tr}var d=new Date();
+function tickClock(){var phase=Math.floor(new Date().getTime()/1800000)%2;
+if(window.swapPhase!==phase){window.swapPhase=phase;
+document.body.className=phase?'swap':'';
+var cl=$('cluster'),tm=$('time'),lf=$('clusterLeft');
+if(cl&&tm&&lf){if(phase)cl.appendChild(lf);else cl.appendChild(tm)}}var d=new Date();
 var days=vi?['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 $('time').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
 $('date').innerHTML=days[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
@@ -913,7 +917,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v24';
+var GF_SHELL='gweb-shell-v25';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
