@@ -106,14 +106,14 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div class="panelScroll"><div class="brand"><img src="icons/gweb-192-v3.png" width="128" height="128" alt=""><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p><p id="versionLine" class="small"></p></div>
 <p id="loaded" class="small"></p>
 <h2>Album Google Photos</h2>
-<div id="albumRow"><div id="albumCell"><input id="album" readonly type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button><button id="paste" class="cyan">Dán</button></div>
+<div id="albumRow"><div id="albumCell"><input id="album" readonly type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button></div>
 <div id="history" class="hidden"></div>
 <p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
 <h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
 <p class="small" id="relayNote"></p>
 <input id="workerUrl" readonly type="text" placeholder="https://gframe-relay.ten-cua-ban.workers.dev" autocapitalize="off" autocorrect="off">
 <input id="workerToken" readonly type="password" placeholder="DEVICE_TOKEN" autocapitalize="off" autocorrect="off" style="margin-top:8px">
-<div class="rowBtns"><button id="workerSave" class="cyan"></button><button id="workerGuide"></button><button id="workerDel" class="danger"></button></div>
+<div class="rowBtns"><button id="workerGuide"></button><button id="workerDel" class="danger"></button></div>
 <p class="small" id="relayState"></p>
 <p class="small" id="placeDiag"></p>
 <button id="pairBtn" class="cyan" style="width:100%;text-align:left"></button>
@@ -586,13 +586,13 @@ $('pinForgot').className=action==='enter'?'cyan':'cyan hidden';
 $('pinPanel').className='panel';refreshAppButtons();}
 function openSettings(){if(locked||store('gf_pin'))askPin('enter');else showSetup()}
 function applyLang(){$('credit').innerHTML=esc(t('credit'));$('closeSetup').title=t('closeSave');$('closeSetup').setAttribute('aria-label',t('closeSave'));$('closeSetup').innerHTML=esc(t('closeShort'));
-$('paste').innerHTML=esc(t('paste'));$('delAlbum').innerHTML=esc(t('del'));
+$('delAlbum').innerHTML=esc(t('del'));
 $('shareNote').innerHTML=esc(t('share'));
 $('hint').innerHTML=esc(t('hint'));
 $('helpBtn').innerHTML=esc(t('help'));$('clearCacheBtn').innerHTML=esc(t('clearCache'));$('cacheNote').innerHTML=esc(t('cacheNote'));$('updateLink').innerHTML=esc(t('update'));
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
-$('workerSave').innerHTML=esc(t('wSave'));$('workerGuide').innerHTML=esc(t('wGuide'));
+$('workerGuide').innerHTML=esc(t('wGuide'));
 $('workerDel').innerHTML=esc(t('wDel'));$('pairBtn').innerHTML=esc(t('pairBtn'));renderRelayState();refreshAppButtons();
 var names=document.getElementsByClassName('modeName'),i;
 for(i=0;i<names.length;i++)names[i].innerHTML=esc(t('modes')[i]);
@@ -731,12 +731,9 @@ $('histBtn').onclick=function(){$('history').className=$('history').className===
 $('album').onfocus=function(){if(albumEditing)return;albumEditing=true;$('album').value=albumUrl;$('album').title='';setTimeout(function(){try{$('album').select()}catch(e){}},0)};
 $('album').onblur=function(){if(!albumEditing)return;var url=$('album').value.replace(/^\s+|\s+$/g,'');
 if(!url||validAlbum(url))setAlbumUrl(url,albumTitleFor(url))};
-$('paste').onclick=function(){albumEditing=true;$('album').value=albumUrl;$('album').focus();$('album').select();toast(vi?'Nhấn giữ ô link rồi chọn Dán':'Long-press the link field and choose Paste')};
 $('delAlbum').onclick=function(){store('gf_album',null);setAlbumUrl('','');photos=[];photoDays=[];status('');$('capDate').innerHTML='';$('capPlace').innerHTML=''};
 $('langVi').onclick=function(){vi=true;store('gf_vi','1');applyLang();renderHistory()};
 $('langEn').onclick=function(){vi=false;store('gf_vi','0');applyLang();renderHistory()};
-var modeBtns=document.getElementsByClassName('mode'),mi;
-for(mi=0;mi<modeBtns.length;mi++)modeBtns[mi].onclick=function(){mode=parseInt(this.getAttribute('data-mode'),10);applyLang()};
 $('wxSearch').onclick=searchWxPlace;
 $('wxPlace').onkeydown=function(ev){if(ev.keyCode===13)searchWxPlace()};
 renderWxState();
@@ -770,7 +767,7 @@ $('helpBody').innerHTML=vi?stepsVi:stepsEn;
 $('help').className='panel';refreshAppButtons();
 var ta=$('workerCode');if(ta)ta.onclick=function(){this.select()}}
 $('workerGuide').onclick=relayGuide;
-$('workerSave').onclick=function(){var u=$('workerUrl').value.replace(/^\s+|\s+$/g,'').replace(/\/+$/,'');
+function checkWorker(){var u=$('workerUrl').value.replace(/^\s+|\s+$/g,'').replace(/\/+$/,'');
 var tk=$('workerToken').value.replace(/^\s+|\s+$/g,'');
 if(!/^https:\/\//.test(u)){alert(t('wUrlBad'));return}
 if(tk.length<16){alert(t('wTokBad'));return}
@@ -858,7 +855,7 @@ $('pairAccept').onclick=function(){if(!pairData)return;
 var d=pairData;pairData=null;pairStop(true);
 if(d.workerUrl){store('gf_worker_url',d.workerUrl);store('gf_worker_token',d.token);$('workerUrl').value=d.workerUrl;$('workerToken').value=d.token}
 if(d.album)setAlbumUrl(d.album,'');
-renderRelayState();toast(t('pairDone'));
+renderRelayState();toast(t('pairDone'));if(d.workerUrl)checkWorker();
 if(d.album){hidePanels();loadAlbum()}else showSetup()};
 
 /* Clear cache: app-shell Cache Storage + service worker registration +
@@ -893,7 +890,7 @@ $('helpBody').innerHTML=vi?
 '<p>GWeb Memories runs in the browser of any device with web access: old tablets, iPads/iPhones on old iOS, Android phones/tablets, computers and TVs with a browser. No app install needed — open the link, paste an album link and it plays. On older devices some features (video autoplay, keeping the screen awake, locking the Home button) depend on the device browser/OS.</p><p>Tap the HH:MM clock at the top-right for settings (holding the screen also works; if Clock &amp; weather is off, hold the screen). When done, tap ✕ at the top-right of the menu to save all settings, leave the menu and start the slideshow. Tap for next, double-tap to go back. While locked: single tap = next, double-tap = previous, tap HH:MM or hold to enter the PIN for settings. Forgot PIN: use the recovery code.</p><p>Locking exit from the page (a web page cannot block the Home button itself): on iOS use Guided Access — Settings → General → Accessibility → Guided Access, then triple-click Home → Start. On Android use Screen pinning in security settings. On a computer/TV use the browser full-screen mode.</p><p>The page enters full screen automatically on open/first tap where supported; or install GWeb as an app / Add to Home Screen (Settings → Install GWeb as an app) and open it from the GWeb icon with no address bar. The page requests a Wake Lock to keep the screen awake where supported (Chrome/Android/computers, newer Safari). Old devices such as iOS 9 have no Wake Lock: set Settings → Display & Brightness → Auto-Lock → Never (Android: longest screen timeout / screen saver off) and keep it plugged in.</p><p><b>Old iPad/iOS certificate warning when opening the Worker:</b> install the ISRG Root X1 root certificate once — in Safari open <b>https://letsencrypt.org/certs/isrgrootx1.der</b> → Install the profile → enter the device passcode if asked → Done. Safari then trusts the Worker and stops asking.</p><p><b>Screen always on, never locked:</b> set Auto-Lock to Never (above), keep it plugged in, and open GWeb from the Home Screen icon. To lock it inside GWeb, enable Guided Access and triple-click Home. <b>If the battery dies:</b> iOS does not auto-open apps on startup — the device may power on once charged but stops at the lock screen, so GWeb must be reopened by hand. Keep it plugged in; at night (23:00–05:00) GWeb reduces load automatically (static photo, changes every 300s), while daytime (05:00–23:00) changes every 30s with pan.</p><p class="small">If your own Cloudflare Worker is paired, album HTML is read through it first and the public CORS relay is only a fallback if the Worker fails; otherwise the public relay is used. Photos load directly from Google.</p><p class="small">Cache: photos are not stored permanently — the page only preloads the next 3 photos in RAM (1024–1920px wide by screen), videos stream without preloading, and the browser manages its own image cache within the device quota. The page itself only caches its interface (~0.3 MB on modern browsers, for install/offline shell) plus place names/weather in localStorage. If an old version sticks, use Settings → Clear cache: album, settings, PIN and Worker are kept and the page reloads fresh.</p>';
 $('help').className='panel';refreshAppButtons()};
 $('helpClose').onclick=showSetup;
-$('pinCancel').onclick=function(){hidePanels();if(!photos.length)showSetup()};
+$('pinCancel').onclick=function(){hidePanels()};
 $('pinForgot').onclick=function(){askPin('forgot')};
 var pinTarget='pinEntry';$('pinEntry').onclick=function(){pinTarget='pinEntry'};$('pinEntry2').onclick=function(){pinTarget='pinEntry2'};
 var pk=document.getElementsByClassName('pinKey');for(var pi=0;pi<pk.length;pi++){(function(b){b.onclick=function(){var e=$(pinTarget);if(b.getAttribute('data-k')==='C')e.value='';else if(b.getAttribute('data-k')==='B')e.value=e.value.slice(0,-1);else if(e.value.length<8)e.value+=b.getAttribute('data-k');if(pinTarget==='pinEntry'&&$('pinEntry2').className!=='hidden'&&e.value.length>=4)pinTarget='pinEntry2'}})(pk[pi])}
@@ -951,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v73';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v74';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
