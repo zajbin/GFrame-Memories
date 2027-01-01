@@ -588,7 +588,7 @@ function openSettings(){if(locked||store('gf_pin'))askPin('enter');else showSetu
 function applyLang(){$('credit').innerHTML=esc(t('credit'));$('closeSetup').title=t('closeSave');$('closeSetup').setAttribute('aria-label',t('closeSave'));$('closeSetup').innerHTML=esc(t('closeShort'));
 $('paste').innerHTML=esc(t('paste'));$('delAlbum').innerHTML=esc(t('del'));
 $('shareNote').innerHTML=esc(t('share'));
-$('clockLabel').innerHTML=esc(t('clock'));$('hint').innerHTML=esc(t('hint'));
+$('hint').innerHTML=esc(t('hint'));
 $('helpBtn').innerHTML=esc(t('help'));$('clearCacheBtn').innerHTML=esc(t('clearCache'));$('cacheNote').innerHTML=esc(t('cacheNote'));$('updateLink').innerHTML=esc(t('update'));
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
@@ -949,7 +949,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v69';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v70';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
