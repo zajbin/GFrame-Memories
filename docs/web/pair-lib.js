@@ -234,8 +234,8 @@ setFn(size-11+i%3,Math.floor(i/3),vb);setFn(Math.floor(i/3),size-11+i%3,vb)}}
 return mod}
 function drawQr(canvas,text){var mod=qrModules(text);if(!mod)return false;
 var n=mod.length,quiet=4,scale=Math.max(2,Math.floor(canvas.width/(n+quiet*2)));
-var dim=scale*(n+quiet*2);canvas.height=dim;
-var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,dim);
+var dim=scale*(n+quiet*2);canvas.width=dim;canvas.height=dim;
+var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,dim,dim);
 ctx.fillStyle='#000';
 for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(mod[y][x])
 ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);

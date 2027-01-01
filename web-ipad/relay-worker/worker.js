@@ -132,10 +132,33 @@ export default {
       if (auth === false) return respond(cb, { ok: false, error: "bad_token" }, 401);
       return respond(cb, { ok: true, service: "gframe-relay", tokenSet: auth === true });
     }
-    if (url.pathname !== "/album" && url.pathname !== "/exif" && url.pathname !== "/geocode") return json({ error: "not_found" }, 404);
+    if (url.pathname !== "/album" && url.pathname !== "/exif" && url.pathname !== "/geocode" &&
+        url.pathname !== "/place" && url.pathname !== "/weather") return json({ error: "not_found" }, 404);
     if (auth === false) return respond(cb, { ok: false, error: "bad_token" }, 401);
     if (rateLimited(request)) return respond(cb, { ok: false, error: "rate_limited" }, 429);
 
+    if (url.pathname === "/place") {
+      const q = (url.searchParams.get("q") || "").slice(0, 80);
+      if (q.length < 2) return json({ error: "bad_query" }, 400);
+      const lang = url.searchParams.get("lang") === "en" ? "en" : "vi";
+      try {
+        const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + lang +
+          "&format=json&name=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } });
+        if (!r.ok) return json({ error: "upstream_" + r.status }, 502);
+        return new Response(await r.text(), { status: 200, headers: cors({ "Content-Type": "application/json; charset=utf-8" }) });
+      } catch (e) { return json({ error: "fetch_failed" }, 502); }
+    }
+    if (url.pathname === "/weather") {
+      const lat = parseFloat(url.searchParams.get("lat")), lon = parseFloat(url.searchParams.get("lon"));
+      if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+        return json({ error: "bad_coords" }, 400);
+      try {
+        const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+          "&current=temperature_2m,weather_code,precipitation", { headers: { "Accept": "application/json" } });
+        if (!r.ok) return json({ error: "upstream_" + r.status }, 502);
+        return new Response(await r.text(), { status: 200, headers: cors({ "Content-Type": "application/json; charset=utf-8" }) });
+      } catch (e) { return json({ error: "fetch_failed" }, 502); }
+    }
     if (url.pathname === "/geocode") {
       const lat = parseFloat(url.searchParams.get("lat")), lon = parseFloat(url.searchParams.get("lon"));
       if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
