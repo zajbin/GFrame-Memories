@@ -192,7 +192,7 @@ function acceptPage(state, page) {
     const id = typeof row[0] === "string" ? row[0] : "";
     if (!id || state.ids.has(id) || state.urls.has(u)) continue;
     state.ids.add(id); state.urls.add(u);
-    state.items.push(u);
+    state.items.push(u);let isVid=false;for(let j=9;j<row.length;j++){const f=row[j];if(f&&typeof f==='object'&&Array.isArray(f['76647426'])){isVid=true;break}}state.videos.push(isVid?1:0);
     state.days.push(fmtDay(typeof row[2] === "number" ? row[2] : 0,
                            typeof row[4] === "number" ? row[4] : 0));
     added++;
@@ -242,7 +242,7 @@ async function readAlbum(target) {
   const first = firstPageData(html);
   if (!first) return { html }; // caller falls back to raw HTML (old behaviour)
   const state = { album: first.album, key: first.key, total: first.total,
-                  items: [], days: [], ids: new Set(), urls: new Set(),
+                  items: [], days: [], videos: [], ids: new Set(), urls: new Set(),
                   cursors: new Set(), token: null };
   acceptPage(state, first.page);
   if (!state.items.length) return { html };
@@ -260,7 +260,7 @@ async function readAlbum(target) {
     emptyStreak = added ? 0 : emptyStreak + 1;
     if (emptyStreak >= 2) break;
   }
-  return { name: parseTitle(html), items: state.items, days: state.days,
+  return { name: parseTitle(html), items: state.items, days: state.days, videos: state.videos,
            total: state.total, complete: !state.token };
 }
 
@@ -370,7 +370,7 @@ export default {
       catch (e) { return respond(cb, { ok: false, error: "fetch_failed" }, 502); }
       if (result.items) {
         const out = respond(cb, { ok: true, name: result.name, items: result.items,
-                                  days: result.days, total: result.total,
+                                  days: result.days, videos: result.videos, total: result.total,
                                   complete: result.complete });
         if (auth === null) out.headers.set("X-GFrame-Warning", "DEVICE_TOKEN not set");
         return out;

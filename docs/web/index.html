@@ -403,17 +403,17 @@ if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
 if(typeof html==='string'&&html.replace(/^\s+/,'').charAt(0)==='{'){
 var jr=null;try{jr=JSON.parse(html)}catch(e){}
 if(jr&&jr.ok===true&&jr.items&&jr.items.length){
-var items=[],days=[],seenJ={},k2;
+var items=[],days=[],vids=[],seenJ={},k2;
 for(k2=0;k2<jr.items.length&&items.length<10000;k2++){var u2=jr.items[k2];
 if(typeof u2==='string'&&/^https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+$/.test(u2)&&!seenJ[u2]){
-seenJ[u2]=1;items.push(u2);days.push(jr.days&&typeof jr.days[k2]==='string'?jr.days[k2]:'')}}
-if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:items,days:days});return}}}
+seenJ[u2]=1;items.push(u2);days.push(jr.days&&typeof jr.days[k2]==='string'?jr.days[k2]:'');vids.push(jr.videos&&jr.videos[k2]?1:0)}}
+if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:items,days:days,videos:vids});return}}}
 var r=parseAlbum(html);if(!r.items.length){diag.push(relays[i].name+': '+(vi?'không thấy ảnh':'no photos'));attempt(i+1);return}
 relayDone(r)}
 function relayDone(r){
 saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));try{store('gf_album_cache',{name:r.name||'',items:r.items.slice(0,2000),days:(r.days||[]).slice(0,2000)})}catch(e){}
 if(!relays[i].worker)store('gf_relay_ok',relays[i].name)
-photos=r.items;photoDays=r.days||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
+photos=r.items;photoDays=r.days||[];window.photoVideos=r.videos||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
 status('');$('loaded').innerHTML=esc(t('items')+photos.length);
 bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()}
 function relayFail(err){
@@ -457,7 +457,7 @@ function photoUrl(i){var w=Math.round((window.innerWidth||1024)*((window.deviceP
 function show(i,push){if(!photos.length)return;
 if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
 index=i;updateCaption(i);
-window.showCount=(window.showCount||0)+1;if(mode===2||(mode===1&&window.showCount>10&&window.showCount%11===0)){tryVideo(i);return}
+window.showCount=(window.showCount||0)+1;var isVid=window.photoVideos&&window.photoVideos[i];if(mode===1&&window.showCount>10&&window.showCount%11===0&&!isVid&&window.photoVideos){for(var bi=bag.length-1;bi>=0;bi--){if(window.photoVideos[bag[bi]]){var tmp=bag[bi];bag[bi]=i;i=tmp;index=i;updateCaption(i);isVid=true;break}}}if(isVid&&(mode===2||(mode===1&&window.showCount>10&&window.showCount%11===0))){tryVideo(i);return}
 showPhoto(i)}
 
 /* Pan/Zoom ported 1:1 from GFrame Android / GFrameTV Pan.java:
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v76';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v77';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
