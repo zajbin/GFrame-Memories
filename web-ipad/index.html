@@ -83,10 +83,10 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 #time{cursor:pointer;pointer-events:auto}
 #toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
 #battBlack{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;z-index:50;display:none}
-#onDay{position:absolute;left:22px;top:20px;z-index:6;pointer-events:none;font-size:44px;font-weight:900;letter-spacing:1px;color:#ffd54a;text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 26px rgba(255,170,0,.65);opacity:0;-webkit-transition:opacity .8s;transition:opacity .8s}
+#onDay{position:absolute;left:22px;top:20px;z-index:6;pointer-events:none;font-size:44px;font-weight:900;letter-spacing:1px;color:#ffd54a;text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 18px rgba(255,215,0,.95),0 0 42px rgba(255,140,0,.75),0 0 74px rgba(255,60,180,.45);opacity:0;-webkit-transition:opacity .8s;transition:opacity .8s}
 #onDay.show{opacity:1;-webkit-animation:onDayPulse 2.4s ease-in-out infinite;animation:onDayPulse 2.4s ease-in-out infinite}
-@-webkit-keyframes onDayPulse{0%,100%{-webkit-transform:scale(1)}50%{-webkit-transform:scale(1.045)}}
-@keyframes onDayPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@-webkit-keyframes onDayPulse{0%,100%{-webkit-transform:scale(1);text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 14px rgba(255,215,0,.8),0 0 32px rgba(255,140,0,.55)}50%{-webkit-transform:scale(1.05);text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 26px rgba(255,240,150,1),0 0 58px rgba(255,170,0,.9),0 0 96px rgba(255,60,180,.6)}}
+@keyframes onDayPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 body.swap #cluster{right:auto;left:18px;text-align:left}
 body.swap #clusterLeft{text-align:left;padding-right:0;padding-left:12px}
 body.swap #caption{left:auto;right:18px;text-align:right}
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v35';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v36';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
