@@ -82,11 +82,12 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 #pairDetail{word-break:break-all;line-height:1.6}
 #time{cursor:pointer;pointer-events:auto}
 #toast{position:absolute;left:50%;bottom:54px;margin-left:-180px;width:360px;max-width:90%;text-align:center;background:rgba(20,24,32,.92);border:1px solid #445;border-radius:12px;padding:12px;z-index:30;display:none;font-size:16px}
+#battBlack{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;z-index:50;display:none}
 </style></head><body>
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
 <video id="video" muted loop playsinline webkit-playsinline></video>
-<div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
+<div id="battBlack"></div><div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
 <div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
 <div id="lockMsg"></div>
 </div>
@@ -512,8 +513,8 @@ function tryVideo(i){var v=$('video');v.src=photos[i]+'=m22';v.style.display='bl
 var p=v.play();if(p&&p.catch)p.catch(function(){toast(t('videoFail'));showPhoto(i)});
 v.onerror=function(){v.style.display='none';showPhoto(i)};
 setTimeout(function(){if(v.readyState<2){v.style.display='none';showPhoto(i)}},6000)}
-function preload(){for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
-function nextPhoto(){if(!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
+function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
+function nextPhoto(){if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
 function startTimer(){if(timer)clearInterval(timer);timer=setInterval(function(){
 if(document.hidden)return;nextPhoto();
@@ -893,10 +894,17 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v17';
+var GF_SHELL='gweb-shell-v18';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
 setInterval(checkShellUpdate,1800000);setTimeout(checkShellUpdate,60000);
 if(albumUrl)loadAlbum();else showSetup();
-</script></body></html>
+</script><script>
+(function(){if(!navigator.getBattery)return;navigator.getBattery().then(function(b){
+function chk(){var lv=b.level;
+if(!window.battHold&&lv<=0.05){window.battHold=true;document.getElementById('battBlack').style.display='block';if(window.timer)clearInterval(timer);try{document.getElementById('video').pause()}catch(e){}}
+else if(window.battHold&&lv>=0.95){window.battHold=false;document.getElementById('battBlack').style.display='none';nextPhoto();startTimer()}}
+b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);chk()}).catch(function(){})})();
+</script>
+</body></html>
