@@ -22,7 +22,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #stage{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
 .layer{position:absolute;left:0;top:0;width:100%;height:100%;background-position:0 0;background-repeat:no-repeat;background-size:cover;opacity:0;will-change:opacity,background-position,background-size}
 .layer.show{opacity:1}
-#video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none}
+#video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none;object-fit:contain}
 #cluster{position:absolute;right:18px;top:12px;display:table;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%;text-shadow:0 2px 8px #000,0 0 3px #000}
 #clusterLeft{display:table-cell;vertical-align:middle;text-align:right;padding-right:12px}
 #clusterLeft .row{line-height:1.3}
@@ -932,7 +932,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v29';
+var GF_SHELL='gweb-shell-v30';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
