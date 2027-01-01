@@ -430,6 +430,7 @@ showPhoto(i)}
    6.5s smoothstep crop onto the face-group box, same ratio/clamp math.
    Crossfade 1100ms cosine, old layer keeps its own pan age/reverse. */
 var panState=[null,null],panRaf=0;
+function isNight(){var h=new Date().getHours();return h>=23||h<5}
 function panCrop(st,age,w,h){
  var bw=st.bw,bh=st.bh,faces=!!st.box;
  var travel=Math.min(age-1500,(faces?21000:29000)-age);
@@ -439,6 +440,7 @@ function panCrop(st,age,w,h){
  var left,top,width,height;
  if(bw*h>bh*w){height=bh;width=bh*w/h;top=0;left=(bw-width)*q}
  else{width=bw;height=bw*h/w;left=0;top=(bh-height)*q}
+ if(isNight()){left=(bw-width)/2;top=(bh-height)/2;return[left,top,width,height]}
  if(faces&&age>21500){
   var box=st.box,fw=box[2]-box[0],fh=box[3]-box[1];
   var zoom=(fw>0&&fh>0)?Math.min(width/fw,height/fh):1;
@@ -472,7 +474,7 @@ function panDraw(){
   el.style.backgroundPosition=Math.round(-crop[0]*scale)+'px '+Math.round(-crop[1]*scale)+'px';
   if(st.old)el.style.opacity=1;
   else el.style.opacity=age>=1100?1:(0.5-0.5*Math.cos(Math.PI*age/1100));
-  if(age<(panCanZoom(st,w,h)?28000:29000)||age<1100)active=true;
+  if(!isNight()&&(age<(panCanZoom(st,w,h)?28000:29000)||age<1100))active=true;
  }
  if(active)panKick();
 }
@@ -516,9 +518,10 @@ setTimeout(function(){if(v.readyState<2){v.style.display='none';showPhoto(i)}},6
 function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
-function startTimer(){if(timer)clearInterval(timer);timer=setInterval(function(){
-if(document.hidden)return;nextPhoto();
-if(new Date().getTime()-albumAt>3600000&&store('gf_album'))loadAlbum()},30000)}
+function startTimer(){if(timer)clearTimeout(timer);timer=setTimeout(function(){
+if(!document.hidden){nextPhoto();
+if(new Date().getTime()-albumAt>3600000&&store('gf_album'))loadAlbum()}
+startTimer()},isNight()?300000:30000)}
 function hidePanels(){$('setup').className='panel hidden';$('pinPanel').className='panel hidden';$('help').className='panel hidden';$('pairPanel').className='panel hidden';refreshAppButtons()}
 function showSetup(){hidePanels();applyLang();renderAlbumField();$('setup').className='panel';renderHistory();refreshAppButtons()}
 function hashPin(s,salt){var h=5381,i,r,str=salt+':'+s;for(r=0;r<4000;r++)for(i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)}
@@ -894,7 +897,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v20';
+var GF_SHELL='gweb-shell-v21';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
