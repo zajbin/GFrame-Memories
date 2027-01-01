@@ -961,7 +961,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v51';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v52';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
@@ -973,7 +973,7 @@ cv.style.display='block';var ctx=cv.getContext('2d');ctx.clearRect(0,0,640,220);
 var t=(new Date().getTime()-auraT0)/1000,k=0.72+0.28*(0.5+0.5*Math.sin(t*2.2));
 ctx.globalCompositeOperation='lighter';
 for(var n=0;n<auraCols.length;n++){var ang=t*0.9+n*2*Math.PI/auraCols.length;
-var x=320+Math.cos(ang)*190,y=110+Math.sin(ang)*52,r=(120+30*k);
+var x=320+Math.cos(ang)*150,y=110+Math.sin(ang)*26,r=(62+16*k);
 var g=ctx.createRadialGradient(x,y,0,x,y,r);
 g.addColorStop(0,'rgba('+auraCols[n]+','+(0.55*k)+')');
 g.addColorStop(0.55,'rgba('+auraCols[n]+','+(0.22*k)+')');
