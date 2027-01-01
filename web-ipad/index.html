@@ -141,8 +141,8 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 
 <div id="pinPanel" class="panel hidden"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
 <p id="pinHint" class="small"></p>
-<input id="pinEntry" type="password" inputmode="numeric" placeholder="PIN">
-<input id="pinEntry2" type="password" inputmode="numeric" placeholder="PIN" class="hidden" style="margin-top:10px">
+<input id="pinEntry" type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN">
+<input id="pinEntry2" type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" class="hidden" style="margin-top:10px">
 <div><button id="pinOk" class="primary">OK</button><button id="pinCancel">Huỷ</button><button id="pinForgot" class="cyan hidden">Quên PIN</button></div>
 <p id="pinMsg"></p></div></div>
 
@@ -949,10 +949,10 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v70';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v71';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
-if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
+if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
 setInterval(checkShellUpdate,1800000);
 /* Chống kẹt: 15s kiểm tra một lần, quá hạn đổi ảnh mà chưa đổi
    (chạm nhầm dừng video/mất timer) thì tự chạy tiếp. */
