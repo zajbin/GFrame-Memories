@@ -90,7 +90,7 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 body.swap #cluster{right:auto;left:18px;text-align:left}
 body.swap #clusterLeft{text-align:left;padding-right:0;padding-left:12px}
 body.swap #caption{left:auto;right:18px;text-align:right}
-.onDayRow{display:inline-block;color:#fff;font-size:1.65em;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 16px rgba(255,215,0,.95),0 0 38px rgba(255,140,0,.8),0 0 68px rgba(255,60,180,.5);-webkit-animation:onDayPulse 2.4s ease-in-out infinite;animation:onDayPulse 2.4s ease-in-out infinite}
+.onDayRow{display:inline-block;padding:34px 40px;margin:-34px -40px;color:#fff;font-size:1.65em;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 16px rgba(255,215,0,.95),0 0 38px rgba(255,140,0,.8),0 0 68px rgba(255,60,180,.5);-webkit-animation:onDayPulse 2.4s ease-in-out infinite;animation:onDayPulse 2.4s ease-in-out infinite}
 </style></head><body>
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
@@ -949,7 +949,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v41';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v42';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
