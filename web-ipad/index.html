@@ -901,7 +901,10 @@ if(!onStage(e))return;
 if(moved)return;
 var now=new Date().getTime();
 if(now-lastTap<350){if(tapTimer)clearTimeout(tapTimer);lastTap=0;prevPhoto();startTimer()}
-else{lastTap=now;tapTimer=setTimeout(function(){nextPhoto();startTimer()},360)}},false);
+else{lastTap=now;tapTimer=setTimeout(function(){
+var v=$('video');
+if(v.style.display==='block'&&v.paused){var pp=v.play();if(pp&&pp.catch)pp.catch(function(){nextPhoto();startTimer()});startTimer();return}
+nextPhoto();startTimer()},360)}},false);
 document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
 window.addEventListener('resize',function(){tickClock();panKick()},false);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseWakeLock();else{tickClock();requestWakeLock()}},false);
@@ -917,7 +920,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v25';
+var GF_SHELL='gweb-shell-v26';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
