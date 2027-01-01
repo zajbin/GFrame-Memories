@@ -951,7 +951,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v47';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v48';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
@@ -965,7 +965,7 @@ f=f*f*(3-2*f);
 var c1=auraMix(auraCols[idx],auraCols[(idx+1)%auraCols.length],f);
 var c2=auraMix(auraCols[(idx+2)%auraCols.length],auraCols[(idx+3)%auraCols.length],f);
 var k=0.5+0.5*Math.sin(t*2.2),r1=Math.round(16+14*k),r2=Math.round(40+30*k);
-for(var n=0;n<els.length;n++)var bg=els[n].getElementsByClassName('auraBg')[0];if(bg)bg.style.textShadow='0 2px 10px rgba(0,0,0,.85),0 0 '+r1+'px rgba('+c1+',.95),0 0 '+r2+'px rgba('+c2+',.7)'},50);
+var pulse=1+0.045*Math.sin(t/2.4*2*Math.PI);for(var n=0;n<els.length;n++){els[n].style.webkitTransform='scale('+pulse+')';els[n].style.transform='scale('+pulse+')';var bg=els[n].getElementsByClassName('auraBg')[0];if(bg)bg.style.textShadow='0 2px 10px rgba(0,0,0,.85),0 0 '+r1+'px rgba('+c1+',.95),0 0 '+r2+'px rgba('+c2+',.7)'}},50);
 /* Chống kẹt: 15s kiểm tra một lần, quá hạn đổi ảnh mà chưa đổi
    (chạm nhầm dừng video/mất timer) thì tự chạy tiếp. */
 window.lastAdvance=new Date().getTime();
