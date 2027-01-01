@@ -400,7 +400,7 @@ for(ri=0;ri<relays.length;ri++)if(relays[ri].name===lastOk&&ri>0){relays.unshift
 var wc=workerCfg(),diag=[];
 if(wc)relays.unshift({name:(vi?'Worker riêng':'Your Worker')+' header',url:wc.url+'/album?url='+enc,ms:60000,worker:1,headers:{'X-GFrame-Token':wc.token}});
 function saveDiag(msg){store('gf_relay_diag',msg);var el=$('relayState');if(el&&wc)el.innerHTML=esc(t('wOk')+wc.url+' · '+msg)}
-function attempt(i){if(i>=relays.length){saveDiag((vi?'Album lỗi: ':'Album failed: ')+diag.join(' · '));if(!photos.length){status(t('fail')+' '+(vi?'Chẩn đoán: ':'Diagnostics: ')+diag.join(' · '));showSetup()}else startTimer();return}
+function attempt(i){if(i>=relays.length){saveDiag((vi?'Album lỗi: ':'Album failed: ')+diag.join(' · '));if(!photos.length){var ac=store('gf_album_cache');if(ac&&ac.items&&ac.items.length){photos=ac.items;photoDays=ac.days||[];albumName=ac.name||'';status(vi?'Mất mạng, đang chiếu album đã lưu':'Offline, playing saved album');refillBag();nextPhoto();startTimer();return}status(t('fail')+' '+(vi?'Chẩn đoán: ':'Diagnostics: ')+diag.join(' · '));showSetup()}else startTimer();return}
 if(!photos.length)status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
 function relayOk(html){
 if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
@@ -417,7 +417,7 @@ if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:item
 var r=parseAlbum(html);if(!r.items.length){diag.push(relays[i].name+': '+(vi?'không thấy ảnh':'no photos'));attempt(i+1);return}
 relayDone(r)}
 function relayDone(r){
-saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));
+saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));try{store('gf_album_cache',{name:r.name||'',items:r.items.slice(0,2000),days:(r.days||[]).slice(0,2000)})}catch(e){}
 if(!relays[i].worker)store('gf_relay_ok',relays[i].name)
 photos=r.items;photoDays=r.days||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
 status('');$('loaded').innerHTML=esc(t('items')+photos.length);
@@ -559,7 +559,7 @@ var p=v.play();if(p&&p.catch)p.catch(function(){if(!v.paused)return;fail()});
 v.onerror=fail;
 v.oncanplay=function(){knownVideo[i]=true;window.skipCount=0;done=true;preloadVideos()};
 setTimeout(function(){if(v.readyState<2)fail()},mode===2?15000:6000)}
-function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
+function preload(){if(window.battHold)return;for(var n=1;n<=10&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
 function startTimer(){if(timer)clearTimeout(timer);timer=setTimeout(function(){
@@ -936,6 +936,7 @@ var v=$('video');
 if(v.style.display==='block'&&v.paused){var pp=v.play();if(pp&&pp.catch)pp.catch(function(){nextPhoto();startTimer()});startTimer();return}
 nextPhoto();startTimer()},360)}},false);
 document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
+window.addEventListener('online',function(){loadAlbum()},false);
 window.addEventListener('resize',function(){tickClock();panKick()},false);
 document.addEventListener('visibilitychange',function(){if(document.hidden)releaseWakeLock();else{tickClock();requestWakeLock()}},false);
 document.addEventListener('click',function(){requestWakeLock();enterFullscreen(true)},false);
@@ -950,7 +951,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v44';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v45';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
