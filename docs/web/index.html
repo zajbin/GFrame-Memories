@@ -101,7 +101,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 </div>
 <div id="toast"></div>
 
-<div id="setup" class="panel hidden">
+<div id="setup" class="panel hidden" style="top:48px;bottom:48px">
 <button id="langVi" title="Tiếng Việt" aria-label="Tiếng Việt"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#da251d"/><polygon points="15,4 16.8,9.2 22.3,9.3 17.9,12.5 19.5,17.7 15,14.6 10.5,17.7 12.1,12.5 7.7,9.3 13.2,9.2" fill="#ffde00"/></svg></button><button id="langEn" title="English" aria-label="English"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#012169"/><path d="M0 0L30 21M30 0L0 21" stroke="#fff" stroke-width="4"/><path d="M0 0L30 21M30 0L0 21" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V21M0 10.5H30" stroke="#fff" stroke-width="7"/><path d="M15 0V21M0 10.5H30" stroke="#C8102E" stroke-width="4.2"/></svg></button><button id="closeSetup" title="Đóng, lưu và phát" aria-label="Đóng, lưu và phát">✕</button>
 <div class="panelScroll"><div class="brand"><img src="icons/gweb-192-v3.png" width="128" height="128" alt=""><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p><p id="versionLine" class="small"></p></div>
 <p id="loaded" class="small"></p>
@@ -139,7 +139,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="pairConfirmView" class="hidden"><p id="pairDetail"></p>
 <button id="pairAccept" class="primary"></button><button id="pairReject" class="danger"></button></div></div></div>
 
-<div id="pinPanel" class="panel hidden" style="bottom:auto"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
+<div id="pinPanel" class="panel hidden" style="bottom:auto;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%)"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
 <p id="pinHint" class="small"></p>
 <input id="pinEntry" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px">
 <input id="pinEntry2" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" class="hidden" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px;margin-top:10px">
@@ -414,7 +414,7 @@ function relayDone(r){
 saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));try{store('gf_album_cache',{name:r.name||'',items:r.items.slice(0,2000),days:(r.days||[]).slice(0,2000)})}catch(e){}
 if(!relays[i].worker)store('gf_relay_ok',relays[i].name)
 photos=r.items;photoDays=r.days||[];window.photoVideos=r.videos||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
-status('');$('loaded').innerHTML=esc(t('items')+photos.length);
+status('');$('loaded').innerHTML=esc(t('items')+photos.length+' · Video '+(window.photoVideos?window.photoVideos.reduce(function(a,b){return a+b},0):0));
 bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()}
 function relayFail(err){
 diag.push(relays[i].name+': '+attemptResult(err));
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v78';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v79';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
