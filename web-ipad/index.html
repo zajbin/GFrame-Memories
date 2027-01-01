@@ -26,7 +26,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #shade{position:absolute;left:0;right:0;top:0;height:150px;background:-webkit-linear-gradient(top,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:3;pointer-events:none}
 #cluster{position:absolute;right:18px;top:12px;display:table;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%}
 #clusterLeft{display:table-cell;vertical-align:middle;text-align:right;padding-right:12px}
-#clusterLeft .row{line-height:1.45}
+#clusterLeft .row{line-height:1.3}
 #wxIcon{display:inline-block;vertical-align:-3px;margin-right:5px}
 #cluster .row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #time{display:table-cell;vertical-align:middle;font-weight:bold;line-height:1;white-space:nowrap}
@@ -558,8 +558,8 @@ $('time').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
 $('date').innerHTML=days[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
 var w=window.innerWidth||1024,scale=w<560?0.62:w<820?0.82:w>1100?1.12:1;
 $('time').style.fontSize=Math.round(56*scale)+'px';
-$('date').style.fontSize=Math.round(19*scale)+'px';
-$('weather').style.fontSize=Math.round(19*scale)+'px';
+$('date').style.fontSize=Math.round(16*scale)+'px';
+$('weather').style.fontSize=Math.round(16*scale)+'px';
 $('cluster').style.display=$('clockToggle').checked?'table':'none';
 if($('clockToggle').checked&&new Date().getTime()-weatherAt>3600000)loadWeather()}
 function weatherText(c,precip){if(c>=51&&precip<=0.1)c=3;
@@ -891,7 +891,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v11';
+var GF_SHELL='gweb-shell-v12';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
