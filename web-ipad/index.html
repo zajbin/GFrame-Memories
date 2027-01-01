@@ -103,7 +103,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 
 <div id="setup" class="panel hidden">
 <button id="langVi" title="Tiếng Việt" aria-label="Tiếng Việt"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#da251d"/><polygon points="15,4 16.8,9.2 22.3,9.3 17.9,12.5 19.5,17.7 15,14.6 10.5,17.7 12.1,12.5 7.7,9.3 13.2,9.2" fill="#ffde00"/></svg></button><button id="langEn" title="English" aria-label="English"><svg width="30" height="21" viewBox="0 0 30 21" aria-hidden="true"><rect width="30" height="21" fill="#012169"/><path d="M0 0L30 21M30 0L0 21" stroke="#fff" stroke-width="4"/><path d="M0 0L30 21M30 0L0 21" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V21M0 10.5H30" stroke="#fff" stroke-width="7"/><path d="M15 0V21M0 10.5H30" stroke="#C8102E" stroke-width="4.2"/></svg></button><button id="closeSetup" title="Đóng, lưu và phát" aria-label="Đóng, lưu và phát">✕</button>
-<div class="panelScroll"><div class="brand"><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p><p id="versionLine" class="small"></p></div>
+<div class="panelScroll"><div class="brand"><img src="icons/gweb-120-v4.png" width="64" height="64" style="border-radius:14px" alt=""><h1>GWeb Memories</h1><p id="credit">Phát triển bởi Terry</p><p id="versionLine" class="small"></p></div>
 <p id="loaded" class="small"></p>
 <h2>Album Google Photos</h2>
 <div id="albumRow"><div id="albumCell"><input id="album" type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button><button id="paste" class="cyan">Dán</button></div>
@@ -952,7 +952,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v65';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v66';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
