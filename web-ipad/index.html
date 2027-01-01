@@ -399,13 +399,25 @@ var relays=[
 var lastOk=store('gf_relay_ok'),ri;
 for(ri=0;ri<relays.length;ri++)if(relays[ri].name===lastOk&&ri>0){relays.unshift(relays.splice(ri,1)[0]);break}
 var wc=workerCfg(),diag=[];
-if(wc)relays.unshift({name:(vi?'Worker riêng':'Your Worker')+' header',url:wc.url+'/album?url='+enc,ms:20000,worker:1,headers:{'X-GFrame-Token':wc.token}});
+if(wc)relays.unshift({name:(vi?'Worker riêng':'Your Worker')+' header',url:wc.url+'/album?url='+enc,ms:60000,worker:1,headers:{'X-GFrame-Token':wc.token}});
 function saveDiag(msg){store('gf_relay_diag',msg);var el=$('relayState');if(el&&wc)el.innerHTML=esc(t('wOk')+wc.url+' · '+msg)}
 function attempt(i){if(i>=relays.length){saveDiag((vi?'Album lỗi: ':'Album failed: ')+diag.join(' · '));if(!photos.length){status(t('fail')+' '+(vi?'Chẩn đoán: ':'Diagnostics: ')+diag.join(' · '));showSetup()}else startTimer();return}
 if(!photos.length)status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
 function relayOk(html){
 if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
+/* Worker with pagination returns JSON items directly (old photos
+   included); anything else is album HTML parsed as before. */
+if(typeof html==='string'&&html.replace(/^\s+/,'').charAt(0)==='{'){
+var jr=null;try{jr=JSON.parse(html)}catch(e){}
+if(jr&&jr.ok===true&&jr.items&&jr.items.length){
+var items=[],days=[],seenJ={},k2;
+for(k2=0;k2<jr.items.length&&items.length<10000;k2++){var u2=jr.items[k2];
+if(typeof u2==='string'&&/^https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+$/.test(u2)&&!seenJ[u2]){
+seenJ[u2]=1;items.push(u2);days.push(jr.days&&typeof jr.days[k2]==='string'?jr.days[k2]:'')}}
+if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:items,days:days});return}}}
 var r=parseAlbum(html);if(!r.items.length){diag.push(relays[i].name+': '+(vi?'không thấy ảnh':'no photos'));attempt(i+1);return}
+relayDone(r)}
+function relayDone(r){
 saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));
 if(!relays[i].worker)store('gf_relay_ok',relays[i].name)
 photos=r.items;photoDays=r.days||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
@@ -421,7 +433,8 @@ attempt(i);return}
 if(relays[i].worker&&!photos.length)status(t('relayFail2'));
 attempt(i+1)}
 if(relays[i].jsonp)jsonp(relays[i].url,function(data){
-if(data&&data.ok===true&&typeof data.html==='string')relayOk(data.html);
+if(data&&data.ok===true&&data.items&&data.items.length)relayOk(JSON.stringify(data));
+else if(data&&data.ok===true&&typeof data.html==='string')relayOk(data.html);
 else relayFail({status:data&&data.status?data.status:0,response:JSON.stringify(data||{}),kind:data&&data.status?'http':'network'})},relayFail,relays[i].ms);
 else xhr(relays[i].url,relayOk,relayFail,relays[i].ms,relays[i].headers)}
 attempt(0)}
@@ -935,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v34';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v35';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}

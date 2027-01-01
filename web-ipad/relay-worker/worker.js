@@ -113,6 +113,157 @@ async function servePage(file) {
   });
 }
 
+
+// --- Album pagination (port of native Album.java, Terry 2027-01-01) ---
+// First page: AF_initDataCallback ds:1 data array; page[1]=rows,
+// page[2]=continuation token, page[3]=info (album id [0], share key
+// [19], total [21]). Further pages: POST batchexecute rpcids=snAcKc
+// with args [album, token, null, key]. Caps keep a huge album from
+// running forever; on any mid-pagination failure the items gathered
+// so far are returned with complete:false instead of failing.
+const ALBUM_MAX_PAGES = 50;
+const ALBUM_MAX_ITEMS = 10000;
+const ALBUM_BUDGET_MS = 45000;
+const PHOTO_RE = /^https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+$/;
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function fmtDay(ts, offset) {
+  if (!ts) return "";
+  const d = new Date(ts + (offset || 0));
+  if (isNaN(d.getTime())) return "";
+  return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + " - " +
+    pad2(d.getUTCDate()) + "/" + pad2(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear();
+}
+function parseTitle(html) {
+  let t = "";
+  let m = html.match(/<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']*)["']/i) ||
+          html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']og:title["']/i) ||
+          html.match(/<title[^>]*>([^<]*)<\/title>/i);
+  if (m) t = m[1];
+  t = t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'")
+       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+  for (const suf of [" - Google Photos", " \u2013 Google Photos", " | Google Photos"])
+    if (t.endsWith(suf)) t = t.slice(0, t.length - suf.length).trim();
+  if (t.toLowerCase() === "google photos") t = "";
+  return t.slice(0, 120).trim();
+}
+// Extract the balanced JSON array starting at html[start] === '['.
+function extractArray(html, start) {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; }
+    else if (c === '"') inStr = true;
+    else if (c === "[") depth++;
+    else if (c === "]") { depth--; if (!depth) return html.slice(start, i + 1); }
+  }
+  return null;
+}
+function firstPageData(html) {
+  const ds = /['"]?key['"]?\s*:\s*(['"])ds:1\1/.exec(html);
+  if (!ds) return null;
+  const rest = html.slice(ds.index + ds[0].length);
+  const dm = /['"]?data['"]?\s*:\s*(?=\[)/.exec(rest);
+  if (!dm) return null;
+  const end = rest.indexOf("AF_initDataCallback");
+  if (end >= 0 && dm.index > end) return null;
+  const raw = extractArray(rest, dm.index + dm[0].length);
+  if (!raw) return null;
+  let page;
+  try { page = JSON.parse(raw); } catch (e) { return null; }
+  if (!Array.isArray(page) || !Array.isArray(page[1]) || page.length <= 2) return null;
+  const info = Array.isArray(page[3]) ? page[3] : [];
+  if (typeof info[0] !== "string" || !info[0]) return null;
+  return { page, album: info[0], key: typeof info[19] === "string" ? info[19] : "",
+           total: typeof info[21] === "number" ? info[21] : 0 };
+}
+function acceptPage(state, page) {
+  if (!Array.isArray(page) || !Array.isArray(page[1]) || page.length <= 2)
+    throw new Error("bad_page");
+  const cursor = page[2];
+  if (cursor !== null && typeof cursor !== "string") throw new Error("bad_cursor");
+  const next = cursor ? cursor : null;
+  if (next && state.cursors.has(next)) throw new Error("repeated_token");
+  let added = 0;
+  for (const row of page[1]) {
+    if (state.items.length >= ALBUM_MAX_ITEMS) break;
+    if (!Array.isArray(row) || !Array.isArray(row[1])) continue;
+    const u = row[1][0];
+    if (typeof u !== "string" || !PHOTO_RE.test(u)) continue;
+    const id = typeof row[0] === "string" ? row[0] : "";
+    if (!id || state.ids.has(id) || state.urls.has(u)) continue;
+    state.ids.add(id); state.urls.add(u);
+    state.items.push(u);
+    state.days.push(fmtDay(typeof row[2] === "number" ? row[2] : 0,
+                           typeof row[4] === "number" ? row[4] : 0));
+    added++;
+  }
+  if (next) state.cursors.add(next);
+  state.token = next;
+  return added;
+}
+async function fetchText(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {}));
+    if (!r.ok) throw new Error("upstream_" + r.status);
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength > MAX_BYTES) throw new Error("too_large");
+    return new TextDecoder("utf-8").decode(buf);
+  } finally { clearTimeout(timer); }
+}
+async function nextPage(state) {
+  const args = JSON.stringify([state.album, state.token, null, state.key]);
+  const req = JSON.stringify([[["snAcKc", args, null, "generic"]]]);
+  const raw = await fetchText(
+    "https://photos.google.com/_/PhotosUi/data/batchexecute?rpcids=snAcKc",
+    { method: "POST", redirect: "manual",
+      headers: { "Content-Type": "application/x-www-form-urlencoded",
+                 "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36" },
+      body: "f.req=" + encodeURIComponent(req) },
+    20000);
+  const at = raw.indexOf("[[");
+  if (at < 0) throw new Error("bad_batch");
+  const outer = JSON.parse(raw.slice(at));
+  for (const r of outer) {
+    if (Array.isArray(r) && r[1] === "snAcKc") return JSON.parse(r[2]);
+  }
+  throw new Error("no_snackc");
+}
+async function readAlbum(target) {
+  const html = await fetchText(target.toString(), {
+    redirect: "follow",
+    headers: {
+      "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml",
+      "Accept-Language": "vi,en;q=0.8"
+    }
+  }, 15000);
+  const first = firstPageData(html);
+  if (!first) return { html }; // caller falls back to raw HTML (old behaviour)
+  const state = { album: first.album, key: first.key, total: first.total,
+                  items: [], days: [], ids: new Set(), urls: new Set(),
+                  cursors: new Set(), token: null };
+  acceptPage(state, first.page);
+  if (!state.items.length) return { html };
+  const deadline = Date.now() + ALBUM_BUDGET_MS;
+  let pages = 1, emptyStreak = 0;
+  while (state.token && pages < ALBUM_MAX_PAGES &&
+         state.items.length < ALBUM_MAX_ITEMS && Date.now() < deadline) {
+    let page;
+    try { page = await nextPage(state); }
+    catch (e) { break; } // partial result beats failing the whole album
+    let added;
+    try { added = acceptPage(state, page); }
+    catch (e) { break; }
+    pages++;
+    emptyStreak = added ? 0 : emptyStreak + 1;
+    if (emptyStreak >= 2) break;
+  }
+  return { name: parseTitle(html), items: state.items, days: state.days,
+           total: state.total, complete: !state.token };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -171,6 +322,33 @@ export default {
         if (!r.ok) return json({ error: "upstream_" + r.status }, 502);
         return new Response(await r.text(), { status: 200, headers: cors({ "Content-Type": "application/json; charset=utf-8" }) });
       } catch (e) { return json({ error: "fetch_failed" }, 502); }
+    }
+    if (url.pathname === "/album") {
+      let albumTarget;
+      try { albumTarget = new URL(url.searchParams.get("url") || ""); }
+      catch (e) { return respond(cb, { ok: false, error: "bad_url" }, 400); }
+      if (albumTarget.protocol !== "https:" || !ALLOWED_HOSTS[albumTarget.hostname] ||
+          (albumTarget.hostname === "goo.gl" && albumTarget.pathname.indexOf("/photos") !== 0))
+        return respond(cb, { ok: false, error: "host_not_allowed" }, 403);
+      let result;
+      try { result = await readAlbum(albumTarget); }
+      catch (e) { return respond(cb, { ok: false, error: "fetch_failed" }, 502); }
+      if (result.items) {
+        const out = respond(cb, { ok: true, name: result.name, items: result.items,
+                                  days: result.days, total: result.total,
+                                  complete: result.complete });
+        if (auth === null) out.headers.set("X-GFrame-Warning", "DEVICE_TOKEN not set");
+        return out;
+      }
+      // Structured parse failed: raw HTML exactly as before.
+      if (cb) {
+        const out = jsonp(cb, { ok: true, status: 200, html: result.html });
+        if (auth === null) out.headers.set("X-GFrame-Warning", "DEVICE_TOKEN not set");
+        return out;
+      }
+      const headers = cors({ "Content-Type": "text/html; charset=utf-8" });
+      if (auth === null) headers["X-GFrame-Warning"] = "DEVICE_TOKEN not set";
+      return new Response(result.html, { status: 200, headers });
     }
     let target;
     try { target = new URL(url.searchParams.get("url") || ""); }
