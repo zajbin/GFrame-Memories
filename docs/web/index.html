@@ -193,6 +193,11 @@ if(err.kind==='timeout')return t('wTimeout');
 if(err.status===401||code==='bad_token')return t('wBadToken');
 if(!err.status)return t('wNet');
 return t('wHttp')+err.status+(code?' ('+code+')':'')+'. '+t('wBad')}
+function attemptResult(err){err=err||{};var code='';try{code=JSON.parse(err.response||'').error||''}catch(e){}
+if(err.kind==='timeout')return 'timeout';
+if(err.kind==='onerror')return 'onerror';
+if(err.status)return 'HTTP '+err.status+(code?' '+code:'');
+return 'status 0'}
 var jsonpSeq=0;
 function jsonp(url,ok,fail,ms){var cb='gfJsonp'+(++jsonpSeq)+'_'+new Date().getTime(),done=false,script=document.createElement('script'),timer=null;
 function cleanup(){if(timer)clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=null}
@@ -203,7 +208,7 @@ window[cb]=function(data){if(done)return;
 if(!data||typeof data!=='object'){bad('network');return}
 done=true;cleanup();ok(data)};
 script.type='text/javascript';script.async=true;
-script.onerror=function(){bad('network')};
+script.onerror=function(){bad('onerror')};
 timer=setTimeout(function(){bad('timeout')},ms||20000);
 script.src=url+(url.indexOf('?')<0?'?':'&')+'callback='+encodeURIComponent(cb);
 (document.head||document.documentElement).appendChild(script)}
@@ -374,7 +379,7 @@ var relays=[
 var lastOk=store('gf_relay_ok'),ri;
 for(ri=0;ri<relays.length;ri++)if(relays[ri].name===lastOk&&ri>0){relays.unshift(relays.splice(ri,1)[0]);break}
 var wc=workerCfg(),diag=[];
-if(wc)relays.unshift({name:vi?'Worker riêng':'Your Worker',url:wc.url+'/album?url='+enc,ms:20000,worker:1,headers:{'X-GFrame-Token':wc.token}});
+if(wc)relays.unshift({name:(vi?'Worker riêng':'Your Worker')+' header',url:wc.url+'/album?url='+enc,ms:20000,worker:1,headers:{'X-GFrame-Token':wc.token}});
 function saveDiag(msg){store('gf_relay_diag',msg);var el=$('relayState');if(el&&wc)el.innerHTML=esc(t('wOk')+wc.url+' · '+msg)}
 function attempt(i){if(i>=relays.length){saveDiag((vi?'Album lỗi: ':'Album failed: ')+diag.join(' · '));if(!photos.length){status(t('fail')+' '+(vi?'Chẩn đoán: ':'Diagnostics: ')+diag.join(' · '));showSetup()}else startTimer();return}
 if(!photos.length)status(t('loading')+' ('+relays[i].name+' '+(i+1)+'/'+relays.length+')');
@@ -387,10 +392,10 @@ photos=r.items;photoDays=r.days||[];albumName=r.name||albumTitleFor(url);saveHis
 status('');$('loaded').innerHTML=esc(t('items')+photos.length);
 bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()}
 function relayFail(err){
-diag.push(relays[i].name+': '+(err&&err.kind==='timeout'?'timeout':err&&err.status?'HTTP '+err.status:'status 0'));
+diag.push(relays[i].name+': '+attemptResult(err));
 if(relays[i].worker&&err&&!err.status&&err.kind!=='timeout'&&relays[i].stage!==2){
 var stage=(relays[i].stage||0)+1;
-relays[i]={name:(vi?'Worker riêng':'Your Worker')+(stage===2?' JSONP':''),url:wc.url+'/album?url='+enc+'&token='+encodeURIComponent(wc.token),ms:relays[i].ms,worker:1,query:1,stage:stage,jsonp:stage===2};
+relays[i]={name:(vi?'Worker riêng':'Your Worker')+(stage===2?' JSONP':' query'),url:wc.url+'/album?url='+enc+'&token='+encodeURIComponent(wc.token),ms:relays[i].ms,worker:1,query:1,stage:stage,jsonp:stage===2};
 if(!photos.length)status(stage===2?(vi?'Worker riêng: thử JSONP cho trình duyệt cũ…':'Your Worker: trying JSONP for old browser…'):(vi?'Worker riêng: thử cách dự phòng cho trình duyệt cũ…':'Your Worker: trying old-browser fallback…'));
 attempt(i);return}
 if(relays[i].worker&&!photos.length)status(t('relayFail2'));
@@ -673,23 +678,38 @@ $('workerSave').onclick=function(){var u=$('workerUrl').value.replace(/^\s+|\s+$
 var tk=$('workerToken').value.replace(/^\s+|\s+$/g,'');
 if(!/^https:\/\//.test(u)){alert(t('wUrlBad'));return}
 if(tk.length<16){alert(t('wTokBad'));return}
+var stages=[];
+function showStages(extra){var m=(vi?'Chẩn đoán: ':'Diagnostics: ')+stages.join(' · ')+(extra?' · '+extra:'');
+store('gf_relay_diag',m);$('relayState').innerHTML=esc(m)}
+function stageDone(name,res){stages.push(name+': '+res);showStages()}
 $('relayState').innerHTML=esc(t('wChecking'));
 function healthDone(txt,viaQuery){var ok=false,noSecret=false;try{var j=JSON.parse(txt);ok=j.ok===true;noSecret=j.tokenSet===false}catch(e){}
 if(ok){store('gf_worker_url',u);store('gf_worker_token',tk);
-renderRelayState();if(noSecret)$('relayState').innerHTML=esc(t('wOk')+u)+' '+esc(t('wNoSecret'));
-else if(viaQuery)$('relayState').innerHTML=esc(t('wOk')+u+t('wQueryOk'));toast(t('wGood'))}
-else $('relayState').innerHTML=esc(workerDiag({status:200,response:txt,kind:'http'}))}
-xhr(u+'/health',function(txt){healthDone(txt,false)},function(err){
+var m=(vi?'Chẩn đoán: ':'Diagnostics: ')+stages.join(' · ');store('gf_relay_diag',m);
+renderRelayState();if(noSecret)$('relayState').innerHTML=esc(t('wOk')+u)+' '+esc(t('wNoSecret'))+' '+esc(m);
+else if(viaQuery)$('relayState').innerHTML=esc(t('wOk')+u+t('wQueryOk'))+' '+esc(m);toast(t('wGood'))}
+else{stageDone('health','HTTP 200 '+(txt||'').slice(0,60));showStages(workerDiag({status:200,response:txt,kind:'http'}))}}
+function probe(){showStages(vi?'probe JSONP không token: đang thử…':'no-token JSONP probe: trying…');
+jsonp(u+'/health',function(data){
+if(data&&data.error==='bad_token')stageDone('probe JSONP '+(vi?'không token':'no-token'),'bad_token ('+(vi?'đường truyền JSONP OK, lỗi ở token':'JSONP transport OK, token is the problem')+')');
+else if(data&&data.ok===true)stageDone('probe JSONP '+(vi?'không token':'no-token'),'OK tokenSet='+(data.tokenSet===true));
+else stageDone('probe JSONP '+(vi?'không token':'no-token'),attemptResult({status:data&&data.status?data.status:0,response:JSON.stringify(data||{})}));
+showStages(workerDiag({status:0,kind:'network'}))},
+function(err){stageDone('probe JSONP '+(vi?'không token':'no-token'),attemptResult(err)+' ('+(vi?'JSONP trong trang bị chặn/lỗi mạng':'in-page JSONP blocked/network error')+')');
+showStages(workerDiag({status:0,kind:'network'}))},15000)}
+xhr(u+'/health',function(txt){stageDone('header','OK');healthDone(txt,false)},function(err){
+stageDone('header',attemptResult(err));
 if(err&&!err.status&&err.kind!=='timeout'){
-xhr(u+'/health?token='+encodeURIComponent(tk),function(txt){healthDone(txt,true)},
-function(err2){
+xhr(u+'/health?token='+encodeURIComponent(tk),function(txt){stageDone('query','OK');healthDone(txt,true)},
+function(err2){stageDone('query',attemptResult(err2));
 if(err2&&!err2.status&&err2.kind!=='timeout'){
 jsonp(u+'/health?token='+encodeURIComponent(tk),function(data){
-if(data&&data.ok===true)healthDone(JSON.stringify(data),true);
-else $('relayState').innerHTML=esc(workerDiag({status:data&&data.status?data.status:0,response:JSON.stringify(data||{}),kind:data&&data.status?'http':'network'}))},
-function(err3){$('relayState').innerHTML=esc(workerDiag(err3&&err3.kind==='timeout'?err3:err2))},15000);return}
-$('relayState').innerHTML=esc(workerDiag(err2&&err2.status?err2:err))},15000);return}
-$('relayState').innerHTML=esc(workerDiag(err))},15000,{'X-GFrame-Token':tk})};
+if(data&&data.ok===true){stageDone('JSONP','OK');healthDone(JSON.stringify(data),true)}
+else{stageDone('JSONP',attemptResult({status:data&&data.status?data.status:0,response:JSON.stringify(data||{})}));
+showStages(workerDiag({status:data&&data.status?data.status:0,response:JSON.stringify(data||{}),kind:data&&data.status?'http':'network'}))}},
+function(err3){stageDone('JSONP',attemptResult(err3));probe()},15000);return}
+showStages(workerDiag(err2&&err2.status?err2:err))},15000);return}
+showStages(workerDiag(err))},15000,{'X-GFrame-Token':tk})};
 $('workerDel').onclick=function(){store('gf_worker_url',null);store('gf_worker_token',null);
 $('workerUrl').value='';$('workerToken').value='';renderRelayState();toast(t('wDeleted'))};
 
