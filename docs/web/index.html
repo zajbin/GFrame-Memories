@@ -961,7 +961,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v54';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v55';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
@@ -973,14 +973,14 @@ cv.style.display='block';var ctx=cv.getContext('2d');ctx.clearRect(0,0,640,220);
 var t=(new Date().getTime()-auraT0)/1000,k=0.72+0.28*(0.5+0.5*Math.sin(t*2.2));
 var cols=['#aeff62','#76ff03','#00e5ff','#d500f9','#ffea00'];
 var row=document.getElementsByClassName('onDayRow')[0];
-ctx.font='900 34px -apple-system,Helvetica,Arial,sans-serif';ctx.textBaseline='middle';
+var cap=$('caption').getBoundingClientRect(),rb=row.getBoundingClientRect();ctx.font='900 '+parseInt(window.getComputedStyle(row).fontSize,10)+'px -apple-system,Helvetica,Arial,sans-serif';ctx.textBaseline='middle';var tx=rb.left-cap.left+90+80,ty=rb.top-cap.top+70+rb.height/2;
 var label='\u2726 '+(vi?'Ng\u00e0y n\u00e0y n\u0103m x\u01b0a':'On this day')+' \u2726';
 for(var layer=0;layer<3;layer++)for(var n=0;n<5;n++){
 ctx.save();ctx.globalAlpha=(0.85-layer*0.22)*k;
 ctx.shadowColor=cols[(n+Math.floor(t*2))%5];ctx.shadowBlur=22-layer*5;
 ctx.fillStyle=cols[(n+Math.floor(t*2))%5];
 var dx=Math.cos(t*2.2+n*1.256)*2,dy=Math.sin(t*2.2+n*1.256)*2;
-ctx.fillText(label,108+dx,118+dy);ctx.restore()}
+ctx.fillText(label,tx+dx,ty+dy);ctx.restore()}
 },50);
 /* Chống kẹt: 15s kiểm tra một lần, quá hạn đổi ảnh mà chưa đổi
    (chạm nhầm dừng video/mất timer) thì tự chạy tiếp. */
