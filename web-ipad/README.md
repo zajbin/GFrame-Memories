@@ -45,10 +45,10 @@ Relay công cộng có thể chết bất cứ lúc nào và thấy link album; 
 
 ## Hai phương án relay (31/12/2026)
 
-1. **Đã ghép Worker riêng — dùng Worker trước** (`relay-worker/worker.js`): đọc album qua Cloudflare Worker của từng nhà; relay công cộng chỉ dự phòng khi Worker lỗi. Dòng trạng thái/chẩn đoán trong Cài đặt ghi rõ đường nào OK/lỗi (HTTP/status 0/timeout/không thấy ảnh).
+1. **Đã ghép Worker riêng — dùng Worker trước** (`relay-worker/worker.js`): đọc album qua Cloudflare Worker của từng nhà; relay công cộng chỉ dự phòng khi Worker lỗi. Nếu XHR header/query lỗi status 0 trên trình duyệt cũ (iOS 9), trang thử tiếp JSONP cho `/health` và `/album`. Dòng trạng thái/chẩn đoán trong Cài đặt ghi rõ đường nào OK/lỗi (HTTP/status 0/timeout/không thấy ảnh).
 2. **Chưa ghép Worker — relay công cộng miễn phí** (`corsproxy.link` → `corsproxy.site` → allorigins → codetabs): không tốn quota của ai. Nhược: có thể chậm/chết, thấy link album.
 
-Ghép nối ngay trong trang: Cài đặt → “Relay dự phòng (Cloudflare Worker riêng)” → **Hướng dẫn tạo Worker** (5 bước chi tiết VI/EN, kèm ô code để sao chép) → dán địa chỉ `https://…workers.dev` + `DEVICE_TOKEN` → **Lưu & kiểm tra** (trang gọi `/health` kèm header `X-GFrame-Token` trước khi lưu). Worker chỉ cho phép host album Google Photos, bắt buộc token ≥16 ký tự (so sánh hằng-thời-gian), giới hạn mềm 30 lượt/phút/IP, timeout 15 giây, trần 10 MB. Token lưu localStorage trên thiết bị. Mỗi nhà tự tạo Worker riêng, không dùng chung.
+Ghép nối ngay trong trang: Cài đặt → “Relay dự phòng (Cloudflare Worker riêng)” → **Hướng dẫn tạo Worker** (5 bước chi tiết VI/EN, kèm ô code để sao chép) → dán địa chỉ `https://…workers.dev` + `DEVICE_TOKEN` → **Lưu & kiểm tra** (trang gọi `/health` kèm header `X-GFrame-Token` trước khi lưu; lỗi status 0 thì thử token query rồi JSONP). Worker chỉ cho phép host album Google Photos, bắt buộc token ≥16 ký tự (so sánh hằng-thời-gian), giới hạn mềm 30 lượt/phút/IP, timeout 15 giây, trần 10 MB. Token lưu localStorage trên thiết bị. Mỗi nhà tự tạo Worker riêng, không dùng chung.
 
 ## Ghép nối QR ngược (đã triển khai trong bản nháp, chưa test máy thật)
 
