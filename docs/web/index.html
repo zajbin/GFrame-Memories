@@ -141,8 +141,8 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 
 <div id="pinPanel" class="panel hidden"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
 <p id="pinHint" class="small"></p>
-<input id="pinEntry" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN">
-<input id="pinEntry2" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" class="hidden" style="margin-top:10px">
+<input id="pinEntry" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px">
+<input id="pinEntry2" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" class="hidden" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px;margin-top:10px">
 <div id="pinPad" style="margin-top:10px"><button class="pinKey" data-k="1" style="width:31%;margin:1%;font-size:24px">1</button><button class="pinKey" data-k="2" style="width:31%;margin:1%;font-size:24px">2</button><button class="pinKey" data-k="3" style="width:31%;margin:1%;font-size:24px">3</button><button class="pinKey" data-k="4" style="width:31%;margin:1%;font-size:24px">4</button><button class="pinKey" data-k="5" style="width:31%;margin:1%;font-size:24px">5</button><button class="pinKey" data-k="6" style="width:31%;margin:1%;font-size:24px">6</button><button class="pinKey" data-k="7" style="width:31%;margin:1%;font-size:24px">7</button><button class="pinKey" data-k="8" style="width:31%;margin:1%;font-size:24px">8</button><button class="pinKey" data-k="9" style="width:31%;margin:1%;font-size:24px">9</button><button class="pinKey" data-k="C" style="width:31%;margin:1%;font-size:24px">C</button><button class="pinKey" data-k="0" style="width:31%;margin:1%;font-size:24px">0</button><button class="pinKey" data-k="B" style="width:31%;margin:1%;font-size:24px">⌫</button></div><div><button id="pinOk" class="primary">OK</button><button id="pinCancel">Huỷ</button><button id="pinForgot" class="cyan hidden">Quên PIN</button></div>
 <p id="pinMsg"></p></div></div>
 
@@ -944,14 +944,14 @@ document.addEventListener('touchend',function(){requestWakeLock();enterFullscree
 document.addEventListener('keydown',function(){enterFullscreen(true)},false);
 
 setAlbumUrl(store('gf_album')||'','');$('workerUrl').value=store('gf_worker_url')||'';$('workerToken').value=store('gf_worker_token')||'';
-applyLang();renderHistory();tickClock();setInterval(tickClock,10000);
+applyLang();renderHistory();tickClock();setInterval(tickClock,30000);
 if(store('gf_cache_cleared')){store('gf_cache_cleared',null);setTimeout(function(){toast(t('cacheCleared'))},600)}
 if(locked){$('lockMsg').innerHTML=esc(t('locked')).replace(/\n/g,'<br>')}
 requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v72';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v73';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
