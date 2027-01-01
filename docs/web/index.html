@@ -139,7 +139,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="pairConfirmView" class="hidden"><p id="pairDetail"></p>
 <button id="pairAccept" class="primary"></button><button id="pairReject" class="danger"></button></div></div></div>
 
-<div id="pinPanel" class="panel hidden"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
+<div id="pinPanel" class="panel hidden" style="bottom:auto"><div class="panelScroll"><h1 id="pinTitle" style="font-size:26px"></h1>
 <p id="pinHint" class="small"></p>
 <input id="pinEntry" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px">
 <input id="pinEntry2" readonly type="tel" pattern="[0-9]*" inputmode="numeric" placeholder="PIN" class="hidden" style="width:100%;box-sizing:border-box;font-size:28px;letter-spacing:8px;text-align:center;background:#1c2530;color:#fff;border:1px solid #2b3a4a;border-radius:10px;padding:10px;margin-top:10px">
@@ -457,7 +457,7 @@ function photoUrl(i){var w=Math.round((window.innerWidth||1024)*((window.deviceP
 function show(i,push){if(!photos.length)return;
 if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
 index=i;updateCaption(i);
-window.showCount=(window.showCount||0)+1;var isVid=window.photoVideos&&window.photoVideos[i];if(mode===1&&window.showCount>10&&window.showCount%11===0&&!isVid&&window.photoVideos){for(var bi=bag.length-1;bi>=0;bi--){if(window.photoVideos[bag[bi]]){var tmp=bag[bi];bag[bi]=i;i=tmp;index=i;updateCaption(i);isVid=true;break}}}if(isVid&&(mode===2||(mode===1&&window.showCount>10&&window.showCount%11===0))){tryVideo(i);return}
+window.showCount=(window.showCount||0)+1;var isVid=window.photoVideos&&window.photoVideos[i];if(mode===1&&window.showCount>10&&window.showCount%11===0&&!isVid&&window.photoVideos){for(var bi=bag.length-1;bi>=0;bi--){if(window.photoVideos[bag[bi]]){var tmp=bag[bi];bag[bi]=i;i=tmp;index=i;updateCaption(i);isVid=true;break}}}if(isVid){tryVideo(i);return}
 showPhoto(i)}
 
 /* Pan/Zoom ported 1:1 from GFrame Android / GFrameTV Pan.java:
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v77';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v78';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
