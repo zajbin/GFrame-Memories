@@ -8,6 +8,13 @@
 // Dự phòng trình duyệt cũ không qua được CORS: token qua query, rồi JSONP
 // (?callback=tenHam) cho /health và /album khi XHR vẫn lỗi status 0.
 // Chỉ dùng dự phòng; URL query có thể xuất hiện trong log Cloudflare.
+//
+// Cùng miền (same-origin): mở địa chỉ gốc của Worker (https://...workers.dev/)
+// là thấy chính trang GWeb Memories — Worker lấy trang + file phụ từ GitHub
+// Pages rồi trả lại, không cần token. Nhờ vậy thiết bị cũ (iPad 2/iOS 9) bị
+// chặn mọi request chéo miền vẫn gọi /health, /album... cùng miền được.
+// Trang/file phụ không cần token; /health, /album, /exif, /geocode vẫn bắt
+// buộc DEVICE_TOKEN như cũ.
 
 const ALLOWED_HOSTS = {
   "photos.app.goo.gl": true,
@@ -15,6 +22,15 @@ const ALLOWED_HOSTS = {
   "goo.gl": true
 };
 const MAX_BYTES = 10 * 1024 * 1024;
+const PAGE_BASE = "https://zajbin.github.io/GFrame-Memories/web/";
+const PAGE_FILES = {
+  "/": ["index.html", "text/html; charset=utf-8"],
+  "/index.html": ["index.html", "text/html; charset=utf-8"],
+  "/pair.html": ["pair.html", "text/html; charset=utf-8"],
+  "/pair-lib.js": ["pair-lib.js", "application/javascript; charset=utf-8"],
+  "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+  "/service-worker.js": ["service-worker.js", "application/javascript; charset=utf-8"]
+};
 const hits = new Map(); // giới hạn mềm theo IP trong isolate (best effort)
 
 function cors(extra) {
@@ -73,11 +89,39 @@ function rateLimited(request) {
   return rec.n > 30;
 }
 
+function pageFile(pathname) {
+  if (PAGE_FILES[pathname]) return PAGE_FILES[pathname];
+  // Chỉ icon .png trong /icons/, tên file đơn giản (chống ../ và đường dẫn lạ).
+  if (/^\/icons\/[A-Za-z0-9._-]+\.png$/.test(pathname) && pathname.indexOf("..") < 0)
+    return [pathname.slice(1), "image/png"];
+  return null;
+}
+async function servePage(file) {
+  let resp;
+  try { resp = await fetch(PAGE_BASE + file[0], { redirect: "follow" }); }
+  catch (e) { return json({ ok: false, error: "page_fetch_failed" }, 502); }
+  if (!resp.ok) return json({ ok: false, error: "page_upstream_" + resp.status }, 502);
+  const buf = await resp.arrayBuffer();
+  if (buf.byteLength > MAX_BYTES) return json({ ok: false, error: "too_large" }, 502);
+  return new Response(buf, {
+    status: 200,
+    headers: {
+      "Content-Type": file[1],
+      "Cache-Control": file[1] === "image/png" ? "public, max-age=86400" : "no-cache",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+
+    // Trang GWeb + file phụ: công khai, không token, cùng miền với relay.
+    const page = pageFile(url.pathname);
+    if (page) return servePage(page);
 
     const cb = jsonpCallback(url);
     if (cb === null) return json({ ok: false, error: "bad_callback" }, 400);
