@@ -32,7 +32,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #date{color:#7ff3ff}
 #weather{color:#b6ff5e}
 #caption{position:absolute;left:18px;bottom:16px;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000;max-width:94%}
-#capOnDay{color:#fff;font-size:62px;font-weight:900;line-height:1.15;white-space:nowrap}
+#capOnDay{color:#fff;font-size:56px;font-weight:900;line-height:1.15;white-space:nowrap}
 #capDate{color:#39ff14;-webkit-transition:color .3s;transition:color .3s;font-weight:bold;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #capPlace{color:#7ff3ff;-webkit-transition:color .3s;transition:color .3s;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{color:#7ff3ff;font-size:16px;margin-top:3px}
@@ -740,7 +740,7 @@ else{store('gf_worker_url',null);store('gf_worker_token',null)}
 renderRelayState();tickClock();hidePanels();
 /* ✕ = lưu + tải lại trang (bản shortcut không có nút refresh):
    trang mở lại sẽ tự phát album đã lưu và lấy bản mới nhất. */
-store('gf_flip',store('gf_flip')==='1'?'0':'1');location.reload()}
+store('gf_flip',String((parseInt(store('gf_flip')||'0',10)+1)%2));location.reload()}
 $('closeSetup').onclick=closeSetupAndPlay;
 $('histBtn').onclick=function(){$('history').className=$('history').className==='hidden'?'':'hidden';renderHistory()};
 $('album').onfocus=function(){if(albumEditing)return;albumEditing=true;$('album').value=albumUrl;$('album').title='';setTimeout(function(){try{$('album').select()}catch(e){}},0)};
@@ -966,7 +966,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v60';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v61';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
