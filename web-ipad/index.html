@@ -506,7 +506,7 @@ function panDraw(){
   var st=panState[i];if(!st)continue;
   var age=now-st.start,el=layers[i];
   if(st.old&&now-st.oldSince>=1100){panState[i]=null;el.className='layer';el.style.opacity=0;continue}
-  var crop=panCrop(st,age,w,h),scale=w/crop[2];
+  if(st.contain){el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';el.style.opacity=1;continue}var crop=panCrop(st,age,w,h),scale=w/crop[2];
   el.style.backgroundSize=Math.round(st.bw*scale)+'px '+Math.round(st.bh*scale)+'px';
   el.style.backgroundPosition=Math.round(-crop[0]*scale)+'px '+Math.round(-crop[1]*scale)+'px';
   if(st.old)el.style.opacity=1;
@@ -553,10 +553,10 @@ function tryAnimated(i){var im=new Image();
 im.onload=function(){var layers=[$('layerA'),$('layerB')];front=1-front;
 var el=layers[front];el.style.backgroundImage='url("'+im.src+'")';el.style.zIndex=2;
 layers[1-front].style.zIndex=1;el.className='layer show';el.style.opacity=1;
-panState[front]={bw:im.naturalWidth||800,bh:im.naturalHeight||600,start:new Date().getTime(),reverse:false,box:null,old:false};
+panState[front]={bw:im.naturalWidth||800,bh:im.naturalHeight||600,start:new Date().getTime(),reverse:false,box:null,old:false,contain:true};
 panKick();startTimer()};
 im.onerror=function(){showPhoto(i);startTimer()};
-im.src=photos[i]+'=w1024-h768-p-k-no-nu'}
+im.src=photos[i]+'=w1024-h768-p-k-no-nu-g' }
 function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
@@ -948,7 +948,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v74';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v75';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
