@@ -532,7 +532,7 @@ var p=v.play();if(p&&p.catch)p.catch(function(){toast(t('videoFail'));showPhoto(
 v.onerror=function(){v.style.display='none';showPhoto(i)};
 setTimeout(function(){if(v.readyState<2){v.style.display='none';showPhoto(i)}},6000)}
 function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
-function nextPhoto(){if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
+function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
 function startTimer(){if(timer)clearTimeout(timer);timer=setTimeout(function(){
 if(!document.hidden){nextPhoto();
@@ -922,11 +922,18 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v27';
+var GF_SHELL='gweb-shell-v28';
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
-setInterval(checkShellUpdate,1800000);setTimeout(checkShellUpdate,60000);
+setInterval(checkShellUpdate,1800000);
+/* Chống kẹt: 15s kiểm tra một lần, quá hạn đổi ảnh mà chưa đổi
+   (chạm nhầm dừng video/mất timer) thì tự chạy tiếp. */
+window.lastAdvance=new Date().getTime();
+setInterval(function(){if(window.battHold||!photos.length)return;
+if($('setup').className.indexOf('hidden')<0)return;
+var limit=isNight()?330000:45000;
+if(new Date().getTime()-(window.lastAdvance||0)>limit){nextPhoto();startTimer()}},15000);setTimeout(checkShellUpdate,60000);
 if(albumUrl)loadAlbum();else showSetup();
 </script><script>
 (function(){if(!navigator.getBattery)return;navigator.getBattery().then(function(b){
