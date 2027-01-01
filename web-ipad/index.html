@@ -888,5 +888,13 @@ applyLang();renderHistory();tickClock();setInterval(tickClock,1000);
 if(store('gf_cache_cleared')){store('gf_cache_cleared',null);setTimeout(function(){toast(t('cacheCleared'))},600)}
 if(locked){$('lockMsg').innerHTML=esc(t('locked')).replace(/\n/g,'<br>')}
 requestWakeLock();enterFullscreen(true);
+
+/* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
+   cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
+var GF_SHELL='gweb-shell-v11';
+function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
+var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
+if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
+setInterval(checkShellUpdate,1800000);setTimeout(checkShellUpdate,60000);
 if(albumUrl)loadAlbum();else showSetup();
 </script></body></html>
