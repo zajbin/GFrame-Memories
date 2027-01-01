@@ -22,7 +22,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #stage{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
 .layer{position:absolute;left:0;top:0;width:100%;height:100%;background-position:0 0;background-repeat:no-repeat;background-size:cover;opacity:0;will-change:opacity,background-position,background-size}
 .layer.show{opacity:1}
-#video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:none;object-fit:contain}
 #cluster{position:absolute;right:18px;top:12px;display:table;text-align:right;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;max-width:96%;text-shadow:0 2px 8px #000,0 0 3px #000}
 #clusterLeft{display:table-cell;vertical-align:middle;text-align:right;padding-left:12px}
 #clusterLeft .row{line-height:1.3}
@@ -94,7 +93,6 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 </style></head><body>
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
-<video id="video" muted loop playsinline webkit-playsinline></video>
 <div id="battBlack"></div><div id="onDay"></div><div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
 <div id="caption"><div id="capOnDay"></div><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
 <div id="lockMsg"></div>
@@ -403,18 +401,18 @@ if(relays[i].json){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
 if(typeof html==='string'&&html.replace(/^\s+/,'').charAt(0)==='{'){
 var jr=null;try{jr=JSON.parse(html)}catch(e){}
 if(jr&&jr.ok===true&&jr.items&&jr.items.length){
-var items=[],days=[],vids=[],seenJ={},k2;
+var items=[],days=[],seenJ={},k2;
 for(k2=0;k2<jr.items.length&&items.length<10000;k2++){var u2=jr.items[k2];
 if(typeof u2==='string'&&/^https:\/\/lh[0-9]+\.googleusercontent\.com\/[A-Za-z0-9_\/-]+$/.test(u2)&&!seenJ[u2]){
-seenJ[u2]=1;items.push(u2);days.push(jr.days&&typeof jr.days[k2]==='string'?jr.days[k2]:'');vids.push(jr.videos&&jr.videos[k2]?1:0)}}
-if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:items,days:days,videos:vids});return}}}
+seenJ[u2]=1;items.push(u2);days.push(jr.days&&typeof jr.days[k2]==='string'?jr.days[k2]:'')}}
+if(items.length){relayDone({name:typeof jr.name==='string'?jr.name:'',items:items,days:days});return}}}
 var r=parseAlbum(html);if(!r.items.length){diag.push(relays[i].name+': '+(vi?'không thấy ảnh':'no photos'));attempt(i+1);return}
 relayDone(r)}
 function relayDone(r){
 saveDiag((vi?'Album OK qua ':'Album OK via ')+relays[i].name+' · '+r.items.length+(vi?' mục':' items'));try{store('gf_album_cache',{name:r.name||'',items:r.items.slice(0,2000),days:(r.days||[]).slice(0,2000)})}catch(e){}
 if(!relays[i].worker)store('gf_relay_ok',relays[i].name)
-photos=r.items;photoDays=r.days||[];window.photoVideos=r.videos||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
-status('');$('loaded').innerHTML=esc(t('items')+photos.length+' · Video '+(window.photoVideos?window.photoVideos.reduce(function(a,b){return a+b},0):0));
+photos=r.items;photoDays=r.days||[];albumName=r.name||albumTitleFor(url);saveHistory(url,albumName);renderAlbumField();
+status('');$('loaded').innerHTML=esc(t('items')+photos.length);
 bag=[];backStack=[];index=-1;hidePanels();nextPhoto();startTimer()}
 function relayFail(err){
 diag.push(relays[i].name+': '+attemptResult(err));
@@ -457,7 +455,6 @@ function photoUrl(i){var w=Math.round((window.innerWidth||1024)*((window.deviceP
 function show(i,push){if(!photos.length)return;
 if(push&&index>=0&&index!==i){backStack.push(index);if(backStack.length>500)backStack.shift()}
 index=i;updateCaption(i);
-window.showCount=(window.showCount||0)+1;var isVid=window.photoVideos&&window.photoVideos[i];if(mode===1&&window.showCount>10&&window.showCount%11===0&&!isVid&&window.photoVideos){for(var bi=bag.length-1;bi>=0;bi--){if(window.photoVideos[bag[bi]]){var tmp=bag[bi];bag[bi]=i;i=tmp;index=i;updateCaption(i);isVid=true;break}}}if(isVid){tryVideo(i);return}
 showPhoto(i)}
 
 /* Pan/Zoom ported 1:1 from GFrame Android / GFrameTV Pan.java:
@@ -506,7 +503,7 @@ function panDraw(){
   var st=panState[i];if(!st)continue;
   var age=now-st.start,el=layers[i];
   if(st.old&&now-st.oldSince>=1100){panState[i]=null;el.className='layer';el.style.opacity=0;continue}
-  if(st.contain){el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';el.style.opacity=1;continue}var crop=panCrop(st,age,w,h),scale=w/crop[2];
+  var crop=panCrop(st,age,w,h),scale=w/crop[2];
   el.style.backgroundSize=Math.round(st.bw*scale)+'px '+Math.round(st.bh*scale)+'px';
   el.style.backgroundPosition=Math.round(-crop[0]*scale)+'px '+Math.round(-crop[1]*scale)+'px';
   if(st.old)el.style.opacity=1;
@@ -546,17 +543,8 @@ var st={bw:img.naturalWidth||1024,bh:img.naturalHeight||768,
 start:new Date().getTime(),reverse:Math.random()<0.5,box:null,old:false};
 panState[front]=st;el.className='layer show';el.style.opacity=0;
 detectFaces(img,st);panKick();
-$('video').style.display='none';preload()};
+preload()};
 img.onerror=function(){setTimeout(nextPhoto,400)};img.src=url}
-function tryVideo(i){tryAnimated(i)}
-function tryAnimated(i){var im=new Image();
-im.onload=function(){var layers=[$('layerA'),$('layerB')];front=1-front;
-var el=layers[front];el.style.backgroundImage='url("'+im.src+'")';el.style.zIndex=2;
-layers[1-front].style.zIndex=1;el.className='layer show';el.style.opacity=1;
-panState[front]={bw:im.naturalWidth||800,bh:im.naturalHeight||600,start:new Date().getTime(),reverse:false,box:null,old:false,contain:true};
-panKick();startTimer()};
-im.onerror=function(){showPhoto(i);startTimer()};
-im.src=photos[i]+'=w1024-h768-p-k-no-nu-g' }
 function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
@@ -924,13 +912,9 @@ e.preventDefault()},false);
 stage.addEventListener('touchend',function(e){if(pressTimer)clearTimeout(pressTimer);
 if(!onStage(e))return;
 if(moved)return;
-var v0=$('video');
-if(v0.style.display==='block'&&v0.paused){try{v0.play()}catch(e){}startTimer();return}
 var now=new Date().getTime();
 if(now-lastTap<350){if(tapTimer)clearTimeout(tapTimer);lastTap=0;prevPhoto();startTimer()}
 else{lastTap=now;tapTimer=setTimeout(function(){
-var v=$('video');
-if(v.style.display==='block'&&v.paused){var pp=v.play();if(pp&&pp.catch)pp.catch(function(){nextPhoto();startTimer()});startTimer();return}
 nextPhoto();startTimer()},360)}},false);
 document.addEventListener('gesturestart',function(e){e.preventDefault()},false);
 window.addEventListener('online',function(){loadAlbum()},false);
@@ -948,7 +932,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v79';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v80';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
@@ -964,7 +948,7 @@ if(albumUrl)loadAlbum();else showSetup();
 </script><script>
 (function(){if(!navigator.getBattery)return;navigator.getBattery().then(function(b){
 function chk(){var lv=b.level;
-if(!window.battHold&&lv<=0.05){window.battHold=true;document.getElementById('battBlack').style.display='block';if(window.timer)clearInterval(timer);try{document.getElementById('video').pause()}catch(e){}}
+if(!window.battHold&&lv<=0.05){window.battHold=true;document.getElementById('battBlack').style.display='block';if(window.timer)clearInterval(timer);}
 else if(window.battHold&&lv>=0.95){window.battHold=false;document.getElementById('battBlack').style.display='none';nextPhoto();startTimer()}}
 b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);chk()}).catch(function(){})})();
 </script>
