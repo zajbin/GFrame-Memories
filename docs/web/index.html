@@ -621,7 +621,7 @@ function tickClock(){var phase=(Math.floor(new Date().getTime()/1800000)+(store(
 if(window.swapPhase!==phase){window.swapPhase=phase;
 document.body.className=phase?'swap':'';
 var cp=$('caption');if(cp){cp.style.left=phase?'auto':'18px';cp.style.right=phase?'18px':'auto';cp.style.textAlign=phase?'right':'left'}
-var cl2=$('cluster');if(cl2){cl2.style.left=phase?'18px':'auto';cl2.style.right=phase?'auto':'18px';cl2.style.textAlign=phase?'left':'right'}
+var cl2=$('cluster');if(cl2){cl2.style.left=phase?'18px':'auto';cl2.style.right=phase?'auto':'18px';cl2.style.textAlign=phase?'left':'right'}var lf2=$('clusterLeft');if(lf2)lf2.style.textAlign=phase?'left':'right'
 var cl=$('cluster'),tm=$('time'),lf=$('clusterLeft');
 if(cl&&tm&&lf){if(phase)cl.appendChild(lf);else cl.appendChild(tm)}}var d=new Date();
 var days=vi?['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -968,7 +968,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v63';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v64';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
