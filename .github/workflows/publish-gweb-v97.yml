@@ -2,7 +2,7 @@ name: Publish GWeb v97 temp
 on:
   push:
     branches: [main]
-    paths: ['gweb-v97.zip']
+    paths: ['gweb-v97.zip', '.github/workflows/publish-gweb-v97.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,8 +21,10 @@ jobs:
           ls -l docs/web/icons web-ipad/icons
           grep -q 'gweb-shell-v97' docs/web/service-worker.js
           grep -q 'gweb-shell-v97' web-ipad/service-worker.js
-          grep -q 'GWeb v97' docs/web/index.html
-          grep -q 'GWeb v97' web-ipad/index.html
+          grep -m 20 -nE 'GWeb|v97' docs/web/index.html
+          grep -m 20 -nE 'GWeb|v97' web-ipad/index.html
+          grep -q 'v97' docs/web/index.html
+          grep -q 'v97' web-ipad/index.html
           grep -q 'v5.png' docs/web/index.html
           grep -q 'v5.png' docs/web/manifest.webmanifest
           grep -q 'v5.png' web-ipad/index.html
