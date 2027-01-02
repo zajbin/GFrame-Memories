@@ -478,19 +478,20 @@ var panState=[null,null],panRaf=0;
 function isNight(){var h=new Date().getHours();return h>=23||h<5}
 function panCrop(st,age,w,h){
  var bw=st.bw,bh=st.bh,faces=!!st.box;
- var travel=Math.min(age-1500,(faces?21000:29000)-age);
- var u=Math.max(0,Math.min(1,travel/(faces?9500:13500))),ramp=.08;
+ var cycle=Math.min(Math.max(slideSec()*1000,30000),60000),phase=age%cycle;
+ var travel=Math.min(phase-(age<cycle?1500:0),cycle-phase);
+ var u=Math.max(0,Math.min(1,travel/(cycle/2-750))),ramp=.08;
  var q=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)*(1-u)/(2*ramp):u-ramp/2;
  q/=1-ramp;if(st.reverse)q=1-q;
  var left,top,width,height;
  if(bw*h>bh*w){height=bh;width=bh*w/h;top=0;left=(bw-width)*q}
  else{width=bw;height=bw*h/w;left=0;top=(bh-height)*q}
  if(isNight()){left=(bw-width)/2;top=(bh-height)/2;return[left,top,width,height]}
- if(faces&&age>21500){
+ if(faces&&phase>cycle-8500){
   var box=st.box,fw=box[2]-box[0],fh=box[3]-box[1];
   var zoom=(fw>0&&fh>0)?Math.min(width/fw,height/fh):1;
   if(zoom>1.01){
-   var k=Math.min(1,(age-21500)/6500),mix=k*k*(3-2*k);
+   var k=Math.min(1,(phase-(cycle-8500))/6500),mix=k*k*(3-2*k);
    var zw=width/zoom,zh=height/zoom;
    var tx=zw>=bw?(bw-zw)/2:Math.max(0,Math.min(bw-zw,(box[0]+box[2])/2-zw/2));
    var ty=zh>=bh?(bh-zh)/2:Math.max(0,Math.min(bh-zh,(box[1]+box[3])/2-zh/2));
@@ -519,7 +520,7 @@ function panDraw(){
   el.style.backgroundPosition=Math.round(-crop[0]*scale)+'px '+Math.round(-crop[1]*scale)+'px';
   if(st.old)el.style.opacity=1;
   else el.style.opacity=age>=1100?1:(0.5-0.5*Math.cos(Math.PI*age/1100));
-  if(!isNight()&&(age<(panCanZoom(st,w,h)?28000:29000)||age<1100))active=true;
+  if(!isNight())active=true;
  }
  if(active)panKick();
 }
@@ -966,7 +967,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-2.01';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-2.02';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-[0-9v.]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
