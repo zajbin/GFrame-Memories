@@ -95,7 +95,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
 <div id="battBlack"></div><div id="onDay"></div><div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
-<div id="caption"><div id="capOnDay"></div><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
+<div id="capOnDay"></div><div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
 <div id="lockMsg"></div>
 </div>
 <div id="toast"></div>
@@ -108,7 +108,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="albumRow"><div id="albumCell"><input id="album" readonly type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button></div>
 <div id="history" class="hidden"></div>
 <p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
-<p class="small"><label><input type="radio" name="relayMode" id="relayPublic" checked> Relay công cộng</label> <label><input type="radio" name="relayMode" id="relayPrivate"> Relay dự phòng (Worker riêng)</label></p><p class="small">GWeb không thu thập dữ liệu. Dùng Relay công cộng nghĩa là link album đi qua worker công cộng, dữ liệu có thể bị rò rỉ. Ảnh nhạy cảm nên tự tạo Worker cá nhân.</p><h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
+<p class="small"><label><input type="radio" name="relayMode" id="relayPublic" style="width:28px;height:28px;accent-color:#00e676;vertical-align:middle" checked> Relay công cộng</label> <label><input type="radio" name="relayMode" id="relayPrivate" style="width:28px;height:28px;accent-color:#00e676;vertical-align:middle"> Relay dự phòng (Worker riêng)</label></p><p class="small">GWeb không thu thập dữ liệu. Dùng Relay công cộng nghĩa là link album đi qua worker công cộng, dữ liệu có thể bị rò rỉ. Ảnh nhạy cảm nên tự tạo Worker cá nhân.</p><h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
 <p class="small" id="relayNote"></p>
 <input id="workerUrl" readonly type="text" placeholder="https://gframe-relay.ten-cua-ban.workers.dev" autocapitalize="off" autocorrect="off">
 <input id="workerToken" readonly type="password" placeholder="DEVICE_TOKEN" autocapitalize="off" autocorrect="off" style="margin-top:8px">
@@ -582,7 +582,7 @@ $('helpBtn').innerHTML=esc(t('help'));$('clearCacheBtn').innerHTML=esc(t('clearC
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
 $('workerGuide').innerHTML=esc(t('wGuide'));
-$('workerDel').innerHTML=esc(t('wDel'));$('pairBtn').innerHTML=esc(t('pairBtn'));renderRelayState();refreshAppButtons();
+$('workerDel').innerHTML=esc(t('wDel'));$('pairBtn').innerHTML=esc(t('pairBtn'));renderRelayState();var rp=document.getElementById('relayPrivate');function syncRelay(){var show=rp&&rp.checked;['relayTitle','relayNote','workerUrl','workerToken','relayState'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=show?'':'none'});var rb=document.querySelector('.rowBtns');if(rb)rb.style.display=show?'':'none'}if(rp){rp.onchange=syncRelay;document.getElementById('relayPublic').onchange=syncRelay;syncRelay()}refreshAppButtons();
 var names=document.getElementsByClassName('modeName'),i;
 for(i=0;i<names.length;i++)names[i].innerHTML=esc(t('modes')[i]);
 var modes=document.getElementsByClassName('mode');
@@ -933,7 +933,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v81';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v82';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
