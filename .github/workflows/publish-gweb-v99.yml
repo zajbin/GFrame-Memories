@@ -18,12 +18,15 @@ jobs:
           mkdir -p /tmp/gweb
           unzip -o gweb-v99.zip -d /tmp/gweb
           find /tmp/gweb -type f | sort
-          # Copy docs/web from zip (either docs/web/... or web/...)
           if [ -d /tmp/gweb/docs/web ]; then cp -a /tmp/gweb/docs/web/. docs/web/; fi
           if [ -d /tmp/gweb/web ]; then cp -a /tmp/gweb/web/. docs/web/; fi
-          # web-ipad: prefer zip web-ipad, else sync index+service-worker from docs/web
           if [ -d /tmp/gweb/web-ipad ]; then cp -a /tmp/gweb/web-ipad/. web-ipad/; else cp -a docs/web/index.html web-ipad/index.html; cp -a docs/web/service-worker.js web-ipad/service-worker.js; fi
-          # Self-checks
+          echo '=== version strings before bump ==='
+          grep -R -n -E 'gweb-shell-v[0-9]+|GWeb v[0-9]+' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js || true
+          sed -i 's/gweb-shell-v98/gweb-shell-v99/g; s/GWeb v98/GWeb v99/g' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js
+          echo '=== version strings after bump ==='
+          grep -R -n -E 'gweb-shell-v[0-9]+|GWeb v[0-9]+' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js || true
+          for s in slideRange gf_slide_sec hotspot mousedown 'Thời gian chuyển hình'; do echo -n "$s: "; grep -c "$s" docs/web/index.html || true; done
           grep -q 'gweb-shell-v99' docs/web/service-worker.js
           grep -q 'gweb-shell-v99' web-ipad/service-worker.js
           grep -q 'gweb-shell-v99' docs/web/index.html
