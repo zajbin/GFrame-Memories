@@ -97,7 +97,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="stage">
 <div id="layerA" class="layer"></div><div id="layerB" class="layer"></div>
 <div id="battBlack"></div><div id="onDay"></div><div id="cluster"><div id="clusterLeft"><div id="date" class="row"></div><div id="weather" class="row"></div></div><div id="time" title="Cài đặt" aria-label="Cài đặt"></div></div>
-<div id="capOnDay"></div><div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
+<div id="hotspot" style="position:fixed;right:0;top:0;width:140px;height:90px;z-index:6;display:none"></div><div id="capOnDay"></div><div id="caption"><div id="capDate"></div><div id="capPlace"></div><div id="status"></div></div>
 <div id="lockMsg"></div>
 </div>
 <div id="toast"></div>
@@ -125,6 +125,8 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <h2 id="capToggleTitle">Tùy chỉnh hiển thị thông tin</h2>
 <p class="small" style="display:flex;justify-content:space-between;align-items:center"><span id="capNowLabel">Hiện tại</span><label><input type="checkbox" id="capNow" checked style="width:28px;height:28px;vertical-align:middle"> <span id="capNowState">Bật</span></label></p>
 <p class="small" style="display:flex;justify-content:space-between;align-items:center"><span id="capMemLabel">Kỉ niệm</span><label><input type="checkbox" id="capMem" checked style="width:28px;height:28px;vertical-align:middle"> <span id="capMemState">Bật</span></label></p>
+<p class="small" style="display:flex;justify-content:space-between;align-items:center"><span id="slideLabel">Thời gian chuyển hình</span><b id="slideVal">30 giây</b></p>
+<input type="range" id="slideRange" min="0" max="100" step="1" value="0" style="width:100%">
 <p class="small" id="hint">Ảnh 30 giây</p>
 <button id="helpBtn" class="primary" style="width:100%;text-align:center"></button>
 <button id="clearCacheBtn" class="cyan" style="width:100%;text-align:center"></button>
@@ -558,10 +560,13 @@ img.onerror=function(){setTimeout(nextPhoto,400)};img.src=url}
 function preload(){if(window.battHold)return;for(var n=1;n<=3&&n<bag.length;n++){var im=new Image();im.src=photoUrl(bag[bag.length-n])}}
 function nextPhoto(){window.lastAdvance=new Date().getTime();if(window.battHold||!photos.length)return;if(!bag.length)refillBag();show(bag.pop(),true)}
 function prevPhoto(){if(!backStack.length){toast(t('first'));return}show(backStack.pop(),false)}
+function slideSec(){var v=parseInt(store('gf_slide_sec')||'30',10);if(!(v>=30))v=30;if(v>86400)v=86400;return v}
+function slideMs(){var v=slideSec()*1000;return isNight()&&v<300000?300000:v}
+function slideText(){var v=slideSec();if(v<60)return v+(vi?' giây':'s');if(v<3600)return Math.round(v/60)+(vi?' phút':' min');if(v<86400)return (Math.round(v/360)/10)+(vi?' giờ':'h');return vi?'1 ngày':'1 day'}
 function startTimer(){if(timer)clearTimeout(timer);timer=setTimeout(function(){
 if(!document.hidden){nextPhoto();
 if(new Date().getTime()-albumAt>3600000&&store('gf_album'))loadAlbum()}
-startTimer()},isNight()?300000:30000)}
+startTimer()},slideMs())}
 function hidePanels(){$('setup').className='panel hidden';$('pinPanel').className='panel hidden';$('help').className='panel hidden';$('pairPanel').className='panel hidden';refreshAppButtons()}
 function showSetup(){hidePanels();applyLang();renderAlbumField();$('setup').className='panel';renderHistory();refreshAppButtons()}
 function hashPin(s,salt){var h=5381,i,r,str=salt+':'+s;for(r=0;r<4000;r++)for(i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)}
@@ -584,7 +589,7 @@ $('pinForgot').className=action==='enter'?'cyan':'cyan hidden';
 $('pinPanel').className='panel';refreshAppButtons();}
 function openSettings(){if(locked||store('gf_pin'))askPin('enter');else showSetup()}
 function applyCaptionToggles(){var now=store('gf_show_now')!=='0',mem=store('gf_show_mem')!=='0';
-$('cluster').style.display=now?'table':'none';
+$('cluster').style.display=now?'table':'none';if($('hotspot'))$('hotspot').style.display=now?'none':'block';
 $('capDate').style.display=mem?'':'none';$('capPlace').style.display=mem?'':'none';$('capOnDay').style.display=mem?'':'none';
 var a=$('capNow'),b=$('capMem');if(a)a.checked=now;if(b)b.checked=mem;
 if($('capNowState'))$('capNowState').innerHTML=now?(vi?'Bật':'On'):(vi?'Tắt':'Off');
@@ -592,7 +597,8 @@ if($('capMemState'))$('capMemState').innerHTML=mem?(vi?'Bật':'On'):(vi?'Tắt'
 function applyLang(){$('credit').innerHTML=esc(t('credit'));$('closeSetup').title=t('closeSave');$('closeSetup').setAttribute('aria-label',t('closeSave'));$('closeSetup').innerHTML=esc(t('closeShort'));
 $('delAlbum').innerHTML=esc(t('del'));
 $('shareNote').innerHTML=esc(t('share'));
-$('hint').innerHTML=esc(t('hint'));$('capToggleTitle').innerHTML=vi?'Tùy chỉnh hiển thị thông tin':'Display options';$('capNowLabel').innerHTML=vi?'Hiện tại':'Now';$('capMemLabel').innerHTML=vi?'Kỉ niệm':'Memories';applyCaptionToggles();
+$('hint').innerHTML=esc(t('hint'));$('capToggleTitle').innerHTML=vi?'Tùy chỉnh hiển thị thông tin':'Display options';$('capNowLabel').innerHTML=vi?'Hiện tại':'Now';$('capMemLabel').innerHTML=vi?'Kỉ niệm':'Memories';applyCaptionToggles();$('slideLabel').innerHTML=vi?'Thời gian chuyển hình':'Photo interval';$('slideVal').innerHTML=slideText();
+$('slideRange').value=Math.round(100*Math.log(slideSec()/30)/Math.log(86400/30));
 $('helpBtn').innerHTML=esc(t('help'));$('clearCacheBtn').innerHTML=esc(t('clearCache'));$('cacheNote').innerHTML=esc(t('cacheNote'));$('updateLink').innerHTML=esc(t('update'));
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
@@ -706,6 +712,26 @@ if(swp&&swp.catch)swp.catch(function(){})}catch(e){}}
 
 $('capNow').onchange=function(){store('gf_show_now',this.checked?'1':'0');applyCaptionToggles()};
 $('capMem').onchange=function(){store('gf_show_mem',this.checked?'1':'0');applyCaptionToggles()};
+$('hotspot').onclick=function(){openSettings()};
+$('slideRange').oninput=function(){var v=Math.round(30*Math.pow(86400/30,this.value/100));
+var steps=[30,45,60,90,120,180,300,600,900,1800,3600,7200,10800,21600,43200,86400],best=steps[0];
+for(var i=0;i<steps.length;i++)if(Math.abs(steps[i]-v)<Math.abs(best-v))best=steps[i];
+store('gf_slide_sec',String(best));$('slideVal').innerHTML=slideText();startTimer()};
+var mouseDownAt=0,mouseTimer=null,lastTouchAt=0;
+stage.addEventListener('touchend',function(){lastTouchAt=new Date().getTime()},false);
+stage.addEventListener('mousedown',function(e){if(store('gf_show_now')!=='0')return;if(!onStage(e)||new Date().getTime()-lastTouchAt<800)return;
+mouseDownAt=new Date().getTime();mouseTimer=setTimeout(openSettings,900)},false);
+stage.addEventListener('mouseup',function(e){if(mouseTimer)clearTimeout(mouseTimer);
+if(!onStage(e)||!mouseDownAt)return;var held=new Date().getTime()-mouseDownAt;mouseDownAt=0;
+if(held>=900)return;
+var now=new Date().getTime();
+if(now-lastTap<350){if(tapTimer)clearTimeout(tapTimer);lastTap=0;prevPhoto();startTimer()}
+else{lastTap=now;tapTimer=setTimeout(function(){nextPhoto();startTimer()},360)}},false);
+document.addEventListener('keydown',function(e){if(store('gf_show_now')!=='0')return;var k=e.keyCode;
+if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;
+if(k===13||k===93||k===77||k===38||k===40){e.preventDefault();openSettings()}
+else if(k===39){nextPhoto();startTimer()}
+else if(k===37){prevPhoto();startTimer()}},false);
 $('time').onclick=function(e){if(e){if(e.stopPropagation)e.stopPropagation();if(e.preventDefault)e.preventDefault()}openSettings()};
 function closeSetupAndPlay(){var url=albumFieldUrl();
 if(!validAlbum(url)){alert(t('bad'));$('album').focus();return}
@@ -941,7 +967,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v98';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v99';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
@@ -951,7 +977,7 @@ setInterval(checkShellUpdate,1800000);
 window.lastAdvance=new Date().getTime();
 setInterval(function(){if(window.battHold||!photos.length)return;
 if($('setup').className.indexOf('hidden')<0)return;
-var limit=isNight()?330000:45000;
+var limit=slideMs()+15000;
 if(new Date().getTime()-(window.lastAdvance||0)>limit){nextPhoto();startTimer()}},15000);setTimeout(checkShellUpdate,60000);
 if(albumUrl)loadAlbum();else showSetup();
 </script><script>
