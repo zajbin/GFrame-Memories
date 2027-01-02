@@ -1,0 +1,45 @@
+name: gweb-v93-publish
+on:
+  push:
+    paths:
+      - ".github/workflows/gweb-v93-publish.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite v93
+        run: |
+          set -e
+          unzip -l gweb-v93.zip
+          rm -rf /tmp/gweb && mkdir -p /tmp/gweb
+          unzip -o gweb-v93.zip -d /tmp/gweb
+          if [ -f /tmp/gweb/docs/web/index.html ]; then SRC=/tmp/gweb; elif [ -f /tmp/gweb/index.html ]; then SRC=/tmp/gweb; else echo "unexpected zip structure"; find /tmp/gweb -type f; exit 1; fi
+          echo "SRC=$SRC"
+          find /tmp/gweb -type f | sort
+          if [ -f "$SRC/docs/web/index.html" ]; then
+            cp -f "$SRC/docs/web/index.html" docs/web/index.html
+            cp -f "$SRC/docs/web/service-worker.js" docs/web/service-worker.js
+            cp -f "$SRC/web-ipad/index.html" web-ipad/index.html
+            cp -f "$SRC/web-ipad/service-worker.js" web-ipad/service-worker.js
+          else
+            cp -f "$SRC/index.html" docs/web/index.html
+            cp -f "$SRC/index.html" web-ipad/index.html
+            cp -f "$SRC/service-worker.js" docs/web/service-worker.js
+            cp -f "$SRC/service-worker.js" web-ipad/service-worker.js
+          fi
+          grep -n "gweb-shell-v93" docs/web/service-worker.js
+          grep -n "gweb-shell-v93" web-ipad/service-worker.js
+          ls -l docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js
+          rm -f gweb-v93.zip .github/workflows/gweb-v93-publish.yml
+      - name: Commit publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish GWeb v93 (unzip overwrite docs/web + web-ipad)"
+          git push
