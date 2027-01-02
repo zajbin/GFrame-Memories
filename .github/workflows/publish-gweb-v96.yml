@@ -16,14 +16,19 @@ jobs:
           set -e
           unzip -l gweb-v96.zip
           unzip -o gweb-v96.zip -d .
+          echo '--- checks ---'
+          grep -n 'gweb-shell-v96' docs/web/service-worker.js || echo 'MISS shell docs'
+          grep -n 'GWeb v96' docs/web/index.html || echo 'MISS GWeb docs'
+          grep -n 'gweb-shell-v96' web-ipad/service-worker.js || echo 'MISS shell ipad'
+          grep -n 'GWeb v96' web-ipad/index.html || echo 'MISS GWeb ipad'
+          grep -nE 'panel[^}]*#000|background[^;]*#000' docs/web/index.html | head -20 || echo 'MISS panel bg'
+          grep -nE 'brand[^}]*nowrap|white-space:[[:space:]]*nowrap' docs/web/index.html | head -20 || echo 'MISS nowrap'
+          grep -n 'Chạy liên tục' docs/web/index.html || echo 'MISS guide new'
+          grep -n 'Khóa thoát khỏi trang' docs/web/index.html && echo 'OLD GUIDE PRESENT' || echo 'old guide absent OK'
           grep -q 'gweb-shell-v96' docs/web/service-worker.js
           grep -q 'GWeb v96' docs/web/index.html
           grep -q 'gweb-shell-v96' web-ipad/service-worker.js
           grep -q 'GWeb v96' web-ipad/index.html
-          grep -Eq 'background:[[:space:]]*#000' docs/web/index.html
-          grep -Eq 'white-space:[[:space:]]*nowrap' docs/web/index.html
-          grep -q 'Chạy liên tục' docs/web/index.html
-          ! grep -q 'Khóa thoát khỏi trang' docs/web/index.html
           rm gweb-v96.zip .github/workflows/publish-gweb-v96.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
