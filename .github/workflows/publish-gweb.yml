@@ -1,0 +1,55 @@
+name: Publish GWeb 2.02
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-gweb.yml'
+permissions:
+  contents: write
+concurrency:
+  group: publish-gweb
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unzip overwrite docs/web and web-ipad, commit, remove zip and workflow
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/gweb && mkdir -p /tmp/gweb docs/web web-ipad
+          unzip -o gweb-2.02.zip -d /tmp/gweb
+          find /tmp/gweb -maxdepth 3 -type f | sort
+          SRC=/tmp/gweb
+          if [ ! -d "$SRC/docs/web" ] && [ ! -d "$SRC/web" ] && [ ! -d "$SRC/web-ipad" ] && [ ! -f "$SRC/index.html" ]; then
+            inner=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d | head -n1 || true)
+            if [ -n "${inner:-}" ]; then SRC="$inner"; fi
+          fi
+          DID_WEB=0; DID_IPAD=0
+          if [ -d "$SRC/docs/web" ]; then cp -a "$SRC/docs/web/." docs/web/; DID_WEB=1; fi
+          if [ -d "$SRC/web" ]; then cp -a "$SRC/web/." docs/web/; DID_WEB=1; fi
+          for d in "$SRC/web-ipad" "$SRC/docs/web-ipad"; do
+            if [ -f "$d/index.html" ]; then cp -a "$d/index.html" web-ipad/index.html; DID_IPAD=1; fi
+            if [ -f "$d/service-worker.js" ]; then cp -a "$d/service-worker.js" web-ipad/service-worker.js; DID_IPAD=1; fi
+          done
+          if [ -f "$SRC/index.html" ]; then cp -a "$SRC/index.html" docs/web/index.html; DID_WEB=1; fi
+          if [ -f "$SRC/service-worker.js" ]; then cp -a "$SRC/service-worker.js" docs/web/service-worker.js; fi
+          if [ "$DID_IPAD" = "0" ] && [ -f docs/web/index.html ]; then cp -a docs/web/index.html web-ipad/index.html; fi
+          if [ -f docs/web/service-worker.js ]; then cp -a docs/web/service-worker.js web-ipad/service-worker.js; fi
+          test "$DID_WEB" = "1"
+          grep -q "gweb-shell-2.02" docs/web/service-worker.js
+          grep -q "gweb-shell-2.02" web-ipad/service-worker.js
+          grep -q "2.02" docs/web/index.html
+          grep -q "2.02" web-ipad/index.html
+          grep -q "phase=age%cycle" docs/web/index.html
+          grep -q "phase=age%cycle" web-ipad/index.html
+          rm -f gweb-2.02.zip .github/workflows/publish-gweb.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/web web-ipad gweb-2.02.zip .github/workflows/publish-gweb.yml
+          git status --short
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish GWeb 2.02 (unzip overwrite docs/web + web-ipad)"
+          git push
