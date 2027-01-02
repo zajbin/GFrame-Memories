@@ -718,10 +718,10 @@ var steps=[30,45,60,90,120,180,300,600,900,1800,3600,7200,10800,21600,43200,8640
 for(var i=0;i<steps.length;i++)if(Math.abs(steps[i]-v)<Math.abs(best-v))best=steps[i];
 store('gf_slide_sec',String(best));$('slideVal').innerHTML=slideText();startTimer()};
 var mouseDownAt=0,mouseTimer=null,lastTouchAt=0;
-stage.addEventListener('touchend',function(){lastTouchAt=new Date().getTime()},false);
-stage.addEventListener('mousedown',function(e){if(store('gf_show_now')!=='0')return;if(!onStage(e)||new Date().getTime()-lastTouchAt<800)return;
+$('stage').addEventListener('touchend',function(){lastTouchAt=new Date().getTime()},false);
+$('stage').addEventListener('mousedown',function(e){if(store('gf_show_now')!=='0')return;if(!onStage(e)||new Date().getTime()-lastTouchAt<800)return;
 mouseDownAt=new Date().getTime();mouseTimer=setTimeout(openSettings,900)},false);
-stage.addEventListener('mouseup',function(e){if(mouseTimer)clearTimeout(mouseTimer);
+$('stage').addEventListener('mouseup',function(e){if(mouseTimer)clearTimeout(mouseTimer);
 if(!onStage(e)||!mouseDownAt)return;var held=new Date().getTime()-mouseDownAt;mouseDownAt=0;
 if(held>=900)return;
 var now=new Date().getTime();
@@ -967,7 +967,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v99';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-2.00';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
