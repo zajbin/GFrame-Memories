@@ -1,0 +1,49 @@
+name: Publish GWeb v90
+
+on:
+  push:
+    branches: [main]
+    paths: [gweb-v90.zip]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f gweb-v90.zip
+          rm -rf /tmp/gweb-v90 && mkdir -p /tmp/gweb-v90
+          unzip -q gweb-v90.zip -d /tmp/gweb-v90
+          echo '== ZIP tree =='
+          find /tmp/gweb-v90 -type f | sort
+          SRC=/tmp/gweb-v90
+          if [ -d "$SRC/docs/web" ]; then SRC="$SRC/docs/web"; fi
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND=$(find /tmp/gweb-v90 -name index.html | head -n1 || true)
+            test -n "$FOUND"
+            SRC=$(dirname "$FOUND")
+          fi
+          echo "SRC=$SRC"
+          mkdir -p docs/web web-ipad
+          cp -a "$SRC"/. docs/web/
+          cp -a "$SRC"/. web-ipad/
+          grep -R "gweb-shell-v90" docs/web/service-worker.js web-ipad/service-worker.js
+          ls -la docs/web
+          rm -f gweb-v90.zip
+          rm -f .github/workflows/gweb-v90-publish.yml
+      - name: Commit GWeb v90
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/web web-ipad gweb-v90.zip .github/workflows/gweb-v90-publish.yml
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m "GWeb v90: unzip overwrite docs/web + web-ipad"
+          git push
