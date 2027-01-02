@@ -20,13 +20,10 @@ jobs:
           rm -rf /tmp/gweb-v98 && mkdir -p /tmp/gweb-v98
           unzip -o gweb-v98.zip -d /tmp/gweb-v98
           find /tmp/gweb-v98 -type f | sort
-          if [ -d /tmp/gweb-v98/docs/web ]; then cp -a /tmp/gweb-v98/docs/web/. docs/web/; fi
-          if [ -d /tmp/gweb-v98/web-ipad ]; then cp -a /tmp/gweb-v98/web-ipad/. web-ipad/; fi
-          if [ -d /tmp/gweb-v98/web ] && [ ! -d /tmp/gweb-v98/docs/web ]; then cp -a /tmp/gweb-v98/web/. docs/web/; cp /tmp/gweb-v98/web/index.html web-ipad/index.html; cp /tmp/gweb-v98/web/service-worker.js web-ipad/service-worker.js; fi
-          if [ -f /tmp/gweb-v98/index.html ]; then cp /tmp/gweb-v98/index.html docs/web/index.html; cp /tmp/gweb-v98/index.html web-ipad/index.html; fi
-          if [ -f /tmp/gweb-v98/service-worker.js ]; then cp /tmp/gweb-v98/service-worker.js docs/web/service-worker.js; cp /tmp/gweb-v98/service-worker.js web-ipad/service-worker.js; fi
-          grep -q 'GWeb v98' docs/web/index.html
-          grep -q 'GWeb v98' web-ipad/index.html
+          cp -a /tmp/gweb-v98/docs/web/. docs/web/
+          cp -a /tmp/gweb-v98/web-ipad/. web-ipad/
+          grep -q 'gweb-shell-v98' docs/web/index.html
+          grep -q 'gweb-shell-v98' web-ipad/index.html
           grep -q 'gweb-shell-v98' docs/web/service-worker.js
           grep -q 'gweb-shell-v98' web-ipad/service-worker.js
           grep -q 'capNow' docs/web/index.html
