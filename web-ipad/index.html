@@ -122,6 +122,9 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="wxPlaceRow"><input id="wxPlace" type="text" placeholder="Vị trí thời tiết, ví dụ: Biên Hòa" autocapitalize="off" autocorrect="off"><button id="wxSearch" class="cyan">Tìm</button></div>
 <div id="wxResults"></div><p class="small" id="wxState"></p>
 <button id="lockBtn" class="cyan" style="width:100%;text-align:left"></button>
+<h2 id="capToggleTitle">Tùy chỉnh hiển thị thông tin</h2>
+<p class="small" style="display:flex;justify-content:space-between;align-items:center"><span id="capNowLabel">Hiện tại</span><label><input type="checkbox" id="capNow" checked style="width:28px;height:28px;vertical-align:middle"> <span id="capNowState">Bật</span></label></p>
+<p class="small" style="display:flex;justify-content:space-between;align-items:center"><span id="capMemLabel">Kỉ niệm</span><label><input type="checkbox" id="capMem" checked style="width:28px;height:28px;vertical-align:middle"> <span id="capMemState">Bật</span></label></p>
 <p class="small" id="hint">Ảnh 30 giây</p>
 <button id="helpBtn" class="primary" style="width:100%;text-align:center"></button>
 <button id="clearCacheBtn" class="cyan" style="width:100%;text-align:center"></button>
@@ -580,10 +583,16 @@ $('pinTitle').innerHTML=esc(action==='set'?t('pinNew'):action==='forgot'?t('forg
 $('pinForgot').className=action==='enter'?'cyan':'cyan hidden';
 $('pinPanel').className='panel';refreshAppButtons();}
 function openSettings(){if(locked||store('gf_pin'))askPin('enter');else showSetup()}
+function applyCaptionToggles(){var now=store('gf_show_now')!=='0',mem=store('gf_show_mem')!=='0';
+$('cluster').style.display=now?'table':'none';
+$('capDate').style.display=mem?'':'none';$('capPlace').style.display=mem?'':'none';$('capOnDay').style.display=mem?'':'none';
+var a=$('capNow'),b=$('capMem');if(a)a.checked=now;if(b)b.checked=mem;
+if($('capNowState'))$('capNowState').innerHTML=now?(vi?'Bật':'On'):(vi?'Tắt':'Off');
+if($('capMemState'))$('capMemState').innerHTML=mem?(vi?'Bật':'On'):(vi?'Tắt':'Off')}
 function applyLang(){$('credit').innerHTML=esc(t('credit'));$('closeSetup').title=t('closeSave');$('closeSetup').setAttribute('aria-label',t('closeSave'));$('closeSetup').innerHTML=esc(t('closeShort'));
 $('delAlbum').innerHTML=esc(t('del'));
 $('shareNote').innerHTML=esc(t('share'));
-$('hint').innerHTML=esc(t('hint'));
+$('hint').innerHTML=esc(t('hint'));$('capToggleTitle').innerHTML=vi?'Tùy chỉnh hiển thị thông tin':'Display options';$('capNowLabel').innerHTML=vi?'Hiện tại':'Now';$('capMemLabel').innerHTML=vi?'Kỉ niệm':'Memories';applyCaptionToggles();
 $('helpBtn').innerHTML=esc(t('help'));$('clearCacheBtn').innerHTML=esc(t('clearCache'));$('cacheNote').innerHTML=esc(t('cacheNote'));$('updateLink').innerHTML=esc(t('update'));
 $('lockBtn').innerHTML=esc(store('gf_pin')?t('lockNow'):t('lockSet'));
 $('relayTitle').innerHTML=esc(t('relayT'));$('relayNote').innerHTML=esc(t('relayN'));
@@ -609,7 +618,7 @@ var w=window.innerWidth||1024,scale=w<560?0.62:w<820?0.82:w>1100?1.12:1;
 $('time').style.fontSize=Math.round(56*scale)+'px';
 $('date').style.fontSize=Math.round(16*scale)+'px';
 $('weather').style.fontSize=Math.round(16*scale)+'px';
-$('cluster').style.display='table';
+$('cluster').style.display=store('gf_show_now')==='0'?'none':'table';
 if(new Date().getTime()-weatherAt>3600000)loadWeather()}
 function weatherText(c,precip){if(c>=51&&precip<=0.1)c=3;
 if(c===0)return vi?'Trời quang':'Clear';if(c<=2)return vi?'Ít mây':'Partly cloudy';
@@ -695,6 +704,8 @@ if('serviceWorker' in navigator&&window.isSecureContext){
 try{var swp=navigator.serviceWorker.register('service-worker.js');
 if(swp&&swp.catch)swp.catch(function(){})}catch(e){}}
 
+$('capNow').onchange=function(){store('gf_show_now',this.checked?'1':'0');applyCaptionToggles()};
+$('capMem').onchange=function(){store('gf_show_mem',this.checked?'1':'0');applyCaptionToggles()};
 $('time').onclick=function(e){if(e){if(e.stopPropagation)e.stopPropagation();if(e.preventDefault)e.preventDefault()}openSettings()};
 function closeSetupAndPlay(){var url=albumFieldUrl();
 if(!validAlbum(url)){alert(t('bad'));$('album').focus();return}
@@ -930,7 +941,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v97';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v98';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
