@@ -4,9 +4,10 @@
 
 | Device | App and download |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 3.26](https://img.shields.io/badge/DOWNLOAD_APK_Android-3.26-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.26/GFrame-Memories-3.26.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Android 6.0+ phones and tablets<br>[![Download APK Android 3.55](https://img.shields.io/badge/DOWNLOAD_APK_Android-3.55-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.55/GFrame-Memories-3.55.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Wear OS watches · Independent Wi-Fi downloads<br>[![Download APK Wear OS 3.26](https://img.shields.io/badge/DOWNLOAD_APK_Wear_OS-3.26-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.26/GWatch-Memories-3.26.apk) |
-| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.26](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.26-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.26/GFrameTV-Memories-3.26.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Android TV launcher & screensaver<br>[![Download APK Android TV 3.54](https://img.shields.io/badge/DOWNLOAD_APK_Android_TV-3.54-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.54/GFrameTV-Memories-3.54.apk) |
+| <img src="assets/device-0.png" width="170" alt="Web"> | **GWeb Memories**<br>Any device with a browser · old iPads and low-end tablets included, no install<br>[![Open GWeb 2.03](https://img.shields.io/badge/OPEN_GWeb-2.03-22c55e?style=for-the-badge&labelColor=152126)](https://zajbin.github.io/GFrame-Memories/web/) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=en) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=en#donate)
 
@@ -16,7 +17,7 @@ Turn an older phone or tablet, even a low-powered one, into a **digital photo fr
 
 
 
-[![Download Android APK v3.26](https://img.shields.io/badge/DOWNLOAD_Android_APK-v3.26-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.26/GFrame-Memories-3.26.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
+[![Download Android APK v3.55](https://img.shields.io/badge/DOWNLOAD_Android_APK-v3.55-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.55/GFrame-Memories-3.55.apk) · [Watch the Android demo · 24 seconds](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-en.mp4)
 
 ### Get started in three steps
 
@@ -91,7 +92,7 @@ Wear a favorite memory on your wrist every day. **The watch downloads photos dir
 
 Turn your Android TV into a **living photo frame and home screen**. GFrameTV Memories shuffles your shared Google Photos album as a **launcher and screensaver**, so family memories are always on the biggest screen in the house. It's free, with no ads or Google sign-in, and stays light enough for **weak, older TVs**.
 
-[![Download Android TV APK v3.26](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.26-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.26/GFrameTV-Memories-3.26.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
+[![Download Android TV APK v3.54](https://img.shields.io/badge/DOWNLOAD_Android_TV_APK-v3.55-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.54/GFrameTV-Memories-3.54.apk) · [All releases](https://github.com/zajbin/GFrame-Memories/releases)
 
 ### Get started in three steps
 
@@ -119,6 +120,18 @@ GFrameTV Memories is the Android TV member of the **GFrame Memories** family, al
 </details>
 
 ---
+
+---
+
+## 🌐 GWeb Memories · Web version 2.03
+
+**[Open GWeb Memories](https://zajbin.github.io/GFrame-Memories/web/)** — the same family photo frame in any browser, made for old iPads (even iPad 2 / iOS 9) and low-end tablets that cannot install the apps. No APK, no sign-in: open the page, add your shared Google Photos album link, and it plays.
+
+- **Install as a web app** · Use your browser's "Add to Home Screen" so it opens full-screen like an app.
+- **Relay** · By default GWeb uses a public relay, so you only need your album link. GWeb collects no data, but with the public relay your album link passes through a public worker and could leak — for sensitive photos, create your own free personal Cloudflare Worker and choose the backup/personal relay in Settings.
+- **Old iOS note** · On very old iOS, open your personal Worker address as the GWeb address and tap Continue once on the certificate warning.
+- **Controls** · Tap for next photo, double-tap for previous, long-press (or tap the clock) for Settings. Caption toggles, slide interval 30 seconds to 1 day, and night eco mode are built in.
+
 
 The apps check GitHub for updates at Android startup or during watch Wi-Fi refills, with at least a day between successful automatic checks.
 

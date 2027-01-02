@@ -4,9 +4,10 @@
 
 | Thiết bị | Ứng dụng và bản tải |
 |:---:|:---|
-| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 3.26](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-3.26-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.26/GFrame-Memories-3.26.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android"> | **GFrame Memories**<br>Điện thoại và máy tính bảng Android 6.0+<br>[![Tải APK Android 3.55](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android-3.55-aeff62?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.55/GFrame-Memories-3.55.apk) |
 | <img src="assets/device-1.png" width="170" alt="Wear OS"> | **GWatch Memories**<br>Đồng hồ Wear OS · Tự tải ảnh qua Wi-Fi<br>[![Tải APK Wear OS 3.26](https://img.shields.io/badge/T%E1%BA%A2I_APK_Wear_OS-3.26-00f4ff?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/wear-v3.26/GWatch-Memories-3.26.apk) |
-| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.26](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.26-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.26/GFrameTV-Memories-3.26.apk) |
+| <img src="assets/device-0.png" width="170" alt="Android TV"> | **GFrameTV Memories**<br>Launcher và trình bảo vệ màn hình Android TV<br>[![Tải APK Android TV 3.54](https://img.shields.io/badge/T%E1%BA%A2I_APK_Android_TV-3.54-f59e0b?style=for-the-badge&labelColor=152126)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.54/GFrameTV-Memories-3.54.apk) |
+| <img src="assets/device-0.png" width="170" alt="Web"> | **GWeb Memories**<br>Mọi thiết bị có trình duyệt · iPad cũ và máy tính bảng yếu, không cần cài<br>[![Mở GWeb 2.03](https://img.shields.io/badge/M%E1%BB%9E_GWeb-2.03-22c55e?style=for-the-badge&labelColor=152126)](https://zajbin.github.io/GFrame-Memories/web/) |
 
 [Website](https://zajbin.github.io/GFrame-Memories/?lang=vi) · [Ko-fi](https://ko-fi.com/zajbin) · [VietQR](https://zajbin.github.io/GFrame-Memories/?lang=vi#donate)
 
@@ -16,7 +17,7 @@ Tận dụng điện thoại hoặc máy tính bảng cũ, kể cả máy cấu 
 
 
 
-[![Tải APK Android v3.26](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v3.26-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.26/GFrame-Memories-3.26.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
+[![Tải APK Android v3.55](https://img.shields.io/badge/T%E1%BA%A2I_Android_APK-v3.55-aeff62?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/v3.55/GFrame-Memories-3.55.apk) · [Xem video Android · 24 giây](https://raw.githubusercontent.com/zajbin/GFrame-Memories/main/assets/demo-vi.mp4)
 
 ### Bắt đầu trong 3 bước
 
@@ -91,7 +92,7 @@ Mang ảnh kỷ niệm lên mặt đồng hồ bạn đeo mỗi ngày. **Đồng
 
 Biến Android TV thành **khung ảnh sống và màn hình chính**. GFrameTV Memories phát ngẫu nhiên album Google Photos đã chia sẻ dưới dạng **launcher và trình bảo vệ màn hình**, để kỷ niệm gia đình luôn hiện trên màn hình lớn nhất trong nhà. Ứng dụng miễn phí, không quảng cáo, không cần đăng nhập Google, và đủ nhẹ cho **TV yếu, đời cũ**.
 
-[![Tải APK Android TV v3.26](https://img.shields.io/badge/T%E1%BA%A2I_Android_TV_APK-v3.26-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.26/GFrameTV-Memories-3.26.apk) · [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases)
+[![Tải APK Android TV v3.54](https://img.shields.io/badge/T%E1%BA%A2I_Android_TV_APK-v3.55-f59e0b?style=for-the-badge&labelColor=063239)](https://github.com/zajbin/GFrame-Memories/releases/download/gframetv-v3.54/GFrameTV-Memories-3.54.apk) · [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases)
 
 ### Bắt đầu trong ba bước
 
@@ -123,6 +124,18 @@ GFrameTV Memories là thành viên Android TV của gia đình **GFrame Memories
 Các ứng dụng kiểm tra cập nhật trên GitHub khi mở ứng dụng Android hoặc khi đồng hồ tải thêm ảnh qua Wi-Fi. Hai lần kiểm tra tự động thành công cách nhau ít nhất một ngày.
 
 [Các bản phát hành](https://github.com/zajbin/GFrame-Memories/releases) · [Góp ý hoặc báo lỗi](https://github.com/zajbin/GFrame-Memories/issues) · [Logo dạng vector](assets/GFrame.svg)
+
+---
+
+## 🌐 GWeb Memories · Bản web 2.03
+
+**[Mở GWeb Memories](https://zajbin.github.io/GFrame-Memories/web/)** — khung ảnh gia đình chạy ngay trong trình duyệt, làm cho iPad cũ (kể cả iPad 2 / iOS 9) và máy tính bảng cấu hình thấp không cài được app. Không cần APK, không đăng nhập: mở trang, nhập link album Google Photos đã chia sẻ là phát.
+
+- **Cài như ứng dụng web** · Dùng "Thêm vào Màn hình chính" của trình duyệt để mở toàn màn hình như app.
+- **Relay** · Mặc định GWeb dùng Relay công cộng, bạn chỉ cần link album. GWeb không thu thập dữ liệu, nhưng dùng Relay công cộng nghĩa là link album đi qua worker công cộng, dữ liệu có thể bị rò rỉ — ảnh nhạy cảm nên tự tạo Worker Cloudflare cá nhân miễn phí và chọn Relay dự phòng trong Cài đặt.
+- **iOS cũ** · Trên iOS rất cũ, mở địa chỉ Worker cá nhân làm địa chỉ GWeb và bấm Tiếp tục một lần ở cảnh báo chứng chỉ.
+- **Điều khiển** · Chạm xem ảnh tiếp, chạm hai lần quay lại, nhấn giữ (hoặc chạm đồng hồ) mở Cài đặt. Có công tắc Hiện tại/Kỉ niệm, thời gian chuyển hình 30 giây đến 1 ngày và chế độ đêm tiết kiệm.
+
 
 ## Quyền riêng tư trên Android
 
