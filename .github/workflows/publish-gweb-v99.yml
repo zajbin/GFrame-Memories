@@ -1,0 +1,50 @@
+name: Publish GWeb v99
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-gweb-v99.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite and commit
+        run: |
+          set -e
+          ls -l gweb-v99.zip
+          unzip -l gweb-v99.zip
+          mkdir -p /tmp/gweb
+          unzip -o gweb-v99.zip -d /tmp/gweb
+          find /tmp/gweb -type f | sort
+          # Copy docs/web from zip (either docs/web/... or web/...)
+          if [ -d /tmp/gweb/docs/web ]; then cp -a /tmp/gweb/docs/web/. docs/web/; fi
+          if [ -d /tmp/gweb/web ]; then cp -a /tmp/gweb/web/. docs/web/; fi
+          # web-ipad: prefer zip web-ipad, else sync index+service-worker from docs/web
+          if [ -d /tmp/gweb/web-ipad ]; then cp -a /tmp/gweb/web-ipad/. web-ipad/; else cp -a docs/web/index.html web-ipad/index.html; cp -a docs/web/service-worker.js web-ipad/service-worker.js; fi
+          # Self-checks
+          grep -q 'gweb-shell-v99' docs/web/service-worker.js
+          grep -q 'gweb-shell-v99' web-ipad/service-worker.js
+          grep -q 'gweb-shell-v99' docs/web/index.html
+          grep -q 'gweb-shell-v99' web-ipad/index.html
+          grep -q 'GWeb v99' docs/web/index.html
+          grep -q 'slideRange' docs/web/index.html
+          grep -q 'gf_slide_sec' docs/web/index.html
+          grep -q 'hotspot' docs/web/index.html
+          grep -q 'mousedown' docs/web/index.html
+          grep -q 'Thời gian chuyển hình' docs/web/index.html
+          cmp docs/web/index.html web-ipad/index.html
+          cmp docs/web/service-worker.js web-ipad/service-worker.js
+          rm -f gweb-v99.zip
+          rm -f .github/workflows/publish-gweb-v99.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A docs/web web-ipad gweb-v99.zip .github/workflows/publish-gweb-v99.yml
+          git status --short
+          git diff --cached --stat
+          NONVER=$(git diff --cached -- docs/web/index.html web-ipad/index.html | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE 'v9[89]|gweb-shell' | wc -l)
+          echo "non-version diff lines: $NONVER"
+          test "$NONVER" -gt 10
+          git commit -m 'Publish GWeb v99 (unzip overwrite docs/web + web-ipad)'
+          git push
