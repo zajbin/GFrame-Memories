@@ -444,8 +444,9 @@ function isOnThisDay(i){var m=/([0-9]{2})\/([0-9]{2})\/([0-9]{4})/.exec(photoDay
 var now=new Date();return +m[1]===now.getDate()&&+m[2]===now.getMonth()+1&&+m[3]<now.getFullYear()}
 function refillBag(){bag=[];for(var i=0;i<photos.length;i++)bag.push(i);
 for(var j=bag.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),tmp=bag[j];bag[j]=bag[k];bag[k]=tmp}
-/* Ngày này năm xưa: cứ 5 lượt ngẫu nhiên thì 1 lượt trùng ngày/tháng;
-   các vòng sau đổi năm khác (xoay vòng theo năm) */
+/* Chuỗi như GFrameTV/Tablet: 10 hình ngẫu nhiên -> 1 video (GWeb hiện
+   hình tĩnh của mục đó) -> 10 hình ngẫu nhiên -> 1 Ngày này năm xưa
+   (năm khác vòng trước), lặp lại. */
 var rest=[],byYear={},years=[];
 for(var n=0;n<bag.length;n++){var idx=bag[n];
 if(isOnThisDay(idx)){var y=+photoDays[idx].slice(-4);
@@ -458,7 +459,7 @@ if(round<arr.length){hit.push(arr[round]);more=true}}
 round++}
 var out=[],ri=0,hi=0,count=0;
 while(ri<rest.length||hi<hit.length){
-if(hi<hit.length&&(count%5===4||ri>=rest.length)){out.push(hit[hi++])}
+if(hi<hit.length&&(count%21===20||ri>=rest.length)){out.push(hit[hi++])}
 else if(ri<rest.length){out.push(rest[ri++])}
 count++}
 bag=out.reverse()}
@@ -967,7 +968,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-2.02';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-2.03';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-[0-9v.]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
