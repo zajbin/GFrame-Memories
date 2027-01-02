@@ -1,0 +1,31 @@
+name: temp-ota-352
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/temp-ota-352.yml"]
+permissions:
+  contents: write
+jobs:
+  ota:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          set -e
+          rm -rf /tmp/ota && mkdir -p /tmp/ota updates
+          unzip -o gframe-tablet-3.52-ota.zip -d /tmp/ota
+          find /tmp/ota -type f
+          src=$(find /tmp/ota -name android.json | head -n1)
+          test -n "$src"
+          cp "$src" updates/android.json
+          cat updates/android.json
+          grep -q "3.52" updates/android.json
+          grep -q "70" updates/android.json
+          rm gframe-tablet-3.52-ota.zip .github/workflows/temp-ota-352.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A updates/android.json gframe-tablet-3.52-ota.zip .github/workflows/temp-ota-352.yml
+          git commit -m "OTA tablet 3.52 (code 70)"
+          git push origin HEAD:main
