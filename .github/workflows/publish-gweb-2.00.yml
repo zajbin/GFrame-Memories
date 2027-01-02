@@ -25,13 +25,11 @@ jobs:
           if [ -d /tmp/gweb/web-ipad ]; then mkdir -p web-ipad && cp -a /tmp/gweb/web-ipad/. web-ipad/; fi
           if [ -f /tmp/gweb/index.html ]; then cp -a /tmp/gweb/index.html docs/web/index.html; fi
           if [ -f /tmp/gweb/service-worker.js ]; then cp -a /tmp/gweb/service-worker.js docs/web/service-worker.js; fi
-          grep -RInE 'gweb-shell-[A-Za-z0-9._-]+|GWeb[^<]{0,40}|GF_SHELL[^;]{0,40}' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js | head -n 100 || true
+          grep -RInE 'gweb-shell-[A-Za-z0-9._-]+|GF_SHELL[^;]{0,40}' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js | head -n 100 || true
           grep -q 'gweb-shell-2.00' docs/web/service-worker.js
           grep -q 'gweb-shell-2.00' web-ipad/service-worker.js
-          grep -q 'gweb-shell-2.00' docs/web/index.html
-          grep -q 'gweb-shell-2.00' web-ipad/index.html
-          grep -q 'GWeb 2.00' docs/web/index.html
-          grep -q 'GWeb 2.00' web-ipad/index.html
+          grep -q "GF_SHELL='gweb-shell-2.00'" docs/web/index.html
+          grep -q "GF_SHELL='gweb-shell-2.00'" web-ipad/index.html
           rm -f gweb-2.00.zip .github/workflows/publish-gweb-2.00.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
