@@ -14,7 +14,7 @@ jobs:
         run: |
           set -eux
           unzip -l gweb-v94.zip
-          test "$(unzip -Z1 gweb-v94.zip | sort | tr '\n' ' ')" = "docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js "
+          test "$(unzip -Z1 gweb-v94.zip | grep -v '/$' | sort | tr '\n' ' ')" = "docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js "
           unzip -o gweb-v94.zip
           rm gweb-v94.zip .github/workflows/publish-gweb-v94.yml
           git config user.name "github-actions[bot]"
