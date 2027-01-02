@@ -1,0 +1,42 @@
+name: Publish GWeb 2.00 (temp)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-gweb-2.00.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite and commit
+        run: |
+          set -euxo pipefail
+          test -f gweb-2.00.zip
+          unzip -l gweb-2.00.zip
+          rm -rf /tmp/gweb && mkdir -p /tmp/gweb
+          unzip -o gweb-2.00.zip -d /tmp/gweb
+          find /tmp/gweb -type f | sort
+          if [ -d /tmp/gweb/docs/web ]; then mkdir -p docs/web && cp -a /tmp/gweb/docs/web/. docs/web/; fi
+          if [ -d /tmp/gweb/docs/web-ipad ]; then mkdir -p web-ipad && cp -a /tmp/gweb/docs/web-ipad/. web-ipad/; fi
+          if [ -d /tmp/gweb/web ]; then mkdir -p docs/web && cp -a /tmp/gweb/web/. docs/web/; fi
+          if [ -d /tmp/gweb/web-ipad ]; then mkdir -p web-ipad && cp -a /tmp/gweb/web-ipad/. web-ipad/; fi
+          if [ -f /tmp/gweb/index.html ]; then cp -a /tmp/gweb/index.html docs/web/index.html; fi
+          if [ -f /tmp/gweb/service-worker.js ]; then cp -a /tmp/gweb/service-worker.js docs/web/service-worker.js; fi
+          grep -RInE 'gweb-shell-[A-Za-z0-9._-]+|GWeb[^<]{0,40}|GF_SHELL[^;]{0,40}' docs/web/index.html docs/web/service-worker.js web-ipad/index.html web-ipad/service-worker.js | head -n 100 || true
+          grep -q 'gweb-shell-2.00' docs/web/service-worker.js
+          grep -q 'gweb-shell-2.00' web-ipad/service-worker.js
+          grep -q 'gweb-shell-2.00' docs/web/index.html
+          grep -q 'gweb-shell-2.00' web-ipad/index.html
+          grep -q 'GWeb 2.00' docs/web/index.html
+          grep -q 'GWeb 2.00' web-ipad/index.html
+          rm -f gweb-2.00.zip .github/workflows/publish-gweb-2.00.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A docs/web web-ipad gweb-2.00.zip .github/workflows/publish-gweb-2.00.yml
+          git diff --cached --stat
+          git diff --cached --numstat
+          git commit -m 'Publish GWeb 2.00 (unzip overwrite docs/web + web-ipad)'
+          git push origin main
