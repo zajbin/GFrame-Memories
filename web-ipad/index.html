@@ -88,7 +88,7 @@ button.primary{background:#0b6e4f;border-color:#0b6e4f}button.cyan{color:#7ff3ff
 body.swap #cluster{right:auto;left:18px;text-align:left}
 body.swap #clusterLeft{text-align:left;padding-left:0;padding-right:12px}
 body.swap #caption{left:auto;right:18px;text-align:right}
-#capOnDay{right:18px;text-align:right}body.swap #capOnDay{right:auto;left:18px;text-align:left}
+#capOnDay{left:auto;right:18px;text-align:right}body.swap #capOnDay{right:auto;left:18px;text-align:left}
 .onDayRow{display:inline-block;color:#fff!important;font-weight:900}.onDayRow{position:relative;z-index:1;color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.8)!important}.auraBg{position:absolute;left:70px;top:70px;z-index:-1;color:transparent;white-space:nowrap}
 #caption{z-index:5}
 </style></head><body>
@@ -108,7 +108,7 @@ body.swap #caption{left:auto;right:18px;text-align:right}
 <div id="albumRow"><div id="albumCell"><input id="album" readonly type="text" placeholder="https://photos.app.goo.gl/…" autocapitalize="off" autocorrect="off"></div><button id="histBtn" class="cyan">▾</button><button id="delAlbum">Xoá</button></div>
 <div id="history" class="hidden"></div>
 <p class="small" id="shareNote">Ai có liên kết đều có thể xem album này.</p>
-<p class="small"><label><input type="radio" name="relayMode" id="relayPublic" style="width:28px;height:28px;accent-color:#00e676;vertical-align:middle" checked> Relay công cộng</label> <label><input type="radio" name="relayMode" id="relayPrivate" style="width:28px;height:28px;accent-color:#00e676;vertical-align:middle"> Relay dự phòng (Worker riêng)</label></p><p class="small">GWeb không thu thập dữ liệu. Dùng Relay công cộng nghĩa là link album đi qua worker công cộng, dữ liệu có thể bị rò rỉ. Ảnh nhạy cảm nên tự tạo Worker cá nhân.</p><h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
+<p class="small"><label><input type="radio" name="relayMode" id="relayPublic" style="width:28px;height:28px;vertical-align:middle;-webkit-appearance:none;border:3px solid #00e676;border-radius:50%;background:#111" checked> Relay công cộng</label> <label><input type="radio" name="relayMode" id="relayPrivate" style="width:28px;height:28px;vertical-align:middle;-webkit-appearance:none;border:3px solid #00e676;border-radius:50%;background:#111"> Relay dự phòng (Worker riêng)</label></p><p class="small">GWeb không thu thập dữ liệu. Dùng Relay công cộng nghĩa là link album đi qua worker công cộng, dữ liệu có thể bị rò rỉ. Ảnh nhạy cảm nên tự tạo Worker cá nhân.</p><h2 id="relayTitle">Relay dự phòng (Cloudflare Worker riêng)</h2>
 <p class="small" id="relayNote"></p>
 <input id="workerUrl" readonly type="text" placeholder="https://gframe-relay.ten-cua-ban.workers.dev" autocapitalize="off" autocorrect="off">
 <input id="workerToken" readonly type="password" placeholder="DEVICE_TOKEN" autocapitalize="off" autocorrect="off" style="margin-top:8px">
@@ -933,7 +933,7 @@ requestWakeLock();enterFullscreen(true);
 
 /* Tự cập nhật: 30 phút/lần kiểm tra service-worker.js, thấy phiên bản
    cache mới thì tải lại trang một lần (cài đặt đã lưu sẵn). */
-var GF_SHELL='gweb-shell-v82';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
+var GF_SHELL='gweb-shell-v83';$('versionLine').innerHTML='GWeb '+GF_SHELL.replace('gweb-shell-','');
 function checkShellUpdate(){xhr('service-worker.js?u='+new Date().getTime(),function(txt){
 var m=txt.match(/gweb-shell-v[0-9]+/);if(!m||m[0]===GF_SHELL)return;
 if($('setup').className.indexOf('hidden')<0||$('pinPanel').className.indexOf('hidden')<0)return;if(store('gf_shell_seen')===m[0])return;store('gf_shell_seen',m[0]);location.reload()},function(){},10000)}
