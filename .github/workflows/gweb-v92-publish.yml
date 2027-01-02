@@ -2,7 +2,7 @@ name: gweb-v92-publish
 on:
   push:
     branches: [main]
-    paths: [gweb-v92.zip]
+    paths: [gweb-v92.zip, .github/workflows/gweb-v92-publish.yml]
 permissions:
   contents: write
 jobs:
@@ -17,10 +17,10 @@ jobs:
           mkdir -p /tmp/gweb && unzip -o gweb-v92.zip -d /tmp/gweb
           ls -R /tmp/gweb | head -100
           test -f /tmp/gweb/docs/web/index.html
-          test -f /tmp/gweb/docs/web/app.js
-          test -f /tmp/gweb/docs/web/sw.js
+          test -f /tmp/gweb/docs/web/service-worker.js
           test -f /tmp/gweb/web-ipad/index.html
-          grep -q "gweb-shell-v92" /tmp/gweb/docs/web/sw.js
+          test -f /tmp/gweb/web-ipad/service-worker.js
+          grep -q "gweb-shell-v92" /tmp/gweb/docs/web/service-worker.js
           mkdir -p docs/web web-ipad
           cp -rf /tmp/gweb/docs/web/. docs/web/
           cp -rf /tmp/gweb/web-ipad/. web-ipad/
