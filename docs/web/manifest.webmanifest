@@ -11,13 +11,13 @@
     {
       "purpose": "any",
       "sizes": "192x192",
-      "src": "icons/gweb-192-v4.png",
+      "src": "icons/gweb-192-v5.png",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "icons/gweb-512-v4.png",
+      "src": "icons/gweb-512-v5.png",
       "type": "image/png"
     }
   ],
