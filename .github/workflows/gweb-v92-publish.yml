@@ -1,0 +1,32 @@
+name: gweb-v92-publish
+on:
+  push:
+    branches: [main]
+    paths: [gweb-v92.zip]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite docs/web + web-ipad
+        run: |
+          set -e
+          unzip -l gweb-v92.zip
+          mkdir -p /tmp/gweb && unzip -o gweb-v92.zip -d /tmp/gweb
+          ls -R /tmp/gweb | head -100
+          test -f /tmp/gweb/docs/web/index.html
+          test -f /tmp/gweb/docs/web/app.js
+          test -f /tmp/gweb/docs/web/sw.js
+          test -f /tmp/gweb/web-ipad/index.html
+          grep -q "gweb-shell-v92" /tmp/gweb/docs/web/sw.js
+          mkdir -p docs/web web-ipad
+          cp -rf /tmp/gweb/docs/web/. docs/web/
+          cp -rf /tmp/gweb/web-ipad/. web-ipad/
+          rm -f gweb-v92.zip .github/workflows/gweb-v92-publish.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "GWeb v92: unzip overwrite docs/web + web-ipad"
+          git push
