@@ -1,0 +1,24 @@
+name: Publish GWeb v91
+on:
+  push:
+    branches: [main]
+    paths: [gweb-v91.zip]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite and verify
+        run: |
+          set -euo pipefail
+          test -f gweb-v91.zip
+          unzip -o gweb-v91.zip
+          grep -R "gweb-shell-v91" docs/web web-ipad
+          rm gweb-v91.zip .github/workflows/gweb-v91-publish.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "GWeb v91: unzip overwrite docs/web + web-ipad"
+          git push
