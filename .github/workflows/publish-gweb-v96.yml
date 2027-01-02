@@ -1,0 +1,34 @@
+name: Publish GWeb v96
+on:
+  push:
+    paths:
+      - 'gweb-v96.zip'
+      - '.github/workflows/publish-gweb-v96.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite and commit
+        run: |
+          set -e
+          unzip -l gweb-v96.zip
+          unzip -o gweb-v96.zip -d .
+          grep -q 'gweb-shell-v96' docs/web/service-worker.js
+          grep -q 'GWeb v96' docs/web/index.html
+          grep -q 'gweb-shell-v96' web-ipad/service-worker.js
+          grep -q 'GWeb v96' web-ipad/index.html
+          grep -Eq 'background:[[:space:]]*#000' docs/web/index.html
+          grep -Eq 'white-space:[[:space:]]*nowrap' docs/web/index.html
+          grep -q 'Chạy liên tục' docs/web/index.html
+          ! grep -q 'Khóa thoát khỏi trang' docs/web/index.html
+          rm gweb-v96.zip .github/workflows/publish-gweb-v96.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A docs/web web-ipad gweb-v96.zip .github/workflows/publish-gweb-v96.yml
+          git status --short
+          git diff --cached --stat
+          git commit -m 'Publish GWeb v96 (unzip overwrite docs/web + web-ipad)'
+          git push
