@@ -1,7 +1,7 @@
 /* GWeb Memories service worker.
    Only the app shell is cached so modern browsers can install GWeb as an app.
    Album HTML, relay responses and Google Photos images are never cached here. */
-var CACHE = 'gweb-shell-v92';
+var CACHE = 'gweb-shell-v93';
 var SHELL = [
   './',
   './index.html',
